@@ -3,7 +3,7 @@
 <head>
 <script>
     // ⚠️ જ્યારે પણ તમે ગિટહબ પર નવો કોડ નાખો, ત્યારે આ વર્ઝન નંબર બદલી નાખવો (દા.ત. 1.0.1 થી 1.0.2)
-    const APP_VERSION = "1.0.57"; 
+    const APP_VERSION = "1.0.60"; 
     const currentAppVersion = localStorage.getItem('dau_pantry_version');
 
     if (currentAppVersion !== APP_VERSION) {
@@ -2754,8 +2754,118 @@
         white-space: nowrap !important;
     }
 }
+
+        /* ===== ADMIN PANTRY BOYS COMPACT RESPONSIVE UI ===== */
+        #adminContent .pb-admin-shell{display:flex;flex-direction:column;gap:8px;min-height:0}
+        #adminContent .pb-toolbar{display:flex;flex-wrap:wrap;gap:5px;align-items:center;padding:7px;background:#fff;border:1px solid #dbe3ed;border-radius:9px;box-shadow:0 1px 3px rgba(15,23,42,.04)}
+        #adminContent .pb-toolbar .pb-tab-group,#adminContent .pb-toolbar .pb-action-group{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+        #adminContent .pb-toolbar .pb-tab-group{flex:1 1 100%}
+        #adminContent .pb-toolbar .pb-action-group{width:100%;padding-top:5px;border-top:1px solid #edf1f5}
+        #adminContent .pb-toolbar button{min-height:29px;padding:5px 10px;border-radius:6px;font-size:10px;font-weight:700;white-space:nowrap;flex:1 1 auto}
+        #adminContent .pb-toolbar .pb-tab-btn{background:#f8fafc;color:#334155;border:1px solid #dbe3ed}
+        #adminContent .pb-toolbar .pb-tab-btn.active{background:#0a56d0;color:#fff;border-color:#0a56d0}
+        #adminContent .pb-toolbar .pb-select-count{font-size:10px;color:#64748b;font-weight:700;margin-left:auto;white-space:nowrap}
+        #adminContent .pb-team-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:7px;max-height:calc(100vh - 260px);overflow:auto;padding:2px}
+        #adminContent .pb-person-card{background:#fff;border:1px solid #dbe3ed;border-radius:9px;padding:9px;min-width:0}
+        #adminContent .pb-person-head{display:flex;align-items:flex-start;gap:8px}
+        #adminContent .pb-person-head input{width:15px;height:15px;min-height:15px;margin:2px 0 0;flex:0 0 auto;accent-color:#0a56d0}
+        #adminContent .pb-person-main{flex:1;min-width:0}
+        #adminContent .pb-person-name{font-size:12px;font-weight:800;color:#1e293b;line-height:1.35}
+        #adminContent .pb-person-meta{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px;font-size:10px;color:#64748b}
+        #adminContent .pb-location-list{display:flex;flex-direction:column;gap:4px;margin-top:8px;padding-top:7px;border-top:1px dashed #dbe3ed}
+        #adminContent .pb-location-toggle{width:100%;justify-content:space-between;background:#eff6ff;color:#174ea6;border:1px solid #bfdbfe;border-radius:6px;padding:6px 8px;min-height:29px;font-size:10px;text-align:left}
+        #adminContent .pb-location-employees{display:none;margin:3px 0 4px 8px;padding:5px 8px;border-left:2px solid #93c5fd;background:#f8fafc;border-radius:0 6px 6px 0}
+        #adminContent .pb-location-employees.open{display:block}
+        #adminContent .pb-location-employees span{display:block;padding:3px 0;font-size:10px;color:#334155;border-bottom:1px solid #edf1f5}
+        #adminContent .pb-location-employees span:last-child{border-bottom:0}
+        @media(min-width:900px){#adminContent .pb-toolbar{flex-wrap:nowrap}#adminContent .pb-toolbar .pb-tab-group{flex:0 1 auto;width:auto}#adminContent .pb-toolbar .pb-action-group{width:auto;flex:1;border:0;border-left:1px solid #edf1f5;padding:0 0 0 7px}#adminContent .pb-toolbar button{flex:0 0 auto}#adminContent .pb-team-list{grid-template-columns:repeat(auto-fit,minmax(300px,1fr));max-height:calc(100vh - 230px)}}
+        @media(max-width:520px){#adminContent .pb-toolbar .pb-tab-group{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%}#adminContent .pb-toolbar .pb-action-group{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}#adminContent .pb-toolbar button{padding:5px 3px;font-size:9px;min-width:0}#adminContent .pb-toolbar .pb-select-count{grid-column:1/-1;margin:0;text-align:right}#adminContent .pb-team-list{grid-template-columns:1fr;max-height:calc(100dvh - 250px)}}
 </style>
 	
+
+<style id="dau-meeting-history-excel-layout-v1">
+  #mgHistoryPopupOverlay .mg-history-filter-shell{
+    overflow-x:auto!important;overflow-y:hidden!important;white-space:nowrap!important;
+    padding:0!important;scrollbar-width:thin;
+  }
+  #mgHistoryPopupOverlay .mg-history-filters{
+    display:flex!important;flex-wrap:nowrap!important;align-items:center!important;
+    gap:4px!important;width:max-content!important;min-width:100%!important;
+  }
+  #mgHistoryPopupOverlay .mg-history-filters select,
+  #mgHistoryPopupOverlay .mg-history-filters input{
+    flex:0 0 auto!important;width:auto!important;min-width:0!important;
+    height:31px!important;min-height:31px!important;margin:0!important;
+    padding:4px 6px!important;font-size:10px!important;line-height:1.1!important;
+    border-radius:5px!important;
+  }
+  #mgHistoryPopupOverlay #mgPopupMonthFilter{width:88px!important}
+  #mgHistoryPopupOverlay #mgPopupVendorFilter{width:104px!important}
+  #mgHistoryPopupOverlay #mgPopupSearchFilter{width:118px!important}
+  #mgHistoryPopupOverlay #mgPopupPurposeFilter{width:112px!important}
+  #mgHistoryPopupOverlay #mgPopupLocationFilter{width:108px!important}
+  #mgHistoryPopupOverlay #mgPopupTypeFilter{width:88px!important}
+  #mgHistoryPopupOverlay #mgPopupFromDate,
+  #mgHistoryPopupOverlay #mgPopupToDate{width:112px!important}
+  #mgHistoryPopupOverlay #mgPopupPantryFilter{width:108px!important}
+  #mgHistoryPopupOverlay #mgPopupRefreshmentFilter{width:112px!important}
+  #mgHistoryPopupOverlay #mgPopupItemFilter{width:108px!important}
+  #mgHistoryPopupOverlay .mg-filter-action{
+    min-height:31px!important;height:31px!important;padding:4px 7px!important;
+    font-size:9px!important;border-radius:5px!important;
+  }
+  #mgHistoryPopupOverlay .mg-history-table-wrap{
+    overflow:auto!important;max-height:calc(100dvh - 205px)!important;
+    border-radius:8px!important;
+  }
+  #mgHistoryPopupOverlay .mg-history-itemized-table{
+    width:100%!important;min-width:1260px!important;border-collapse:collapse!important;
+    font-size:11px!important;
+  }
+  #mgHistoryPopupOverlay .mg-history-itemized-table th{
+    position:sticky!important;top:0!important;z-index:5!important;
+    padding:8px 7px!important;background:#172b4d!important;color:#fff!important;
+    white-space:nowrap!important;border:1px solid #d4dce7!important;
+  }
+  #mgHistoryPopupOverlay .mg-history-itemized-table td{
+    padding:6px 7px!important;border:1px solid #e1e7ef!important;
+    vertical-align:middle!important;color:#263449!important;
+  }
+  #mgHistoryPopupOverlay .mg-history-itemized-table .mg-merged-cell{
+    background:#fff!important;text-align:center!important;
+    font-weight:600!important;white-space:normal!important;
+  }
+  #mgHistoryPopupOverlay .mg-history-itemized-table .mg-item-name{
+    min-width:150px!important;text-align:left!important;font-weight:600!important;
+  }
+  #mgHistoryPopupOverlay .mg-history-itemized-table .mg-number-cell{
+    text-align:right!important;white-space:nowrap!important;font-variant-numeric:tabular-nums;
+  }
+  #mgHistoryPopupOverlay .mg-history-itemized-table .mg-total-cell{
+    color:#087f5b!important;font-weight:800!important;white-space:nowrap!important;
+  }
+  #mgHistoryPopupOverlay .mg-category-pill{
+    display:inline-block;padding:3px 6px;border-radius:4px;
+    background:#e8f1ff;color:#2457a6;font-size:10px;font-weight:800;white-space:nowrap;
+  }
+  #mgHistoryPopupOverlay .mg-itemized-actions{
+    display:flex!important;flex-direction:column!important;gap:4px!important;
+    min-width:58px!important;white-space:nowrap!important;
+  }
+  #mgHistoryPopupOverlay .mg-itemized-actions button{
+    min-height:25px!important;height:25px!important;padding:3px 6px!important;
+    font-size:9px!important;justify-content:center!important;
+  }
+  @media(max-width:700px){
+    #mgHistoryPopupOverlay .mg-history-filter-shell{width:100%!important}
+    #mgHistoryPopupOverlay .mg-history-filters{gap:3px!important}
+    #mgHistoryPopupOverlay .mg-history-filters select,
+    #mgHistoryPopupOverlay .mg-history-filters input{height:29px!important;min-height:29px!important;font-size:9px!important}
+    #mgHistoryPopupOverlay .mg-history-table-wrap{max-height:calc(100dvh - 190px)!important}
+    #mgHistoryPopupOverlay .mg-history-itemized-table{min-width:1180px!important;font-size:10px!important}
+  }
+</style>
+
 </head>
 <body>
 
@@ -6311,6 +6421,9 @@
 
                     const checkCatAndSearch = (emp) => {
                         if (emp.onLeave === true) return false;
+                        // Inclusive joining date; legacy records without a date remain visible.
+                        const empJoiningDate = String(emp.joiningDate || '').trim();
+                        if (empJoiningDate && /^\d{4}-\d{2}-\d{2}$/.test(empJoiningDate) && selectedYMD < empJoiningDate) return false;
                         if (cat !== 'All') {
                             const empCat = (emp.category || '').trim().toLowerCase();
                             const filterCat = cat.trim().toLowerCase();
@@ -6618,17 +6731,26 @@
                         htmlArr.push(`<tr data-date="${dmy}"><td class="p-l-td-date">${dd} <span style="font-size:7px; font-weight:normal; color:#64748B;">${dayName}</span></td>`);
                         emps.forEach(emp => {
                             const dayKey = `${yy}-${mm}-${String(d).padStart(2,'0')}`;
+                            const beforeJoining = !!(emp.joiningDate && /^\\d{4}-\\d{2}-\\d{2}$/.test(String(emp.joiningDate)) && dayKey < String(emp.joiningDate));
                             const mLog = fastLogMap[emp.id + '_' + dayKey + '_Morning'];
                             const aLog = fastLogMap[emp.id + '_' + dayKey + '_Afternoon'];
 
-                            htmlArr.push(`<td class="p-l-td-morn">${buildCell(emp.id, dmy, 'Morning', mLog ? mLog.drink : '', mLog?.id)}</td>`);
-                            htmlArr.push(`<td class="p-l-td-aft">${buildCell(emp.id, dmy, 'Afternoon', aLog ? aLog.drink : '', aLog?.id)}</td>`);
+                            // Keep the monthly employee row for the full month, but do not
+                            // expose entry cells before the employee's inclusive joining date.
+                            htmlArr.push(beforeJoining
+                                ? `<td class="p-l-td-morn" style="color:#CBD5E1;">—</td>`
+                                : `<td class="p-l-td-morn">${buildCell(emp.id, dmy, 'Morning', mLog ? mLog.drink : '', mLog?.id)}</td>`);
+                            htmlArr.push(beforeJoining
+                                ? `<td class="p-l-td-aft" style="color:#CBD5E1;">—</td>`
+                                : `<td class="p-l-td-aft">${buildCell(emp.id, dmy, 'Afternoon', aLog ? aLog.drink : '', aLog?.id)}</td>`);
 
                             (vipColsByEmp[emp.id] || []).forEach(session => {
                                 // VIP session names are normalized by canonicalMonthlyLogKey (VIP_1 -> Vip_1).
                                 // Use the same canonical form here so saved VIP entries render in the correct date cell.
                                 const vLog = fastLogMap[emp.id + '_' + dayKey + '_' + canonicalLogSession(session)];
-                                htmlArr.push(`<td class="p-l-td-aft" style="background:#FFFDF5;">${buildCell(emp.id, dmy, session, vLog ? vLog.drink : '', vLog?.id)}</td>`);
+                                htmlArr.push(beforeJoining
+                                    ? `<td class="p-l-td-aft" style="background:#FFFDF5;color:#CBD5E1;">—</td>`
+                                    : `<td class="p-l-td-aft" style="background:#FFFDF5;">${buildCell(emp.id, dmy, session, vLog ? vLog.drink : '', vLog?.id)}</td>`);
                             });
                         });
                         htmlArr.push(`</tr>`);
@@ -7756,11 +7878,20 @@
                 const p = pantryTeam.find(pt => pt.id === id);
                 if (!p) return;
                 const newStatus = !p.onLeave;
-                db.ref('pantryTeam/' + id).update({ onLeave: newStatus });
-                if (!newStatus) {
-                    db.ref('leaveAssignments/' + id).remove();
+                const oldStatus = p.onLeave === true;
+                p.onLeave = newStatus;
+                if (typeof renderPantryList === 'function') renderPantryList();
+                if (typeof renderLeaveControlRoom === 'function') {
+                    const leaveContainer = document.getElementById('leaveControlRoomContainer');
+                    if (leaveContainer) leaveContainer.querySelectorAll('button').forEach(btn => { if (btn.getAttribute('onclick') === `window.togglePantryLeave('${id}')`) { btn.textContent = newStatus ? '🔄 Mark Active' : '⏸ Set Leave'; btn.style.background = newStatus ? '#146C43' : '#DC3545'; const status = btn.parentElement?.parentElement?.querySelector('span'); if (status) { status.textContent = newStatus ? '🔴 On Leave' : '🟢 Active'; status.style.color = newStatus ? '#DC3545' : '#146C43'; } } });
                 }
-                appAlert('Updated', `${p.name} status changed.`);
+                db.ref('pantryTeam/' + id).update({ onLeave: newStatus }).then(() => {
+                    if (!newStatus) return db.ref('leaveAssignments/' + id).remove();
+                }).catch(err => {
+                    p.onLeave = oldStatus;
+                    if (typeof renderPantryList === 'function') renderPantryList();
+                    appAlert('Update Error', err.message || 'Could not update leave status.');
+                });
             };
 
             window.openLeaveAssignPopup = function(id) {
@@ -8108,7 +8239,7 @@
               <div id="adminMenuArea" style="flex:1; overflow-y:auto; padding-bottom:8px;">
                 <div class="admin-dash-grid">
                   <button class="dash-btn" data-tab="employees"><span class="icon">👥</span><span class="label">Employees</span></button>
-                  <button class="dash-btn" data-tab="pantry_ops" style="color:#0A56D0; border-color:#CBD5E1; background:#F0F7FF;"><span class="icon">🧑‍🍳</span><span class="label">Pantry Ops</span></button>
+                  <button class="dash-btn" data-tab="pantry_ops" style="color:#0A56D0; border-color:#CBD5E1; background:#F0F7FF;"><span class="icon">🧑‍🍳</span><span class="label">Pantry Boys</span></button>
                   <button class="dash-btn" data-tab="canteens"><span class="icon">🏢</span><span class="label">Vendors</span></button>
                   <button class="dash-btn" data-tab="meeting_guests" style="color:#0284c7; border-color:#bae6fd; background:#f0f9ff;"><span class="icon">🤝</span><span class="label">Meetings & Guests</span></button>
                   <button class="dash-btn" data-tab="plain_events" style="color:#10B981; border-color:#6EE7B7; background:#ECFDF5;"><span class="icon">📢</span><span class="label">Event Broadcast</span></button>
@@ -8225,54 +8356,63 @@
                 switch (tab) {
                                                        case 'pantry_ops':
                         cont.innerHTML = `
-                            <div style="background:#F8FAFC; padding:4px; border-radius:8px; margin-bottom:12px; border:1px solid #CBD5E1; display:flex; gap:4px; justify-content:space-between;">
-                                <button onclick="window.runSubTab('team', this)" class="btn sub-tab-btn" style="flex:1; background:#0A56D0; color:white; border-radius:6px; font-weight:bold; padding:6px 0; font-size:11px; min-height:34px;">🧑‍🍳 Team</button>
-                                <button onclick="window.runSubTab('leave', this)" class="btn sub-tab-btn" style="flex:1; background:#fff; color:#475569; border:1px solid #CBD5E1; border-radius:6px; font-weight:bold; padding:6px 0; font-size:11px; min-height:34px;">🏖️ Leave</button>
-                                <button onclick="window.runSubTab('transfer', this)" class="btn sub-tab-btn" style="flex:1; background:#fff; color:#475569; border:1px solid #CBD5E1; border-radius:6px; font-weight:bold; padding:6px 0; font-size:11px; min-height:34px;">🔄 Duty</button>
-                                <button onclick="window.runSubTab('weekend', this)" class="btn sub-tab-btn" style="flex:1; background:#fff; color:#475569; border:1px solid #CBD5E1; border-radius:6px; font-weight:bold; padding:6px 0; font-size:11px; min-height:34px;">📅 Wknd</button>
-                                <button onclick="window.runSubTab('location', this)" class="btn sub-tab-btn" style="flex:1; background:#fff; color:#475569; border:1px solid #CBD5E1; border-radius:6px; font-weight:bold; padding:6px 0; font-size:11px; min-height:34px;">📍 Location</button>
+                            <div class="pb-admin-shell">
+                              <div class="pb-toolbar" id="pantryBoysToolbar">
+                                <div class="pb-tab-group">
+                                  <button class="pb-tab-btn active" onclick="window.runSubTab('team', this)">👥 Team</button>
+                                  <button class="pb-tab-btn" onclick="window.runSubTab('leave', this)">🏖 Leave</button>
+                                  <button class="pb-tab-btn" onclick="window.runSubTab('transfer', this)">🔄 Change Duty</button>
+                                  <button class="pb-tab-btn" onclick="window.runSubTab('weekend', this)">📅 Wknd</button>
+                                  <button class="pb-tab-btn" onclick="window.runSubTab('location', this)">📍 Location</button>
+                                </div>
+                                <div class="pb-action-group">
+                                  <button id="pbAddBtn" style="background:#0a56d0;color:#fff;">＋ Add New</button>
+                                  <button id="pbReportBtn" style="background:#10b981;color:#fff;">◉ Report</button>
+                                  <button id="pbEditBtn" style="background:#e0edff;color:#174ea6;border:1px solid #bfdbfe;">✎ Edit</button>
+                                  <button id="pbDeleteBtn" style="background:#ef4444;color:#fff;">▤ Delete</button>
+                                  <span class="pb-select-count" id="pbSelectedCount">0 selected</span>
+                                </div>
+                              </div>
+                              <div id="subAdminContent" style="padding-bottom:12px;min-height:0;"></div>
                             </div>
-                            <div id="subAdminContent" style="padding-bottom:20px;"></div>
                         `;
-                        
+                        window.selectedAdminPantryIds = new Set();
                         window.runSubTab = function(tabName, btnElement) {
-                            document.querySelectorAll('.sub-tab-btn').forEach(b => {
-                                b.style.background = '#fff';
-                                b.style.color = '#475569';
-                            });
-                            btnElement.style.background = '#0A56D0';
-                            btnElement.style.color = 'white';
-
+                            document.querySelectorAll('#pantryBoysToolbar .pb-tab-btn').forEach(b => b.classList.toggle('active', b === btnElement));
                             if (tabName === 'team') renderPantryListAdmin();
                             else if (tabName === 'leave') renderLeaveControlRoomAdmin();
                             else if (tabName === 'transfer') renderDutyTransferSection();
                             else if (tabName === 'location') renderDirectLocationAssignmentAdmin();
                             else if (tabName === 'weekend') {
                                 document.getElementById('subAdminContent').innerHTML = `
-                                  <div class="card" style="border:2px solid #1E3A8A; background:#F0F7FF;">
-                                    <h4 style="color:#1E3A8A; margin:0 0 10px 0; font-size:1rem;">📅 Weekend & Holiday Duty Allocation</h4>
-                                    <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px; margin-bottom:10px;">
-                                        <div><label style="font-size:11px; font-weight:700;">1. Pantry Boy</label><select id="wDutyPantrySelect" style="padding:10px; font-size:13px; border-radius:8px; width:100%; border:1px solid #CBD5E1;"><option value="">-- Staff --</option>${pantryTeam.map(p => `<option value="${p.id}">${p.name}</option>`).join('')}</select></div>
-                                        <div><label style="font-size:11px; font-weight:700;">2. Duty Day</label><select id="wDutyDayType" style="padding:10px; font-size:13px; border-radius:8px; width:100%; border:1px solid #CBD5E1;"><option value="Saturday">Saturday</option><option value="Sunday">Sunday</option><option value="Holiday">Holiday</option></select></div>
+                                  <div class="card" style="padding:10px;background:#F0F7FF;">
+                                    <h4 style="color:#1E3A8A;margin:0 0 8px;font-size:13px;">📅 Weekend & Holiday Duty Allocation</h4>
+                                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:8px;">
+                                      <div><label style="font-size:10px;font-weight:700;">Pantry Boy</label><select id="wDutyPantrySelect"><option value="">-- Staff --</option>${pantryTeam.map(p => `<option value="${p.id}">${safeStr(p.name)}</option>`).join('')}</select></div>
+                                      <div><label style="font-size:10px;font-weight:700;">Duty Day</label><select id="wDutyDayType"><option value="Saturday">Saturday</option><option value="Sunday">Sunday</option><option value="Holiday">Holiday</option></select></div>
                                     </div>
-                                    <input type="text" id="wDutyEmpSearch" placeholder="🔍 Search Employees..." style="padding:10px; width:100%; font-size:13px; border-radius:8px; border:1px solid #CBD5E1; margin-bottom:8px; box-sizing:border-box;">
-                                    <div style="display:flex; align-items:center; margin-bottom:6px;"><input type="checkbox" id="wDutySelectAll" style="width:16px; height:16px; margin-right:6px;"><label for="wDutySelectAll" style="font-size:12px; font-weight:bold;">Select All Visible</label></div>
-                                    <div id="wDutyEmployeeList" class="scroll-list-box" style="max-height:200px; background:#fff;"></div>
-                                    <button id="saveWeekendDutyBtn" class="success" style="width:100%; min-height:44px; margin-top:10px; font-size:14px; font-weight:700; border-radius:8px;">💾 Allot Duties</button>
+                                    <input type="text" id="wDutyEmpSearch" placeholder="🔍 Search Employees...">
+                                    <div style="display:flex;align-items:center;margin-bottom:6px;"><input type="checkbox" id="wDutySelectAll" style="width:15px;height:15px;margin:0 6px 0 0;"><label for="wDutySelectAll" style="font-size:11px;font-weight:bold;">Select All Visible</label></div>
+                                    <div id="wDutyEmployeeList" class="scroll-list-box" style="max-height:200px;background:#fff;"></div>
+                                    <button id="saveWeekendDutyBtn" class="success" style="width:100%;min-height:32px;margin-top:8px;font-size:11px;">💾 Allot Duties</button>
                                   </div>
-                                  <div class="card" style="margin-top:14px; border:2px solid #0A56D0; background:#FFF;"><h4 style="color:#0A56D0; font-size:0.95rem; margin:0 0 10px 0;">📋 Current Roster Summary</h4><div id="wDutyLiveSummaryContainer" style="max-height:300px; overflow-y:auto;"></div></div>
-                                `;
+                                  <div class="card" style="margin-top:8px;padding:10px;"><h4 style="color:#0A56D0;font-size:12px;margin:0 0 8px;">📋 Current Roster Summary</h4><div id="wDutyLiveSummaryContainer" style="max-height:300px;overflow-y:auto;"></div></div>`;
                                 window.renderWeekendDutyInterface();
                             }
                         };
-                        
-                        setTimeout(() => {
-                            const firstBtn = document.querySelector('.sub-tab-btn');
-                            if(firstBtn) window.runSubTab('team', firstBtn);
-                        }, 50);
+                        document.getElementById('pbAddBtn').onclick = () => openPantryForm();
+                        document.getElementById('pbReportBtn').onclick = window.previewPantryAllocationReport;
+                        document.getElementById('pbEditBtn').onclick = () => {
+                            const ids = [...(window.selectedAdminPantryIds || [])];
+                            if (ids.length !== 1) return appAlert('Select One Pantry Boy', 'Please select exactly one Pantry Boy to edit.');
+                            const person = pantryTeam.find(p => p.id === ids[0]);
+                            if (person) openPantryForm(person);
+                        };
+                        document.getElementById('pbDeleteBtn').onclick = bulkDeletePantry;
+                        setTimeout(() => { const first = document.querySelector('#pantryBoysToolbar .pb-tab-btn'); if (first) window.runSubTab('team', first); }, 50);
                         break;
 
-                                        case 'employees':
+                    case 'employees':
                         cont.innerHTML = adminMobileCSS + `
                   <div class="a-card">
                       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
@@ -8391,26 +8531,7 @@
             function renderPantryListAdmin() {
                 const cont = document.getElementById('subAdminContent');
                 if (!cont) return;
-                cont.innerHTML = `
-                  <div style="background:#fff; border-radius:8px; border:1px solid #E2E8F0; padding:8px; margin-bottom:10px; box-shadow:0 1px 2px rgba(0,0,0,0.05);">
-                      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-                          <h4 style="font-size:12px; font-weight:800; color:#0A56D0; margin:0; text-transform:uppercase;">🧑‍🍳 Pantry Team</h4>
-                          <label style="font-size:10px; font-weight:700; color:#334155; display:flex; align-items:center; gap:4px; cursor:pointer;">
-                              <input type="checkbox" id="selectAllPantry" style="width:14px; height:14px; margin:0; accent-color:#0A56D0; cursor:pointer;"> Select All
-                          </label>
-                      </div>
-                      <div style="display:flex; gap:6px;">
-                          <button id="addPantryBtn" style="flex:1; background:#0A56D0; color:white; border:none; border-radius:6px; font-weight:bold; font-size:10px; padding:6px 2px; min-height:28px; cursor:pointer;">➕ Add New</button>
-                          <button id="previewPantryAllocBtn" style="flex:1; background:#10B981; color:white; border:none; border-radius:6px; font-weight:bold; font-size:10px; padding:6px 2px; min-height:28px; cursor:pointer;">👁️ Report</button>
-                          <button id="bulkDeletePantryBtn" style="flex:1; background:#EF4444; color:white; border:none; border-radius:6px; font-weight:bold; font-size:10px; padding:6px 2px; min-height:28px; cursor:pointer;">🗑 Delete</button>
-                      </div>
-                  </div>
-                  <div id="pantryListContainer" class="scroll-list-box" style="margin-top:0;"></div>
-                `;
-                document.getElementById('addPantryBtn').onclick = () => openPantryForm();
-                document.getElementById('bulkDeletePantryBtn').onclick = bulkDeletePantry;
-                document.getElementById('previewPantryAllocBtn').onclick = window.previewPantryAllocationReport;
-                document.getElementById('selectAllPantry').onchange = (e) => { document.querySelectorAll('.pantryCheckbox').forEach(cb => cb.checked = e.target.checked); };
+                cont.innerHTML = `<div id="pantryListContainer" class="pb-team-list"></div>`;
                 renderPantryList();
             }
 
@@ -10141,6 +10262,8 @@ if (
 
                       <div class="emp-name-field"><label style="font-size:.85rem; color:#44474E; display:block; font-weight:600; margin-bottom:4px;">Full Name</label>
                       <input id="empName" placeholder="Name" value="${safeStr(existing?.name)}" style="text-align:left; padding:12px; border-radius:8px; border:1px solid #CBD5E1; width:100%; box-sizing:border-box; margin-bottom:12px;"></div>
+                      <label style="font-size:.85rem; color:#44474E; display:block; font-weight:600; margin-bottom:4px;">Joining Date / Start Date ${existing ? '' : '<span style="color:#DC3545;">*</span>'}</label>
+                      <input type="date" id="empJoiningDate" value="${safeStr(existing?.joiningDate || '')}" ${existing ? '' : 'required'} style="width:100%; margin-bottom:12px;">
                       
                       <div class="emp-details-row"><div class="emp-category-field"><label style="font-size:.85rem; color:#44474E; display:block; font-weight:600; margin-bottom:4px;">Category</label>
                       <select id="empCat" style="padding:12px; border-radius:8px; border:1px solid #CBD5E1; width:100%; margin-bottom:12px;"><option value="">-- Select Category --</option><option value="Faculty" ${existing?.category==='Faculty'?'selected':''}>Faculty</option><option value="Staff" ${existing?.category==='Staff'?'selected':''}>Staff</option><option value="Law" ${existing?.category==='Law'?'selected':''}>Law</option><option value="Outsourced" ${existing?.category==='Outsourced'?'selected':''}>Outsourced</option></select></div>
@@ -10206,12 +10329,14 @@ if (
                     const roomNo = document.getElementById('empRoom').value.trim();
                     const dept = document.getElementById('empDepartmentAssign').value;
                     const pUrl = document.getElementById('empPhotoUrl').value.trim();
-                    const isVip = document.getElementById('empVipMultipleTea').checked; // VIP status 
+                    const isVip = document.getElementById('empVipMultipleTea').checked; // VIP status
+                    const joiningDate = document.getElementById('empJoiningDate').value;
                     
                     if (!name || !cat) return appAlert('Error', 'Name and category are required.');
+                    if (!existing && !joiningDate) return appAlert('Error', 'Joining Date / Start Date is required.');
                     
                     const id = existing?.id || 'emp_' + Date.now();
-                    db.ref('employees/' + id).set({ id, name, category: cat, assignedPantryId: pantryId, assignedPantryIds: assignedPantryIds, locationNode: locNode, roomNo: roomNo, department: dept, photoUrl: pUrl, vipMultipleTea: isVip, ...(existing && existing.onLeave === true ? { onLeave: true } : {}) });
+                    db.ref('employees/' + id).set({ id, name, category: cat, joiningDate: joiningDate || existing?.joiningDate || '', assignedPantryId: pantryId, assignedPantryIds: assignedPantryIds, locationNode: locNode, roomNo: roomNo, department: dept, photoUrl: pUrl, vipMultipleTea: isVip, ...(existing && existing.onLeave === true ? { onLeave: true } : {}), ...(existing?.linkedPantryId ? { linkedPantryId: existing.linkedPantryId } : {}) });
                     form.remove();
                     appAlert('Success', 'Employee saved successfully!');
                 };
@@ -10388,97 +10513,74 @@ if (
             function renderPantryList() {
                 const c = document.getElementById('pantryListContainer');
                 if (!c) return;
-                
-                // નવો ફેરફાર: Inactive પેન્ટ્રી બોયને હાઈડ કરો
                 const activePantry = pantryTeam.filter(p => p.status !== 'Inactive');
-                
-                if (!activePantry.length) { c.innerHTML =
-                    `<p style="text-align:center; padding:20px; color:#74777F; font-size:.9rem;">No pantry staff.</p>`; return; }
+                if (!activePantry.length) { c.innerHTML = `<p style="text-align:center;padding:16px;color:#64748b;font-size:12px;">No Pantry Boys found.</p>`; return; }
+                const selected = window.selectedAdminPantryIds || (window.selectedAdminPantryIds = new Set());
                 c.innerHTML = activePantry.map(p => {
-                    // એમ્પ્લોયીનું લિસ્ટ એરે (Array) તરીકે લીધું છે 
-                    const assignedEmps = employeeList.filter(e => !['Inactive','Retired','Left','Past'].includes(e.status) && e.onLeave !== true && window.isEmployeeAssignedToPantry(e, p.id)).map(e => e.name);
-                    const assignedCount = assignedEmps.length;
-
-                    const leaveBadge = p.onLeave ? ' <div style="color:#DC3545; font-weight:700; font-size:0.75rem; margin-top:2px;">(On Leave)</div>' : '';
-                    
-                    // --- NEW CODE: Online/Offline Badge બતાવવા માટે ---
-                    const presence = (typeof pantryPresenceData !== 'undefined' && pantryPresenceData['pantry_' + p.id]) ? pantryPresenceData['pantry_' + p.id] : { state: 'offline' };
+                    const assigned = employeeList.filter(e => !['Inactive','Retired','Left','Past'].includes(e.status) && e.onLeave !== true && window.isEmployeeAssignedToPantry(e, p.id));
+                    const byLocation = {};
+                    assigned.forEach(emp => {
+                        const loc = String(emp.locationNode || 'Unassigned Location').trim() || 'Unassigned Location';
+                        (byLocation[loc] ||= []).push(emp);
+                    });
+                    const locationsHtml = Object.entries(byLocation).length ? Object.entries(byLocation).map(([loc, emps], i) => `
+                      <div>
+                        <button type="button" class="pb-location-toggle" onclick="window.togglePantryLocationEmployees(this)" aria-expanded="false"><span>📍 ${safeStr(loc)} <small>(${emps.length})</small></span><span>＋</span></button>
+                        <div class="pb-location-employees">${emps.map(emp => `<span>👤 ${safeStr(emp.name)}</span>`).join('')}</div>
+                      </div>`).join('') : `<span style="font-size:10px;color:#94a3b8;">No assigned locations</span>`;
+                    const presence = (typeof pantryPresenceData !== 'undefined' && pantryPresenceData['pantry_' + p.id]) ? pantryPresenceData['pantry_' + p.id] : {state:'offline'};
                     const isOnline = presence.state === 'online';
-                    let lastSeenText = '';
-                    if (!isOnline && presence.last_changed) {
-                        const d = new Date(presence.last_changed);
-                        const timeStr = d.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
-                        const dateStr = d.toLocaleDateString('en-GB'); // DD/MM/YYYY format
-                        lastSeenText = ` • Last seen: ${dateStr} ${timeStr}`;
-                    }
-                   const statusBadge = isOnline 
-                        ? `<span style="background:#DCFCE7; color:#166534; padding:2px 6px; border-radius:6px; font-size:9px; font-weight:bold; margin-left:6px; border:1px solid #BBF7D0; align-self:center;">🟢 Online</span>` 
-                        : `<div style="color:#64748B; font-size:9px; font-weight:600; margin-top:2px;">🔴 Offline${lastSeenText}</div>`;
-                    
-                    const leaveBadgeSml = p.onLeave ? ' <span style="color:#DC3545; font-weight:700; font-size:9px; margin-left:4px;">(On Leave)</span>' : '';
-
-                    const chipsHtml = assignedCount > 0 
-                        ? assignedEmps.map(e => `<span style="background:#F1F5F9; color:#1E293B; font-size:10px; padding:4px 8px; border-radius:6px; border:1px solid #CBD5E1; white-space:nowrap;">👤 ${safeStr(e)}</span>`).join('') 
-                        : '<span style="color:#94A3B8; font-size:10px; padding:2px;">No employees</span>';
-
-                    return `
-                <div style="margin:6px 0; padding:10px; border-radius:10px; box-shadow:0 1px 3px rgba(0,0,0,0.05); border:1px solid #E2E8F0; background:#fff; position:relative;">
-                  <div style="position:absolute; top:12px; right:12px;">
-                     <input type="checkbox" class="pantryCheckbox" data-id="${p.id}" style="width:16px; height:16px; accent-color:#0A56D0; cursor:pointer;">
-                  </div>
-                  
-                  <div style="display:flex; flex-direction:column; padding-right:24px;">
-                    <div style="display:flex; align-items:center;">
-                        <h3 style="margin:0; font-size:14px; color:#1E293B; font-weight:800;">${safeStr(p.name)}</h3>
-                        ${leaveBadgeSml}
-                        ${isOnline ? statusBadge : ''}
-                    </div>
-                    ${!isOnline ? statusBadge : ''}
-                    
-                    <div style="margin-top:6px; display:flex; flex-wrap:wrap; gap:6px; font-size:11px; color:#475569;">
-                        <span style="display:flex; align-items:center; gap:4px; background:#F8FAFC; padding:2px 6px; border-radius:6px; border:1px solid #E2E8F0;">📱 ${safeStr(p.mobile)}</span>
-                        <span style="display:flex; align-items:center; gap:4px; background:#F8FAFC; padding:2px 6px; border-radius:6px; border:1px solid #E2E8F0;">🔐 PIN: <strong style="color:#146C43;">${safeStr(p.pin)}</strong></span>
-                    </div>
-                  </div>
-                  
-                  <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px; border-top:1px dashed #CBD5E1; padding-top:8px;">
-                    <details style="cursor:pointer; flex:1; margin-right:8px;">
-                        <summary style="font-weight:700; color:#0A56D0; font-size:11px; outline:none; user-select:none; display:flex; align-items:center; gap:4px;">
-                            <span>👥 Assigned Staff (${assignedCount}) ▼</span>
-                        </summary>
-                        <div style="display:flex; flex-wrap:wrap; gap:4px; margin-top:8px; max-height:120px; overflow-y:auto; padding-bottom:4px;">
-                            ${chipsHtml}
+                    const lastSeen = !isOnline && presence.last_changed ? ` • Last seen: ${new Date(presence.last_changed).toLocaleDateString('en-GB')} ${new Date(presence.last_changed).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}` : '';
+                    return `<article class="pb-person-card">
+                      <div class="pb-person-head">
+                        <input type="checkbox" class="pantryCheckbox" data-id="${p.id}" ${selected.has(p.id) ? 'checked' : ''} aria-label="Select ${safeStr(p.name)}" onchange="window.toggleAdminPantrySelection('${p.id}', this.checked)">
+                        <div class="pb-person-main">
+                          <div class="pb-person-name">${safeStr(p.name)} ${p.onLeave ? '<span style="color:#dc3545;font-size:9px;">• On Leave</span>' : ''}</div>
+                          <div class="pb-person-meta"><span>${isOnline ? '🟢 Online' : '🔴 Offline'}</span><span>${safeStr(p.mobile || 'No mobile')}</span><span>👥 ${assigned.length} Employees</span>${lastSeen ? `<span>${lastSeen}</span>` : ''}</div>
                         </div>
-                    </details>
-                    
-                    <div style="display:flex; gap:4px; flex-shrink:0;">
-                      <button class="editPantryBtn" data-id="${p.id}" style="background:#EFF6FF; border:1px solid #BFDBFE; cursor:pointer; font-size:10px; padding:4px 10px; color:#0A56D0; border-radius:6px; font-weight:700; margin:0;">✏️ Edit</button>
-                      <button onclick="window.pantryDeleteHandler('pantry','${p.id}')" style="background:#FEF2F2; border:1px solid #FECACA; color:#DC3545; cursor:pointer; font-size:10px; padding:4px 10px; border-radius:6px; font-weight:700; margin:0;">🗑 Delete</button>
-                    </div>
-                  </div>
-                </div>
-              `;
+                      </div>
+                      <div class="pb-location-list"><strong style="font-size:10px;color:#475569;">Assigned Locations</strong>${locationsHtml}</div>
+                    </article>`;
                 }).join('');
-                document.querySelectorAll('.editPantryBtn').forEach(b => b.onclick = (e) => {
-                    const p = pantryTeam.find(pt => pt.id === e.currentTarget.dataset.id);
-                    if (p) openPantryForm(p);
-                });
+                const count = document.getElementById('pbSelectedCount');
+                if (count) count.textContent = `${selected.size} selected`;
             }
 
+            window.toggleAdminPantrySelection = function(id, checked) {
+                if (!window.selectedAdminPantryIds) window.selectedAdminPantryIds = new Set();
+                if (checked) window.selectedAdminPantryIds.add(id); else window.selectedAdminPantryIds.delete(id);
+                const count = document.getElementById('pbSelectedCount');
+                if (count) count.textContent = `${window.selectedAdminPantryIds.size} selected`;
+            };
+
+            window.togglePantryLocationEmployees = function(button) {
+                const panel = button.nextElementSibling;
+                if (!panel) return;
+                const opened = panel.classList.toggle('open');
+                button.setAttribute('aria-expanded', String(opened));
+                const icon = button.querySelector('span:last-child');
+                if (icon) icon.textContent = opened ? '−' : '＋';
+            };
+
             function bulkDeletePantry() {
-                const checks = document.querySelectorAll('.pantryCheckbox:checked');
-                if (!checks.length) return appAlert('Error', 'Select staff.');
-                appConfirm('Bulk Delete', 'Delete selected?', () => {
-                    checks.forEach(cb => {
-                        const id = cb.dataset.id;
+                const ids = [...(window.selectedAdminPantryIds || [])];
+                if (!ids.length) return appAlert('Select Pantry Boys', 'Please select one or more Pantry Boys first.');
+                appConfirm('Delete Pantry Boys', `Delete ${ids.length} selected Pantry Boy(s)?`, () => {
+                    Promise.all(ids.map(id => {
                         const p = pantryTeam.find(pt => pt.id === id);
-                        if (p) { db.ref('recycleBin/pantryTeam/' + id).set(p);
-                            db.ref('pantryTeam/' + id).remove();
-                            employeeList.forEach(emp => { if (emp.assignedPantryId === id) db.ref(
-                                    'employees/' + emp.id).update({ assignedPantryId: "" }); }); }
-                    });
-                    if (document.getElementById('selectAllPantry')) document.getElementById('selectAllPantry')
-                        .checked = false;
+                        if (!p) return Promise.resolve();
+                        return db.ref('recycleBin/pantryTeam/' + id).set(p).then(() => db.ref('pantryTeam/' + id).remove()).then(() =>
+                            Promise.all(employeeList.filter(emp => window.isEmployeeAssignedToPantry(emp, id)).map(emp => {
+                                const currentIds = emp.assignedPantryIds || {};
+                                const nextIds = Array.isArray(currentIds) ? currentIds.filter(x => String(x) !== String(id)) : {...currentIds};
+                                if (!Array.isArray(nextIds)) delete nextIds[id];
+                                return db.ref('employees/' + emp.id).update({assignedPantryId: emp.assignedPantryId === id ? '' : (emp.assignedPantryId || ''), assignedPantryIds: nextIds});
+                            })));
+                    })).then(() => {
+                        window.selectedAdminPantryIds.clear();
+                        renderPantryList();
+                        appAlert('Deleted', 'Selected Pantry Boy records moved to Recycle Bin.');
+                    }).catch(err => appAlert('Delete Error', err.message));
                 });
             }
 
@@ -10685,6 +10787,8 @@ if (
                       <h3 style="color:#0A56D0; font-size:1.1rem; margin-top:0; margin-bottom:12px;">${existing ? '✏️ Edit' : '➕ Add'} Pantry Member</h3>
                       <input id="pName" placeholder="Name" value="${safeStr(existing?.name)}" style="text-align:left; padding:14px; border-radius:10px; border:1px solid #CBD5E1; width:100%; box-sizing:border-box;">
                       <input id="pMobile" placeholder="Mobile Number" value="${safeStr(existing?.mobile)}" style="text-align:left; padding:14px; border-radius:10px; border:1px solid #CBD5E1; width:100%; box-sizing:border-box;">
+                      <label for="pJoiningDate" style="display:block;font-size:.82rem;font-weight:700;color:#44474E;margin:6px 0 2px;">Joining Date / Start Date ${existing ? '' : '<span style="color:#DC3545;">*</span>'}</label>
+                      <input type="date" id="pJoiningDate" value="${safeStr(existing?.joiningDate || '')}" ${existing ? '' : 'required'} style="width:100%;margin:4px 0 10px;">
                       <input id="pPin" placeholder="4-Digit PIN" maxlength="4" value="${safeStr(existing?.pin)}" style="padding:14px; border-radius:10px; border:1px solid #CBD5E1; text-align:center; letter-spacing:4px; width:100%; box-sizing:border-box;">
                       <div style="display:flex; gap:8px; margin-top:12px;">
                           <button id="cancelPantryBtn" class="danger" style="flex:1; min-height:44px; border-radius:8px;">Cancel</button>
@@ -10701,17 +10805,46 @@ if (
                     const n = document.getElementById('pName').value.trim();
                     const m = document.getElementById('pMobile').value.trim();
                     const p = document.getElementById('pPin').value.trim();
+                    const joiningDate = document.getElementById('pJoiningDate').value;
                     if (!n) return appAlert('Error', 'Name required.');
+                    if (!existing && !joiningDate) return appAlert('Error', 'Joining Date / Start Date is required.');
                     if (p && (p.length !== 4 || isNaN(p))) return appAlert('Error', 'PIN must be exactly 4 numbers.');
-                    
+
                     const id = existing?.id || 'pantry_' + Date.now();
-                    const updates = { id, name: n, mobile: m, pin: p };
-                    if (existing && existing.onLeave !== undefined) updates.onLeave = existing.onLeave;
-                    
-                    db.ref('pantryTeam/' + id).update(updates).then(() => {
+                    const updates = {};
+                    const pantryRecord = { id, name: n, mobile: m, pin: p, joiningDate: joiningDate || existing?.joiningDate || '' };
+                    if (existing && existing.onLeave !== undefined) pantryRecord.onLeave = existing.onLeave;
+
+                    // Sync this Pantry Boy to one stable Employee Master record.
+                    const linkedEmployeeId = existing?.linkedEmployeeId || ('pantry_emp_' + String(id).replace(/[^a-zA-Z0-9_-]/g, '_'));
+                    const linkedEmployee = employeeList.find(e =>
+                        String(e.id) === String(linkedEmployeeId) ||
+                        String(e.linkedPantryId || '') === String(id)
+                    ) || {};
+                    const employeeRecord = {
+                        ...linkedEmployee,
+                        id: linkedEmployeeId,
+                        name: n,
+                        category: 'Outsourced Staff',
+                        mobile: m,
+                        joiningDate: joiningDate || existing?.joiningDate || linkedEmployee.joiningDate || '',
+                        linkedPantryId: id,
+                        assignedPantryId: id,
+                        assignedPantryIds: {
+                            ...(Array.isArray(linkedEmployee.assignedPantryIds)
+                                ? Object.fromEntries(linkedEmployee.assignedPantryIds.map(pid => [pid, true]))
+                                : (linkedEmployee.assignedPantryIds || {})),
+                            [id]: true
+                        }
+                    };
+                    pantryRecord.linkedEmployeeId = linkedEmployeeId;
+                    updates['pantryTeam/' + id] = pantryRecord;
+                    updates['employees/' + linkedEmployeeId] = employeeRecord;
+
+                    db.ref().update(updates).then(() => {
                         form.remove();
-                        appAlert('Success', 'Pantry member saved successfully!');
-                    });
+                        appAlert('Success', 'Pantry member saved and synced to Employee Master as Outsourced Staff!');
+                    }).catch(err => appAlert('Error', err.message));
                 };
             }
 
@@ -13494,7 +13627,7 @@ window.adminExportMonthlyGrid = function(format, overrideMonth, overrideSupply, 
                 else db.ref('adminSecurityConfig').set({ password: "admin123" }); });
             db.ref('employees').on('value', snap => { employeeList = parseSnap(snap);
                 renderIfNeeded(); });
-            db.ref('pantryTeam').on('value', snap => { pantryTeam = parseSnap(snap);
+            db.ref('pantryTeam').on('value', snap => { pantryTeam = parseSnap(snap); if (document.getElementById('pantryListContainer')) renderPantryList();
                 if (!currentUser && !window.__dauPantrySessionResumeAttempted) {
                     window.__dauPantrySessionResumeAttempted = true;
                     if (!window.resumeSavedPantrySession()) renderIfNeeded();
@@ -15878,6 +16011,7 @@ window.submitMgForm = function() {
                     </select>
                     <input type="text" id="mgPopupSearchFilter" placeholder="🔍 Search..." oninput="window.renderMgHistoryTable()" style="flex:1.5; min-width:100px; padding:6px; font-size:11px; border-radius:4px; border:1px solid #cbd5e1; outline:none;">
                     <select id="mgPopupPurposeFilter" onchange="window.renderMgHistoryTable()" title="Purpose"><option value="ALL">All Purposes</option></select>
+                    <select id="mgPopupLocationFilter" onchange="window.renderMgHistoryTable()" title="Location"><option value="ALL">All Locations</option></select>
                     <select id="mgPopupTypeFilter" onchange="window.renderMgHistoryTable()" style="flex:1; min-width:80px; padding:6px; font-size:11px; border-radius:4px; border:1px solid #cbd5e1; outline:none; background:#fff; font-weight:bold; color:#DC3545;">
                         <option value="ALL">All Types</option>
                         <option value="Meeting">Meetings Only</option>
@@ -15889,7 +16023,7 @@ window.submitMgForm = function() {
                     <select id="mgPopupPantryFilter" title="Pantry Boy" onchange="window.renderMgHistoryTable()"><option value="ALL">All Pantry Boys</option></select>
                     <select id="mgPopupRefreshmentFilter" title="Refreshment Category" onchange="window.renderMgHistoryTable()"><option value="ALL">All Refreshments</option><option value="Beverage">Beverages</option><option value="Tea">Tea</option><option value="Coffee">Coffee</option><option value="Snacks">Snacks / Breakfast</option><option value="Lunch">Lunch</option><option value="Dinner">Dinner</option><option value="Other">Other Items</option></select>
                     <select id="mgPopupItemFilter" title="Specific Item" onchange="window.renderMgHistoryTable()"><option value="ALL">All Items</option></select>
-                    <button class="mg-filter-action" onclick="['mgPopupMonthFilter','mgPopupVendorFilter','mgPopupPurposeFilter','mgPopupTypeFilter','mgPopupPantryFilter','mgPopupRefreshmentFilter','mgPopupItemFilter','mgPopupFromDate','mgPopupToDate','mgPopupSearchFilter'].forEach(id=>{const e=document.getElementById(id);if(e)e.value=(e.tagName==='SELECT'?'ALL':'')});window.renderMgHistoryTable()">✕ Clear Filters</button>
+                    <button class="mg-filter-action" onclick="['mgPopupMonthFilter','mgPopupVendorFilter','mgPopupPurposeFilter','mgPopupLocationFilter','mgPopupTypeFilter','mgPopupPantryFilter','mgPopupRefreshmentFilter','mgPopupItemFilter','mgPopupFromDate','mgPopupToDate','mgPopupSearchFilter'].forEach(id=>{const e=document.getElementById(id);if(e)e.value=(e.tagName==='SELECT'?'ALL':'')});window.renderMgHistoryTable()">✕ Clear Filters</button>
                     <button class="mg-filter-action fix" onclick="window.openBulkReplacePurposeModal()">🔄 Fix Purpose</button>
                     <button class="mg-filter-action pending" onclick="window.openDuplicateReviewModal()" id="historyMgReviewBtn" style="display:none;">⚠️ Pending Review (<span id="historyMgReviewCount">0</span>)</button>
                 </div></div>
@@ -15913,6 +16047,7 @@ window.submitMgForm = function() {
         let months = new Set();
         let vendors = new Set();
         let purposes = new Set();
+        let locations = new Set();
         
         // 🚨 મહિનાને પરફેક્ટ YYYY-MM ફોર્મેટમાં ફેરવવાનું ફંક્શન
         const getSafeYMDForPopup = (rec) => {
@@ -15945,6 +16080,14 @@ window.submitMgForm = function() {
             addVendor(r.canteenSource);
             const purpose = String(r.Purpose || r.eventName || '').trim();
             if (purpose && purpose !== '-') purposes.add(purpose);
+            const addLocation = (value) => {
+                String(value || '').split(',').forEach(part => {
+                    const location = part.trim();
+                    if (location && location !== '-') locations.add(location);
+                });
+            };
+            addLocation(r.Location || r.location || r.Venue || r.venue || r.locationNode);
+            (Array.isArray(r.items) ? r.items : []).forEach(it => addLocation(it.locationNode || it.location));
         });
         
         if(sel) {
@@ -15975,8 +16118,10 @@ window.submitMgForm = function() {
             (Array.isArray(r.items)?r.items:[]).forEach(it=>{const nm=String(it.Item||it.name||'').trim();if(nm)itemNames.add(nm)});
             const nm=String(r.Item||r.item||'').trim();if(nm)itemNames.add(nm);
         });
-        if(pantrySel){pantrySel.innerHTML='<option value="ALL">All Pantry Boys</option>';Array.from(pantryNames).sort().forEach(v=>pantrySel.innerHTML+=`<option value="${v}">${v}</option>`)}
-        if(itemSel){itemSel.innerHTML='<option value="ALL">All Items</option>';Array.from(itemNames).sort().forEach(v=>itemSel.innerHTML+=`<option value="${v}">${v}</option>`)}
+        if(pantrySel){pantrySel.innerHTML='<option value="ALL">All Pantry Boys</option>';Array.from(pantryNames).sort().forEach(v=>pantrySel.innerHTML+=`<option value="${safeStr(v)}">${safeStr(v)}</option>`)}
+        if(itemSel){itemSel.innerHTML='<option value="ALL">All Items</option>';Array.from(itemNames).sort().forEach(v=>itemSel.innerHTML+=`<option value="${safeStr(v)}">${safeStr(v)}</option>`)}
+        const locationSel=document.getElementById('mgPopupLocationFilter');
+        if(locationSel){locationSel.innerHTML='<option value="ALL">All Locations</option>';Array.from(locations).sort().forEach(v=>locationSel.innerHTML+=`<option value="${safeStr(v)}">${safeStr(v)}</option>`)}
     }, 500);
 };
 
@@ -16158,11 +16303,13 @@ window.renderMgHistoryTable = function() {
     if(selectedPurpose !== 'ALL') finalSlips = finalSlips.filter(slip => String(slip.Purpose || '') === selectedPurpose);
     const pantryPicker=document.getElementById('mgPopupPantryFilter'), selectedPantry=pantryPicker?pantryPicker.value:'ALL';
     if(selectedPantry!=='ALL') finalSlips=finalSlips.filter(slip=>String(slip.ServedBy||'').split(',').some(v=>v.trim()===selectedPantry));
+    const locationPicker=document.getElementById('mgPopupLocationFilter'), selectedLocation=locationPicker?locationPicker.value:'ALL';
+    if(selectedLocation!=='ALL') finalSlips=finalSlips.filter(slip=>String(slip.Location||'').split(',').some(v=>v.trim()===selectedLocation) || slip.items.some(it=>String(it.Location||it.location||'').split(',').some(v=>v.trim()===selectedLocation)));
 
     const searchTerms = searchQuery.split(/\s+/).filter(Boolean);
     if (searchTerms.length > 0) {
         finalSlips = finalSlips.filter(slip => {
-            const rowText = `${slip.slipNo} ${slip.Type} ${slip.DateFormatted} ${slip.Vendor} ${slip.Purpose} ${slip.ReqName} ${slip.Location} ${slip.ServedBy} ${slip.items.map(i=>i.Item).join(' ')}`.toLowerCase();
+            const rowText = `${slip.slipNo} ${slip.Type} ${slip.DateFormatted} ${slip.Vendor} ${slip.Purpose} ${slip.ReqName} ${slip.Location} ${slip.ServedBy} ${slip.items.map(i=>i.Item || i.name || '').join(' ')}`.toLowerCase();
             return searchTerms.every(term => rowText.includes(term));
         });
     }
@@ -16205,11 +16352,16 @@ window.renderMgHistoryTable = function() {
         });
         meetingGroups.sort((a,b)=>a.firstDay-b.firstDay || a.Purpose.localeCompare(b.Purpose));
         meetingGroups.forEach(group=>group.slips.sort((a,b)=>a.RawDateForSort.localeCompare(b.RawDateForSort) || a.Timestamp-b.Timestamp));
-        html = `<div class="mg-history-table-wrap"><table class="mg-history-pro-table"><thead><tr><th style="width:110px">Date</th><th style="width:100px">Time</th><th>Purpose / Meeting</th><th>Vendor</th><th>Requested By</th><th>Items</th><th>Amount</th><th>Guest Slip Actions</th></tr></thead><tbody>`;
+        html = `<div class="mg-history-table-wrap"><table class="mg-history-pro-table mg-history-itemized-table"><thead><tr>
+            <th>Sr. No.</th><th>Date</th><th>Purpose / Meeting</th><th>Category</th><th>Vendor</th>
+            <th>Req</th><th>Location</th><th>Item</th><th>Qty</th><th>Rate</th><th>Amount</th>
+            <th>Total Amount</th><th>Actions</th>
+        </tr></thead><tbody>`;
         let rowIndex=0;
+        let serialNo=0;
         meetingGroups.forEach((group,groupIndex)=>{
             const dates=group.slips.map(x=>x.DateFormatted).filter((v,i,a)=>a.indexOf(v)===i);
-            html += `<tr class="mg-group-row"><td colspan="8">${safeStr(group.Purpose)} <span style="font-weight:600;color:#526783;margin-left:8px">${dates.length>1 ? dates[0]+' – '+dates[dates.length-1] : dates[0]||''}</span><span style="float:right;font-size:10px">${group.slips.length} Guest Slip(s)</span></td></tr>`;
+            html += `<tr class="mg-group-row"><td colspan="13">${safeStr(group.Purpose)} <span style="font-weight:600;color:#526783;margin-left:8px">${dates.length>1 ? dates[0]+' – '+dates[dates.length-1] : dates[0]||''}</span><span style="float:right;font-size:10px">${group.slips.length} Guest Slip(s)</span></td></tr>`;
             group.slips.forEach(slip=>{
                 const delData=encodeURIComponent(JSON.stringify(slip.idsToDelete)).replace(/'/g,'%27');
                 const itemsData=encodeURIComponent(JSON.stringify(slip)).replace(/'/g,'%27');
@@ -16217,22 +16369,41 @@ window.renderMgHistoryTable = function() {
                 const vendorText=slip.Vendor || '-';
                 const visibleItems=getVisibleItems(slip);
                 const displayItems=(selectedRefresh!=='ALL'||selectedItem!=='ALL')?visibleItems:slip.items;
-                const itemNames=displayItems.map(i=>i.Item||i.name||'Item').join(', ');
-                const displayQty=displayItems.reduce((s,i)=>s+(Number(i.Qty??i.qty)||0),0);
-                html += `<tr class="slip-row" style="background:${rowIndex++%2?'#fbfcfe':'#fff'}">
-                    <td><strong>${safeStr(dateText)}</strong><div style="font-size:10px;color:#748197">#${safeStr(String(slip.slipNo||'').split('-').pop())}</div></td>
-                    <td>${safeStr(slip.Time||'-')}</td>
-                    <td><strong>${safeStr(slip.Purpose||'-')}</strong><div style="margin-top:3px"><span style="background:#e8f1ff;color:#2457a6;padding:2px 6px;border-radius:4px;font-size:10px;font-weight:700">${safeStr(slip.Type||'Meeting')}</span></div></td>
-                    <td><strong>${safeStr(vendorText)}</strong></td>
-                    <td>${safeStr(slip.ReqName||'-')}<div style="font-size:10px;color:#748197">${safeStr(slip.Location||'')}</div></td>
-                    <td>${safeStr(itemNames||'-')}<div style="font-size:10px;color:#748197">${displayItems.length} item(s) · Qty ${displayQty}</div></td>
-                    <td style="font-weight:800;color:#087f5b;white-space:nowrap">₹${Number(slip.totalAmt||0).toFixed(2)}</td>
-                    <td><div class="mg-actions">
-                        <button onclick="window.viewMgSlip('${itemsData}')" style="background:#fff7df;color:#a16207;border:1px solid #f4d78b">Preview</button>
-                        <button onclick="window.moveToReview('${delData}')" style="background:#f4efff;color:#6d42b5;border:1px solid #d9c8ff">Review</button>
-                        <button onclick="window.editMgGroup('${itemsData}')" style="background:#eaf4ff;color:#1765a9;border:1px solid #c5e0fa">Edit</button>
-                        <button onclick="window.deleteFullMgSlip('${delData}')" style="background:#fff0f0;color:#c52b36;border:1px solid #f5c2c7">Delete</button>
-                    </div></td></tr>`;
+                const rows=displayItems.length ? displayItems : [{Item:'-',Qty:'-',Rate:'-',Amount:0}];
+                const rowSpan=rows.length;
+                const slipTotal=rows.reduce((sum,item)=>sum+(Number(item.Amount ?? item.amount) || ((Number(item.Qty ?? item.qty)||0)*(Number(item.Rate ?? item.rate)||0))),0);
+                rows.forEach((item,itemIndex)=>{
+                    const itemName=item.Item || item.name || '-';
+                    const qty=item.Qty ?? item.qty ?? '-';
+                    const rate=item.Rate ?? item.rate ?? '-';
+                    const amount=Number(item.Amount ?? item.amount);
+                    const lineAmount=Number.isFinite(amount) && (item.Amount != null || item.amount != null) ? amount : (Number(qty)||0)*(Number(rate)||0);
+                    html += `<tr class="slip-row" style="background:${rowIndex++%2?'#fbfcfe':'#fff'}">`;
+                    if(itemIndex===0){
+                        serialNo++;
+                        html += `<td rowspan="${rowSpan}" class="mg-merged-cell">${serialNo}</td>
+                            <td rowspan="${rowSpan}" class="mg-merged-cell"><strong>${safeStr(dateText)}</strong><div style="font-size:10px;color:#748197">#${safeStr(String(slip.slipNo||'').split('-').pop())}</div></td>
+                            <td rowspan="${rowSpan}" class="mg-merged-cell"><strong>${safeStr(slip.Purpose||'-')}</strong></td>
+                            <td rowspan="${rowSpan}" class="mg-merged-cell"><span class="mg-category-pill">${safeStr(slip.Type||'Meeting')}</span></td>
+                            <td rowspan="${rowSpan}" class="mg-merged-cell"><strong>${safeStr(vendorText)}</strong></td>
+                            <td rowspan="${rowSpan}" class="mg-merged-cell">${safeStr(slip.ReqName||'-')}</td>
+                            <td rowspan="${rowSpan}" class="mg-merged-cell">${safeStr(slip.Location||'-')}</td>`;
+                    }
+                    html += `<td class="mg-item-name">${safeStr(itemName)}</td>
+                        <td class="mg-number-cell">${safeStr(String(qty))}</td>
+                        <td class="mg-number-cell">${rate==='-'?'-':'₹'+(Number(rate)||0).toFixed(2)}</td>
+                        <td class="mg-number-cell">₹${lineAmount.toFixed(2)}</td>`;
+                    if(itemIndex===0){
+                        html += `<td rowspan="${rowSpan}" class="mg-merged-cell mg-total-cell">₹${slipTotal.toFixed(2)}</td>
+                            <td rowspan="${rowSpan}" class="mg-merged-cell"><div class="mg-actions mg-itemized-actions">
+                                <button onclick="window.viewMgSlip('${itemsData}')" style="background:#fff7df;color:#a16207;border:1px solid #f4d78b">Preview</button>
+                                <button onclick="window.moveToReview('${delData}')" style="background:#f4efff;color:#6d42b5;border:1px solid #d9c8ff">Review</button>
+                                <button onclick="window.editMgGroup('${itemsData}')" style="background:#eaf4ff;color:#1765a9;border:1px solid #c5e0fa">Edit</button>
+                                <button onclick="window.deleteFullMgSlip('${delData}')" style="background:#fff0f0;color:#c52b36;border:1px solid #f5c2c7">Delete</button>
+                            </div></td>`;
+                    }
+                    html += `</tr>`;
+                });
             });
         });
         html += `</tbody></table></div>`;
