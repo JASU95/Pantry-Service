@@ -3,7 +3,7 @@
 <head>
 <script>
     // ⚠️ જ્યારે પણ તમે ગિટહબ પર નવો કોડ નાખો, ત્યારે આ વર્ઝન નંબર બદલી નાખવો (દા.ત. 1.0.1 થી 1.0.2)
-    const APP_VERSION = "1.0.60"; 
+    const APP_VERSION = "1.0.63"; 
     const currentAppVersion = localStorage.getItem('dau_pantry_version');
 
     if (currentAppVersion !== APP_VERSION) {
@@ -2864,6 +2864,48 @@
     #mgHistoryPopupOverlay .mg-history-table-wrap{max-height:calc(100dvh - 190px)!important}
     #mgHistoryPopupOverlay .mg-history-itemized-table{min-width:1180px!important;font-size:10px!important}
   }
+</style>
+
+
+<style id="dau-meeting-history-fixes-v2">
+  #mgHistoryPopupOverlay .mg-history-filter-shell{overflow:visible!important;overflow-x:visible!important;overflow-y:visible!important;white-space:normal!important;width:100%!important}
+  #mgHistoryPopupOverlay .mg-history-filters{display:flex!important;flex-wrap:wrap!important;align-items:center!important;gap:4px!important;width:100%!important;min-width:0!important}
+  #mgHistoryPopupOverlay .mg-history-filters select,
+  #mgHistoryPopupOverlay .mg-history-filters input{flex:1 1 88px!important;width:auto!important;min-width:0!important;max-width:160px;height:29px!important;min-height:29px!important;margin:0!important;padding:3px 5px!important;font-size:10px!important;line-height:1.1!important;border-radius:5px!important}
+  #mgHistoryPopupOverlay .mg-history-filters #mgPopupSearchFilter{flex:1.4 1 110px!important;max-width:190px}
+  #mgHistoryPopupOverlay .mg-history-filters .mg-filter-action{flex:0 0 auto!important;min-height:29px!important;height:29px!important;padding:3px 6px!important;font-size:9px!important;white-space:nowrap}
+  #mgHistoryPopupOverlay .mg-history-table-wrap{max-height:calc(100dvh - 170px)!important}
+  #mgHistoryPopupOverlay .mg-select-cell{width:38px;min-width:38px;text-align:center!important}
+  #mgHistoryPopupOverlay .mg-location-slip-check{cursor:pointer}
+  #mgQuickEditModal,#mgBulkLocationModal{box-sizing:border-box}
+  .mg-quick-edit-panel,.mg-bulk-location-panel{width:min(940px,96vw);max-height:92%;display:flex;flex-direction:column;background:#fff;border-radius:10px;box-shadow:0 15px 45px rgba(0,0,0,.28);overflow:hidden}
+  .mg-bulk-location-panel{width:min(480px,96vw)}
+  .mg-quick-edit-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;background:#172b4d;color:#fff;font-size:14px;flex:0 0 auto}
+  .mg-quick-edit-head button{min-height:28px;padding:3px 9px;border-radius:5px}
+  .mg-quick-edit-body{padding:10px 12px;overflow:auto;min-height:0}
+  .mg-quick-edit-fields,.mg-quick-items-table{width:100%;border-collapse:collapse;font-size:11px}
+  .mg-quick-edit-fields th,.mg-quick-edit-fields td,.mg-quick-items-table th,.mg-quick-items-table td{border:1px solid #dbe3ed;padding:5px 7px;text-align:left;vertical-align:middle}
+  .mg-quick-edit-fields th{width:82px;background:#f1f5f9;color:#334155;white-space:nowrap}
+  .mg-quick-edit-fields td{width:38%}
+  .mg-quick-edit-fields input,.mg-quick-items-table input{margin:0!important;min-height:30px!important;height:30px!important;padding:4px 6px!important;font-size:11px!important;border-radius:4px!important}
+  .mg-quick-items-title{font-size:12px;font-weight:800;color:#17365d;margin:10px 0 5px}
+  .mg-quick-items-wrap{overflow:auto;border:1px solid #dbe3ed;border-radius:6px}
+  .mg-quick-items-table{min-width:600px}
+  .mg-quick-items-table th{background:#172b4d;color:#fff;font-weight:700;white-space:nowrap}
+  .mg-quick-items-table .qmg-row-no{text-align:center;width:38px}
+  .mg-quick-edit-footer{display:flex;justify-content:flex-end;gap:8px;padding:9px 12px;border-top:1px solid #dbe3ed;background:#f8fafc;flex:0 0 auto}
+  .mg-quick-edit-footer button{min-height:32px;padding:6px 13px;font-size:11px;border-radius:6px}
+  #mgBulkLocationModal select,#mgBulkLocationModal input{margin:4px 0 10px!important;min-height:34px!important;height:34px!important;padding:5px 8px!important;font-size:12px!important}
+  @media(max-width:700px){
+    #mgHistoryPopupOverlay .mg-history-filters{gap:3px!important}
+    #mgHistoryPopupOverlay .mg-history-filters select,#mgHistoryPopupOverlay .mg-history-filters input{flex:1 1 76px!important;max-width:none;font-size:9px!important}
+    #mgHistoryPopupOverlay .mg-history-filters .mg-filter-action{font-size:8px!important;padding:3px 5px!important}
+    .mg-quick-edit-panel{width:98vw;max-height:94%}
+    .mg-quick-edit-fields th{width:64px;padding:4px;font-size:9px}
+    .mg-quick-edit-fields td{padding:3px}
+    .mg-quick-edit-fields input{font-size:10px!important}
+  }
+  @media(max-width:430px){.mg-quick-edit-fields tr{display:grid;grid-template-columns:62px minmax(0,1fr);}.mg-quick-edit-fields th,.mg-quick-edit-fields td{width:auto}.mg-quick-edit-fields th:nth-of-type(2){border-top:0}.mg-quick-edit-fields td:nth-of-type(2){border-top:0}}
 </style>
 
 </head>
@@ -6292,6 +6334,58 @@
                     </div>
                 `;
 
+
+                // Listen only to this Pantry Boy's admin lock. Firebase value events
+                // update the Daily Entry screen immediately without refreshing.
+                if (currentUser && currentUser.role === 'pantry') {
+                    const lockRef = db.ref('adminEntryLocks/' + currentUser.id);
+                    if (window._myAdminEntryLockRef && window._myAdminEntryLockCallback) {
+                        window._myAdminEntryLockRef.off('value', window._myAdminEntryLockCallback);
+                    }
+                    window._myAdminEntryLockRef = lockRef;
+                    window._myAdminEntryLockCallback = function(snap) {
+                        const lock = snap.val();
+                        const active = !!(lock && lock.active);
+                        window._myAdminEntryLockActive = active;
+                        let notice = document.getElementById('adminEntryLockNotice');
+                        if (active) {
+                            if (!notice) {
+                                notice = document.createElement('div');
+                                notice.id = 'adminEntryLockNotice';
+                                notice.style.cssText = 'margin:0 0 6px;padding:10px 12px;border:1px solid #F59E0B;border-radius:8px;background:#FFFBEB;color:#92400E;font-size:12px;font-weight:800;text-align:center;flex-shrink:0;';
+                                container.insertBefore(notice, container.firstChild);
+                            }
+                            notice.innerHTML = '🔒 Admin Reviewing This Time<br><span style="font-size:10px;font-weight:600;">' +
+                                (lock.adminName || 'Admin') + ' is entering your tea records. Please wait.</span>';
+                            const modeContent = document.getElementById('beverageEntryModeContent');
+                            const menu = document.getElementById('pantryFloatingMenu');
+                            if (modeContent) {
+                                modeContent.style.pointerEvents = 'none';
+                                modeContent.style.opacity = '0.38';
+                                modeContent.style.filter = 'blur(1px)';
+                            }
+                            if (menu) {
+                                menu.style.pointerEvents = 'none';
+                                menu.style.opacity = '0.35';
+                            }
+                        } else {
+                            if (notice) notice.remove();
+                            const modeContent = document.getElementById('beverageEntryModeContent');
+                            const menu = document.getElementById('pantryFloatingMenu');
+                            if (modeContent) {
+                                modeContent.style.pointerEvents = '';
+                                modeContent.style.opacity = '';
+                                modeContent.style.filter = '';
+                            }
+                            if (menu) {
+                                menu.style.pointerEvents = '';
+                                menu.style.opacity = '';
+                            }
+                        }
+                    };
+                    lockRef.on('value', window._myAdminEntryLockCallback);
+                }
+
                 // Daily Tea Entry માં Cross-Pantry Approval / Waiting for Approval વિભાગ બતાવો.
                 if (typeof window.updateCrossServeAlerts === 'function') window.updateCrossServeAlerts();
 
@@ -6850,6 +6944,10 @@
                     };
 
                     window.applyPantryExcelVal = function(val) {
+                        if (currentUser && currentUser.role === 'pantry' && window._myAdminEntryLockActive === true) {
+                            if (typeof appAlert === 'function') appAlert('Admin Reviewing This Time', 'Please wait. Admin is currently entering your tea records.');
+                            return;
+                        }
                         let nextCell = null;
                         if(window.pantrySelectedCells && window.pantrySelectedCells.length > 0) {
                             const changes = [];
@@ -11150,7 +11248,32 @@ window.reloadAdminLiveGrid = function() {
     const s = document.getElementById('liveGridSupply').value;
     const p = document.getElementById('liveGridPantry').value;
     const c = document.getElementById('liveGridCat').value;
-    
+    const q = document.getElementById('liveGridSmartSearch')?.value || '';
+
+    // Refresh beverage buttons to match the selected Live Grid Supply Source.
+    // IA Caterers uses the six contractor beverages; DAU Purchase uses the
+    // independently Admin-managed DAU_PURCHASE_BEVERAGES list.
+    const menuHost = document.createElement('div');
+    menuHost.innerHTML = buildVendorDrinkMenu(s, 'applyExcelMenuVal', 'excelFloatingMenu', false);
+    const refreshedMenu = menuHost.firstElementChild;
+    const existingMenu = document.getElementById('excelFloatingMenu');
+    if (refreshedMenu && existingMenu) {
+        const dauCategoryButton = document.createElement('button');
+        dauCategoryButton.type = 'button';
+        dauCategoryButton.title = 'Switch Live Grid to DAU Purchase';
+        dauCategoryButton.style.cssText = 'flex:1 1 0;min-width:0;background:#ECFDF5;color:#047857;border:1px solid #86EFAC;padding:6px 2px;border-radius:4px;font-weight:900;font-size:9px;cursor:pointer;line-height:1.1;min-height:36px;';
+        dauCategoryButton.innerHTML = '🛒<br>DAU Purchase';
+        dauCategoryButton.onclick = function() {
+            const supplySelect = document.getElementById('liveGridSupply');
+            if (supplySelect) {
+                supplySelect.value = 'DAU Direct Purchase';
+                window.reloadAdminLiveGrid();
+            }
+        };
+        refreshedMenu.appendChild(dauCategoryButton);
+        existingMenu.replaceWith(refreshedMenu);
+    }
+
     const wrapper = document.getElementById('adminLiveGridContentWrapper');
     if (wrapper) {
         wrapper.innerHTML = `<div style="padding:40px; text-align:center; color:#0A56D0; font-size:14px; font-weight:bold; display:flex; flex-direction:column; align-items:center; justify-content:center; height:100%;">
@@ -11161,7 +11284,7 @@ window.reloadAdminLiveGrid = function() {
     }
     
     setTimeout(() => {
-        window.openAdminLiveGrid(m, s, p, c, true);
+        window.openAdminLiveGrid(m, s, p, c, true, q);
     }, 10);
 };
 
@@ -11226,12 +11349,18 @@ window.addAdminLiveVipColumn = function(empId, month, supplySource, pantryId, ca
         .catch(err => appAlert('Error', 'Unable to add VIP column: ' + err.message));
 };
 
-window.openAdminLiveGrid = function(month, supplySource, pantryId, categoryVal, isReload = false) {
+window.openAdminLiveGrid = function(month, supplySource, pantryId, categoryVal, isReload = false, smartSearch = '') {
     if (!month) return appAlert('Error', 'Select month.');
     const [yy, mm] = month.split('-');
     const daysInMonth = getDaysInMonth(yy, mm);
     
     let emps = employeeList.filter(e => !['Inactive','Retired','Left','Past'].includes(e.status) && e.onLeave !== true);
+
+    // DAU Purchase Live Grid is restricted to employees explicitly allotted by Admin.
+    if (supplySource === 'DAU Direct Purchase') {
+        emps = emps.filter(e => e.dauTeaEligible === true);
+    }
+
     // Use the same resolved assignment rules as Pantry Boy dashboards:
     // location-based assignments + explicit multi-assignments + legacy single assignment + temporary access.
     if (pantryId !== 'All') {
@@ -11246,6 +11375,22 @@ window.openAdminLiveGrid = function(month, supplySource, pantryId, categoryVal, 
             const c = (e.category || '').trim().toLowerCase();
             if (catMatch === 'outsourced' || catMatch === 'outsource') return c.includes('outsource');
             return c === catMatch;
+        });
+    }
+
+    // Smart Search: employee name, category, or assigned Pantry Boy.
+    const liveSearch = String(smartSearch || '').trim().toLowerCase();
+    if (liveSearch) {
+        emps = emps.filter(e => {
+            const assignedIds = window.getEmployeePantryIds
+                ? window.getEmployeePantryIds(e).map(String)
+                : [String(e.assignedPantryId || '')];
+            const pantryNames = assignedIds.map(id => {
+                const pb = pantryTeam.find(p => String(p.id) === id);
+                return pb ? pb.name : id;
+            }).join(' ');
+            return [e.name, e.category, pantryNames]
+                .some(v => String(v || '').toLowerCase().includes(liveSearch));
         });
     }
 
@@ -11282,10 +11427,13 @@ window.openAdminLiveGrid = function(month, supplySource, pantryId, categoryVal, 
                     <option value="Law" ${categoryVal === 'Law' ? 'selected' : ''}>Law</option>
                     <option value="Outsourced" ${categoryVal === 'Outsourced' ? 'selected' : ''}>Outsourced</option>
                 </select>
+                <input type="search" id="liveGridSmartSearch" value="${safeStr(smartSearch)}" placeholder="🔍 Smart Search (Employee, Category, Pantry Boy...)" aria-label="Smart Search employees, categories and Pantry Boys" oninput="window.reloadAdminLiveGrid()" style="flex:1.5; min-width:120px; height:24px; padding:0 7px; font-size:10px; border-radius:4px; border:1px solid #94A3B8; outline:none; box-sizing:border-box;">
             </div>
         `;
 
-        const bottomMenuHtml = buildVendorDrinkMenu(supplySource, 'applyExcelMenuVal', 'excelFloatingMenu', false);
+        let bottomMenuHtml = buildVendorDrinkMenu(supplySource, 'applyExcelMenuVal', 'excelFloatingMenu', false);
+        const dauCategoryButton = `<button type="button" onclick="(function(){const s=document.getElementById('liveGridSupply');if(s){s.value='DAU Direct Purchase';window.reloadAdminLiveGrid();}})()" title="Switch Live Grid to DAU Purchase" style="flex:1 1 0;min-width:0;background:${supplySource === 'DAU Direct Purchase' ? '#DCFCE7' : '#ECFDF5'};color:#047857;border:1px solid #86EFAC;padding:6px 2px;border-radius:4px;font-weight:900;font-size:9px;cursor:pointer;line-height:1.1;min-height:36px;">🛒<br>DAU Purchase</button>`;
+        bottomMenuHtml = bottomMenuHtml.replace('</div>', dauCategoryButton + '</div>');
 
         const container = document.getElementById('adminPopupContainer');
         container.style.zIndex = "999999";
@@ -11298,7 +11446,7 @@ window.openAdminLiveGrid = function(month, supplySource, pantryId, categoryVal, 
                         <button onclick="window.lgUndo()" id="btnLgUndo" disabled style="background:#fff; color:#64748B; border:1px solid #CBD5E1; border-radius:4px; padding:2px 8px; font-size:11px; cursor:pointer; opacity:0.5; font-weight:bold;">↩️ Undo</button>
                         <button onclick="window.lgRedo()" id="btnLgRedo" disabled style="background:#fff; color:#64748B; border:1px solid #CBD5E1; border-radius:4px; padding:2px 8px; font-size:11px; cursor:pointer; opacity:0.5; font-weight:bold;">↪️ Redo</button>
                     </div>
-                    <button onclick="document.getElementById('adminPopupContainer').classList.add('hidden')" class="danger" style="padding:2px 10px; font-size:11px; border-radius:4px; font-weight:bold; cursor:pointer; margin:0; height:24px;">✕ Close</button>
+                    <button onclick="window.closeAdminLiveGrid()" class="danger" style="padding:2px 10px; font-size:11px; border-radius:4px; font-weight:bold; cursor:pointer; margin:0; height:24px;">✕ Close</button>
                 </div>
                 
                 ${filterHtml}
@@ -11315,7 +11463,7 @@ window.openAdminLiveGrid = function(month, supplySource, pantryId, categoryVal, 
         container.classList.remove('hidden');
 
         setTimeout(() => {
-            window.openAdminLiveGrid(month, supplySource, pantryId, categoryVal, true);
+            window.openAdminLiveGrid(month, supplySource, pantryId, categoryVal, true, smartSearch);
         }, 50);
         return;
     }
@@ -11563,6 +11711,7 @@ window.openAdminLiveGrid = function(month, supplySource, pantryId, categoryVal, 
             wrapper.addEventListener('click', function(e) {
                 const cell = e.target.closest('.l-cell');
                 if (cell) {
+                    window.acquireAdminEntryLockForCell(cell);
                     clearSelection();
                     activeCell = cell;
                     activeCell.classList.add('active-cell');
@@ -11742,7 +11891,60 @@ window.openAdminLiveGrid = function(month, supplySource, pantryId, categoryVal, 
     }, 500);
 };
 
+
+// ============================================================
+// ADMIN LIVE ENTRY LOCK - real-time lock per Pantry Boy
+// ============================================================
+window._adminEntryLockIds = window._adminEntryLockIds || new Set();
+window.acquireAdminEntryLockForCell = function(cellEl) {
+    if (!currentUser || currentUser.role !== 'admin' || !cellEl) return;
+    const emp = employeeList.find(e => String(e.id) === String(cellEl.dataset.emp));
+    if (!emp) return;
+    const assignedIds = window.getEmployeePantryIds
+        ? window.getEmployeePantryIds(emp).map(String)
+        : [emp.assignedPantryId].filter(Boolean).map(String);
+    const selectedId = String(cellEl.dataset.pantry || 'All');
+    let pantryId = selectedId !== 'All' && assignedIds.includes(selectedId)
+        ? selectedId
+        : String(emp.assignedPantryId || assignedIds[0] || '');
+    if (!pantryId || pantryId === 'admin') return;
+    const lockRef = db.ref('adminEntryLocks/' + pantryId);
+    const lockData = {
+        active: true,
+        pantryId: pantryId,
+        pantryName: (pantryTeam.find(p => String(p.id) === pantryId) || {}).name || '',
+        adminId: String(currentUser.id),
+        adminName: currentUser.name || 'Admin',
+        startedAt: firebase.database.ServerValue.TIMESTAMP
+    };
+    lockRef.set(lockData).then(() => {
+        window._adminEntryLockIds.add(pantryId);
+        try { lockRef.onDisconnect().remove(); } catch (e) {}
+    }).catch(err => console.error('Unable to activate Pantry Boy entry lock:', err));
+};
+window.releaseAdminEntryLocks = function() {
+    if (!currentUser || currentUser.role !== 'admin') return Promise.resolve();
+    const ids = Array.from(window._adminEntryLockIds || []);
+    window._adminEntryLockIds.clear();
+    if (!ids.length) return Promise.resolve();
+    const updates = {};
+    ids.forEach(id => {
+        updates['adminEntryLocks/' + id] = null;
+    });
+    return db.ref().update(updates).catch(err => console.error('Unable to release Pantry Boy entry lock:', err));
+};
+window.closeAdminLiveGrid = function() {
+    window.releaseAdminEntryLocks().finally(() => {
+        const popup = document.getElementById('adminPopupContainer');
+        if (popup) popup.classList.add('hidden');
+    });
+};
+
 window.saveGridCellChange = function(cellEl, val) {
+    if (currentUser && currentUser.role === 'pantry' && window._myAdminEntryLockActive === true) {
+        if (typeof appAlert === 'function') appAlert('Admin Reviewing This Time', 'Please wait until Admin completes the entry.');
+        return;
+    }
     const empId = cellEl.dataset.emp;
     const dateDMY = cellEl.dataset.date;
     const session = cellEl.dataset.session;
@@ -16025,6 +16227,7 @@ window.submitMgForm = function() {
                     <select id="mgPopupItemFilter" title="Specific Item" onchange="window.renderMgHistoryTable()"><option value="ALL">All Items</option></select>
                     <button class="mg-filter-action" onclick="['mgPopupMonthFilter','mgPopupVendorFilter','mgPopupPurposeFilter','mgPopupLocationFilter','mgPopupTypeFilter','mgPopupPantryFilter','mgPopupRefreshmentFilter','mgPopupItemFilter','mgPopupFromDate','mgPopupToDate','mgPopupSearchFilter'].forEach(id=>{const e=document.getElementById(id);if(e)e.value=(e.tagName==='SELECT'?'ALL':'')});window.renderMgHistoryTable()">✕ Clear Filters</button>
                     <button class="mg-filter-action fix" onclick="window.openBulkReplacePurposeModal()">🔄 Fix Purpose</button>
+                    <button class="mg-filter-action fix" onclick="window.openBulkFixMeetingLocation()">📍 Fix Location</button>
                     <button class="mg-filter-action pending" onclick="window.openDuplicateReviewModal()" id="historyMgReviewBtn" style="display:none;">⚠️ Pending Review (<span id="historyMgReviewCount">0</span>)</button>
                 </div></div>
             </div>
@@ -16318,9 +16521,11 @@ window.renderMgHistoryTable = function() {
     const classifyMgItem=(name)=>{const n=String(name||'').toLowerCase();if(/green tea|black tea|lemon tea|tea/.test(n))return 'Tea';if(/coffee/.test(n))return 'Coffee';if(/lunch|meal|thali/.test(n))return 'Lunch';if(/dinner/.test(n))return 'Dinner';if(/snack|breakfast|poha|idli|vada|sandwich|cookie|biscuit|samosa|dhokla|upma|bonda/.test(n))return 'Snacks';if(/water|juice|milk|lassi|buttermilk|beverage/.test(n))return 'Beverage';return 'Other'};
     const getVisibleItems=(slip)=>slip.items.filter(it=>{const nm=String(it.Item||it.name||'');return (selectedItem==='ALL'||nm===selectedItem)&&(selectedRefresh==='ALL'||(selectedRefresh==='Beverage'?['Tea','Coffee','Beverage'].includes(classifyMgItem(nm)):classifyMgItem(nm)===selectedRefresh))});
     if(selectedRefresh!=='ALL'||selectedItem!=='ALL') finalSlips=finalSlips.filter(slip=>getVisibleItems(slip).length>0);
-    window.mgCurrentViewSlips = finalSlips; 
+    window.mgCurrentViewSlips = finalSlips;
+    window.mgSelectedLocationSlipIndexes = new Set();
 
     let html = '';
+    window.mgHistorySerialMap = new Map();
     if(finalSlips.length === 0) {
         html = `<div style="text-align:center;padding:28px;color:#64748b;font-weight:700;background:#fff;border:1px solid #dbe3ed;border-radius:10px;">No meeting records found for current filters.</div>`;
     } else {
@@ -16353,7 +16558,7 @@ window.renderMgHistoryTable = function() {
         meetingGroups.sort((a,b)=>a.firstDay-b.firstDay || a.Purpose.localeCompare(b.Purpose));
         meetingGroups.forEach(group=>group.slips.sort((a,b)=>a.RawDateForSort.localeCompare(b.RawDateForSort) || a.Timestamp-b.Timestamp));
         html = `<div class="mg-history-table-wrap"><table class="mg-history-pro-table mg-history-itemized-table"><thead><tr>
-            <th>Sr. No.</th><th>Date</th><th>Purpose / Meeting</th><th>Category</th><th>Vendor</th>
+            <th style="width:38px;text-align:center"><input type="checkbox" title="Select all visible meetings" onchange="window.toggleAllMgLocationSlipSelection(this.checked)" style="width:15px;height:15px;margin:0"></th><th>Sr. No.</th><th>Date</th><th>Purpose / Meeting</th><th>Category</th><th>Vendor</th>
             <th>Req</th><th>Location</th><th>Item</th><th>Qty</th><th>Rate</th><th>Amount</th>
             <th>Total Amount</th><th>Actions</th>
         </tr></thead><tbody>`;
@@ -16361,7 +16566,7 @@ window.renderMgHistoryTable = function() {
         let serialNo=0;
         meetingGroups.forEach((group,groupIndex)=>{
             const dates=group.slips.map(x=>x.DateFormatted).filter((v,i,a)=>a.indexOf(v)===i);
-            html += `<tr class="mg-group-row"><td colspan="13">${safeStr(group.Purpose)} <span style="font-weight:600;color:#526783;margin-left:8px">${dates.length>1 ? dates[0]+' – '+dates[dates.length-1] : dates[0]||''}</span><span style="float:right;font-size:10px">${group.slips.length} Guest Slip(s)</span></td></tr>`;
+            html += `<tr class="mg-group-row"><td colspan="14">${safeStr(group.Purpose)} <span style="font-weight:600;color:#526783;margin-left:8px">${dates.length>1 ? dates[0]+' – '+dates[dates.length-1] : dates[0]||''}</span><span style="float:right;font-size:10px">${group.slips.length} Guest Slip(s)</span></td></tr>`;
             group.slips.forEach(slip=>{
                 const delData=encodeURIComponent(JSON.stringify(slip.idsToDelete)).replace(/'/g,'%27');
                 const itemsData=encodeURIComponent(JSON.stringify(slip)).replace(/'/g,'%27');
@@ -16380,8 +16585,11 @@ window.renderMgHistoryTable = function() {
                     const lineAmount=Number.isFinite(amount) && (item.Amount != null || item.amount != null) ? amount : (Number(qty)||0)*(Number(rate)||0);
                     html += `<tr class="slip-row" style="background:${rowIndex++%2?'#fbfcfe':'#fff'}">`;
                     if(itemIndex===0){
-                        serialNo++;
-                        html += `<td rowspan="${rowSpan}" class="mg-merged-cell">${serialNo}</td>
+                        const slipViewIndex = finalSlips.indexOf(slip);
+                        const meetingSerialKey = `${slip.RawDateForSort || ''}|${String(slip.Purpose || '').trim().toLocaleLowerCase()}`;
+                        if (!window.mgHistorySerialMap) window.mgHistorySerialMap = new Map();
+                        if (!window.mgHistorySerialMap.has(meetingSerialKey)) window.mgHistorySerialMap.set(meetingSerialKey, ++serialNo);
+                        html += `<td rowspan="${rowSpan}" class="mg-merged-cell mg-select-cell"><input type="checkbox" class="mg-location-slip-check" data-slip-index="${slipViewIndex}" onchange="window.toggleMgLocationSlipSelection(${slipViewIndex},this.checked)" aria-label="Select meeting" style="width:16px;height:16px;margin:0;accent-color:#0A56D0"></td><td rowspan="${rowSpan}" class="mg-merged-cell">${window.mgHistorySerialMap.get(meetingSerialKey)}</td>
                             <td rowspan="${rowSpan}" class="mg-merged-cell"><strong>${safeStr(dateText)}</strong><div style="font-size:10px;color:#748197">#${safeStr(String(slip.slipNo||'').split('-').pop())}</div></td>
                             <td rowspan="${rowSpan}" class="mg-merged-cell"><strong>${safeStr(slip.Purpose||'-')}</strong></td>
                             <td rowspan="${rowSpan}" class="mg-merged-cell"><span class="mg-category-pill">${safeStr(slip.Type||'Meeting')}</span></td>
@@ -16398,7 +16606,8 @@ window.renderMgHistoryTable = function() {
                             <td rowspan="${rowSpan}" class="mg-merged-cell"><div class="mg-actions mg-itemized-actions">
                                 <button onclick="window.viewMgSlip('${itemsData}')" style="background:#fff7df;color:#a16207;border:1px solid #f4d78b">Preview</button>
                                 <button onclick="window.moveToReview('${delData}')" style="background:#f4efff;color:#6d42b5;border:1px solid #d9c8ff">Review</button>
-                                <button onclick="window.editMgGroup('${itemsData}')" style="background:#eaf4ff;color:#1765a9;border:1px solid #c5e0fa">Edit</button>
+                                <button onclick="window.editMgGroup('${itemsData}')" style="background:#eaf4ff;color:#1765a9;border:1px solid #c5e0fa">Full Edit</button>
+                                <button onclick="window.quickEditMgSlip('${itemsData}')" style="background:#ecfdf5;color:#047857;border:1px solid #a7f3d0">Quick Edit</button>
                                 <button onclick="window.deleteFullMgSlip('${delData}')" style="background:#fff0f0;color:#c52b36;border:1px solid #f5c2c7">Delete</button>
                             </div></td>`;
                     }
@@ -16408,7 +16617,7 @@ window.renderMgHistoryTable = function() {
         });
         html += `</tbody></table></div>`;
     }
-    const totalMeetings=new Set(finalSlips.map(s=>`${s.RawDateForSort||''}|${String(s.Purpose||'').toLowerCase()}|${s.Type||''}`)).size;
+    const totalMeetings=new Set(finalSlips.map(s=>`${s.RawDateForSort||''}|${String(s.Purpose||'').trim().toLocaleLowerCase()}`)).size;
     const allVisibleItems=finalSlips.flatMap(slip=>(selectedRefresh!=='ALL'||selectedItem!=='ALL')?getVisibleItems(slip):slip.items);
     const itemTotals={Tea:0,Coffee:0,Beverage:0,Snacks:0,Lunch:0,Dinner:0,Other:0,Total:0};
     allVisibleItems.forEach(it=>{const q=Number(it.Qty??it.qty)||0;const c=classifyMgItem(it.Item||it.name);itemTotals[c]=(itemTotals[c]||0)+q;itemTotals.Total+=q});
@@ -16417,6 +16626,189 @@ window.renderMgHistoryTable = function() {
     if(containerPopup) containerPopup.innerHTML = html;
 };
 
+
+
+            // Quick Edit: compact table editor displayed inside Meeting & Guest History.
+            window.quickEditMgSlip = function(encodedData) {
+                let slip;
+                try { slip = JSON.parse(decodeURIComponent(encodedData)); } catch(e) { return appAlert('Error','Unable to open this slip.'); }
+                const history = document.getElementById('mgHistoryPopupOverlay');
+                if (!history) return appAlert('History Closed','Please open Meeting & Guest History first.');
+                document.getElementById('mgQuickEditModal')?.remove();
+                const modal = document.createElement('div');
+                modal.className = 'popup-overlay mg-history-child-modal';
+                modal.id = 'mgQuickEditModal';
+                modal.style.cssText = 'position:absolute;inset:0;z-index:10000010;padding:12px;background:rgba(15,23,42,.58);display:flex;align-items:center;justify-content:center;';
+                const ymd = (v) => {
+                    const x=String(v||'').trim(); if(/^\d{4}-\d{2}-\d{2}$/.test(x)) return x;
+                    const p=x.split(/[\/-]/); if(p.length===3 && p[2].length===4) return `${p[2]}-${p[1].padStart(2,'0')}-${p[0].padStart(2,'0')}`;
+                    return '';
+                };
+                const esc = v => safeStr(v == null ? '' : String(v));
+                const venueOptions = (typeof venueList!=='undefined' ? venueList : []).map(v=>`<option value="${esc(v.name)}"></option>`).join('');
+                const itemRows = (slip.items||[]).map((it,i)=>`
+                    <tr class="qmg-table-item" data-index="${i}">
+                      <td class="qmg-row-no">${i+1}</td>
+                      <td><input class="q-item" value="${esc(it.Item||it.name)}" aria-label="Item"></td>
+                      <td><input class="q-qty" type="number" min="0" step="1" value="${esc(it.Qty??it.qty)}" aria-label="Qty"></td>
+                      <td><input class="q-rate" type="number" min="0" step="0.01" value="${esc(it.Rate??it.rate)}" aria-label="Rate"></td>
+                      <td><input class="q-vendor" value="${esc(it.Vendor||it.vendor||slip.Vendor)}" aria-label="Vendor"></td>
+                    </tr>`).join('');
+                modal.innerHTML = `<div class="mg-quick-edit-panel">
+                  <div class="mg-quick-edit-head"><strong>✏️ Quick Edit – Meeting Details</strong><button type="button" class="danger sm" id="qmg-close">✕</button></div>
+                  <div class="mg-quick-edit-body">
+                    <table class="mg-quick-edit-fields"><tbody>
+                      <tr><th>Date</th><td><input id="qmg-date" type="date" value="${ymd(slip.RawDateForSort||slip.DateFormatted)}"></td><th>Time</th><td><input id="qmg-time" type="time" value="${esc((slip.Time||'').split(',')[0].trim())}"></td></tr>
+                      <tr><th>Req By</th><td><input id="qmg-req" value="${esc(slip.ReqName)}"></td><th>Purpose</th><td><input id="qmg-purpose" value="${esc(slip.Purpose)}"></td></tr>
+                      <tr><th>Served By</th><td><input id="qmg-served" value="${esc(slip.ServedBy)}"></td><th>Venue</th><td><input id="qmg-venue" list="qmg-venues" value="${esc(slip.Location)}"><datalist id="qmg-venues">${venueOptions}</datalist></td></tr>
+                    </tbody></table>
+                    <div class="mg-quick-items-title" style="display:flex;align-items:center;justify-content:space-between;gap:10px">Items & Vendor Details <button type="button" id="qmg-add-item" class="sm" style="background:#0A56D0;color:#fff;border:0;white-space:nowrap">＋ Add New Item</button></div>
+                    <div class="mg-quick-items-wrap"><table class="mg-quick-items-table"><thead><tr><th>Sr.</th><th>Item</th><th>Qty</th><th>Rate (₹)</th><th>Vendor</th></tr></thead><tbody id="qmg-items">${itemRows}</tbody></table></div>
+                  </div>
+                  <div class="mg-quick-edit-footer"><button type="button" class="danger" id="qmg-cancel">Cancel</button><button type="button" class="success" id="qmg-save">💾 Save Changes</button></div>
+                </div>`;
+                history.appendChild(modal);
+                const close=()=>modal.remove();
+                modal.querySelector('#qmg-close').onclick=close;
+                modal.querySelector('#qmg-cancel').onclick=close;
+                modal.onclick=e=>{if(e.target===modal)close();};
+                // Add another editable item row without leaving the Quick Edit table.
+                modal.querySelector('#qmg-add-item').onclick=function(){
+                    const tbody=modal.querySelector('#qmg-items');
+                    const nextNo=tbody.querySelectorAll('.qmg-table-item').length+1;
+                    const tr=document.createElement('tr');
+                    tr.className='qmg-table-item';
+                    tr.dataset.index='new';
+                    tr.innerHTML=`<td class="qmg-row-no">${nextNo}</td>
+                      <td><input class="q-item" placeholder="New item name" aria-label="Item"></td>
+                      <td><input class="q-qty" type="number" min="0" step="1" value="1" aria-label="Qty"></td>
+                      <td><input class="q-rate" type="number" min="0" step="0.01" value="0" aria-label="Rate"></td>
+                      <td><input class="q-vendor" value="${esc(slip.Vendor||'')}" aria-label="Vendor"></td>`;
+                    tbody.appendChild(tr);
+                    tr.querySelector('.q-item').focus();
+                };
+                modal.querySelector('#qmg-save').onclick = function() {
+                    const dateVal=modal.querySelector('#qmg-date').value;
+                    const req=modal.querySelector('#qmg-req').value.trim(), purpose=modal.querySelector('#qmg-purpose').value.trim();
+                    const venue=modal.querySelector('#qmg-venue').value.trim(), served=modal.querySelector('#qmg-served').value.trim();
+                    if(!dateVal||!req||!purpose) return appAlert('Missing Details','Date, Req By and Purpose are required.');
+                    const common={RawDate:dateVal,DateFormatted:convertYMDtoDMY(dateVal),Time:modal.querySelector('#qmg-time').value,ReqName:req,Purpose:purpose,ServedBy:served,Location:venue};
+                    const itemRows=Array.from(modal.querySelectorAll('#qmg-items .qmg-table-item')).map(row=>({
+                        old:row.dataset.index==='new' ? null : (slip.items[Number(row.dataset.index)]||null),
+                        Item:row.querySelector('.q-item').value.trim(), Qty:Number(row.querySelector('.q-qty').value)||0,
+                        Rate:Number(row.querySelector('.q-rate').value)||0, Vendor:row.querySelector('.q-vendor').value.trim()
+                    })).filter(x=>x.Item);
+                    if(!itemRows.length) return appAlert('Missing Items','Please keep at least one item.');
+                    const updates={};
+                    const eventParents=new Set();
+                    const retainedRecordIds=new Set(itemRows.map(r=>r.old && r.old.id).filter(Boolean));
+                    (slip.idsToDelete||[]).forEach(oldRec=>{
+                        if(oldRec && !oldRec.isOldEvent && !oldRec.isOld && oldRec.id && !retainedRecordIds.has(oldRec.id)) updates['meetingsGuestsRecords/'+oldRec.id]=null;
+                    });
+                    itemRows.forEach(r=>{
+                        const old=r.old||{}, amount=r.Qty*r.Rate;
+                        if(old.isOldEvent || old.originalId || String(old.id||'').includes('_')) {
+                            const parentId=old.originalId || String(old.id||'').replace(/_\d+$/,'');
+                            if(parentId) eventParents.add(parentId);
+                        } else if(old.id) {
+                            const base='meetingsGuestsRecords/'+old.id+'/';
+                            updates[base+'RawDate']=dateVal; updates[base+'DateFormatted']=common.DateFormatted;
+                            updates[base+'Time']=common.Time; updates[base+'ReqName']=req; updates[base+'Purpose']=purpose;
+                            updates[base+'ServedBy']=served; updates[base+'Location']=venue;
+                            updates[base+'Item']=r.Item; updates[base+'Qty']=r.Qty; updates[base+'Rate']=r.Rate;
+                            updates[base+'Amount']=amount; updates[base+'Vendor']=r.Vendor;
+                        } else {
+                            // Newly added row: create a new meeting refreshment record.
+                            const newId=db.ref('meetingsGuestsRecords').push().key;
+                            updates['meetingsGuestsRecords/'+newId]={
+                                RawDate:dateVal, DateFormatted:common.DateFormatted, Time:common.Time,
+                                ReqName:req, Purpose:purpose, ServedBy:served, Location:venue,
+                                Item:r.Item, Qty:r.Qty, Rate:r.Rate, Amount:amount, Vendor:r.Vendor,
+                                Type:slip.Type||'Meeting'
+                            };
+                        }
+                    });
+                    eventParents.forEach(parentId=>{
+                        const ev=(eventLogsData||[]).find(e=>String(e.id)===String(parentId));
+                        if(ev){
+                            const newEventItems=itemRows.map(r=>({...(r.old||{}),name:r.Item,qty:r.Qty,rate:r.Rate,amount:r.Qty*r.Rate,vendor:r.Vendor,itemSpecificDate:common.DateFormatted,locationNode:venue,servedBy:served}));
+                            updates['eventLogs/'+parentId+'/date']=common.DateFormatted;
+                            updates['eventLogs/'+parentId+'/orderedBy']=req;
+                            updates['eventLogs/'+parentId+'/eventName']=purpose;
+                            updates['eventLogs/'+parentId+'/servedByName']=served;
+                            updates['eventLogs/'+parentId+'/time']=common.Time;
+                            updates['eventLogs/'+parentId+'/items']=newEventItems;
+                            updates['eventLogs/'+parentId+'/amount']=newEventItems.reduce((a,x)=>a+(Number(x.amount)||0),0);
+                        }
+                    });
+                    if(venue && typeof venueList!=='undefined' && !venueList.some(v=>String(v.name||'').trim().toLowerCase()===venue.toLowerCase())){
+                        const vid='vnu_'+Date.now(); updates['venues/'+vid]={id:vid,name:venue};
+                    }
+                    db.ref().update(updates).then(()=>{
+                        close(); appAlert('Saved','Meeting slip updated successfully.');
+                        if(typeof window.renderMgHistoryTable==='function') window.renderMgHistoryTable();
+                    }).catch(err=>appAlert('Save Error',err.message));
+                };
+            };
+
+            window.toggleMgLocationSlipSelection = function(index, checked) {
+                if(!window.mgSelectedLocationSlipIndexes) window.mgSelectedLocationSlipIndexes=new Set();
+                if(checked) window.mgSelectedLocationSlipIndexes.add(Number(index));
+                else window.mgSelectedLocationSlipIndexes.delete(Number(index));
+            };
+            window.toggleAllMgLocationSlipSelection = function(checked) {
+                const rows=window.mgCurrentViewSlips||[];
+                window.mgSelectedLocationSlipIndexes=new Set();
+                if(checked) rows.forEach((_,i)=>window.mgSelectedLocationSlipIndexes.add(i));
+                document.querySelectorAll('#mgHistoryPopupOverlay .mg-location-slip-check').forEach(cb=>cb.checked=!!checked);
+            };
+
+            // Bulk location correction: select rows in the history table, then update together.
+            window.openBulkFixMeetingLocation = function() {
+                const rows=window.mgCurrentViewSlips||[];
+                const selectedIndexes=Array.from(window.mgSelectedLocationSlipIndexes||[]).filter(i=>rows[i]);
+                if(!selectedIndexes.length) return appAlert('Select Entries','Please tick the checkbox beside one or more meeting entries in the history table first.');
+                const history=document.getElementById('mgHistoryPopupOverlay');
+                if(!history) return appAlert('History Closed','Please open Meeting & Guest History first.');
+                document.getElementById('mgBulkLocationModal')?.remove();
+                const modal=document.createElement('div'); modal.className='popup-overlay mg-history-child-modal'; modal.id='mgBulkLocationModal';
+                modal.style.cssText='position:absolute;inset:0;z-index:10000020;padding:12px;background:rgba(15,23,42,.58);display:flex;align-items:center;justify-content:center;';
+                const opts=(typeof venueList!=='undefined'?venueList:[]).map(v=>`<option value="${safeStr(v.name)}">${safeStr(v.name)}</option>`).join('');
+                modal.innerHTML=`<div class="mg-bulk-location-panel">
+                  <div class="mg-quick-edit-head"><strong>📍 Bulk Fix Location</strong><button type="button" class="danger sm" id="qmg-bulk-close">✕</button></div>
+                  <div style="padding:14px 16px"><p style="font-size:12px;color:#475569;margin:0 0 10px">Selected entries: <b>${selectedIndexes.length}</b>. Choose a saved location or type a new location.</p>
+                    <label style="font-size:11px;font-weight:700">Location List</label><select id="qmg-bulk-location-select"><option value="">-- Select Location --</option>${opts}</select>
+                    <label style="font-size:11px;font-weight:700">Or enter location manually</label><input id="qmg-bulk-location" placeholder="Type location name">
+                  </div>
+                  <div class="mg-quick-edit-footer"><button type="button" class="danger" id="qmg-bulk-cancel">Cancel</button><button type="button" class="success" id="qmg-bulk-save">Update ${selectedIndexes.length} Selected</button></div>
+                </div>`;
+                history.appendChild(modal);
+                const close=()=>modal.remove();
+                modal.querySelector('#qmg-bulk-close').onclick=close; modal.querySelector('#qmg-bulk-cancel').onclick=close;
+                modal.querySelector('#qmg-bulk-location-select').onchange=function(){if(this.value) modal.querySelector('#qmg-bulk-location').value=this.value;};
+                modal.onclick=e=>{if(e.target===modal)close();};
+                modal.querySelector('#qmg-bulk-save').onclick=()=>{
+                    const loc=(modal.querySelector('#qmg-bulk-location').value||modal.querySelector('#qmg-bulk-location-select').value).trim();
+                    if(!loc) return appAlert('Required','Please select a saved location or type a location name.');
+                    const updates={}; let changed=0;
+                    selectedIndexes.forEach(index=>{
+                        const slip=rows[index];
+                        (slip.items||[]).forEach(rec=>{
+                            if(rec.isOldEvent || rec.originalId || String(rec.id||'').includes('_')){
+                                const id=rec.originalId||String(rec.id||'').replace(/_\d+$/,'');
+                                const idx=Number.isInteger(Number(rec.eventItemIndex))?Number(rec.eventItemIndex):Number(String(rec.id||'').split('_').pop());
+                                if(id && Number.isInteger(idx) && idx>=0) {updates[`eventLogs/${id}/items/${idx}/locationNode`]=loc;changed++;}
+                            } else if(rec.id) {updates[`meetingsGuestsRecords/${rec.id}/Location`]=loc;changed++;}
+                        });
+                    });
+                    if(!Object.keys(updates).length) return appAlert('No Editable Records','No location fields could be found for the selected entries.');
+                    db.ref().update(updates).then(()=>{
+                        close(); window.mgSelectedLocationSlipIndexes=new Set();
+                        appAlert('Updated',`Location updated for ${selectedIndexes.length} selected meeting entry group(s).`);
+                        if(typeof window.renderMgHistoryTable==='function') window.renderMgHistoryTable();
+                    }).catch(e=>appAlert('Error',e.message));
+                };
+            };
 
             // બલ્ક પર્પઝ રિપ્લેસ કરવાના ફંક્શન્સ 
             window.openBulkReplacePurposeModal = function() {
