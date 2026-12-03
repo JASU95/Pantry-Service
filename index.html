@@ -3,7 +3,7 @@
 <head>
 <script>
     // ⚠️ જ્યારે પણ તમે ગિટહબ પર નવો કોડ નાખો, ત્યારે આ વર્ઝન નંબર બદલી નાખવો (દા.ત. 1.0.1 થી 1.0.2)
-    const APP_VERSION = "1.0.63"; 
+    const APP_VERSION = "1.0.72"; 
     const currentAppVersion = localStorage.getItem('dau_pantry_version');
 
     if (currentAppVersion !== APP_VERSION) {
@@ -2908,6 +2908,90 @@
   @media(max-width:430px){.mg-quick-edit-fields tr{display:grid;grid-template-columns:62px minmax(0,1fr);}.mg-quick-edit-fields th,.mg-quick-edit-fields td{width:auto}.mg-quick-edit-fields th:nth-of-type(2){border-top:0}.mg-quick-edit-fields td:nth-of-type(2){border-top:0}}
 </style>
 
+
+<style id="dau-admin-location-employee-compact-v2">
+/* Employee list uses the available viewport instead of stopping at the old 380px cap. */
+#employeeListContainer {
+  max-height:calc(100dvh - 285px)!important;
+  min-height:220px!important;
+  height:calc(100dvh - 285px)!important;
+  flex:1 1 auto!important;
+  overflow-y:auto!important;
+  overscroll-behavior:contain;
+}
+#adminContent:has(#employeeListContainer) .a-card {
+  display:flex!important;
+  flex-direction:column!important;
+  min-height:0!important;
+}
+#adminContent:has(#employeeListContainer) .employee-management-card {
+  min-height:64px!important;
+}
+@media(min-width:900px) {
+  #employeeListContainer {
+    max-height:calc(100dvh - 300px)!important;
+    height:calc(100dvh - 300px)!important;
+  }
+  #adminContent:has(#employeeListContainer) .a-card {height:calc(100dvh - 110px)!important;}
+}
+@media(max-width:899px) {
+  #employeeListContainer {
+    max-height:calc(100dvh - 300px)!important;
+    height:calc(100dvh - 300px)!important;
+  }
+}
+.venue-toolbar {
+  display:flex;align-items:center;gap:7px;flex-wrap:wrap;
+  margin:8px 2px 6px;padding:7px 8px;
+  background:#F8FAFC;border:1px solid #E2E8F0;border-radius:10px;
+}
+.venue-toolbar>span {font-size:10px;font-weight:700;color:#64748B;margin-right:auto;white-space:nowrap}
+.venue-toolbar button {
+  width:auto!important;min-height:30px!important;height:30px!important;
+  padding:4px 10px!important;border-radius:7px!important;font-size:10px!important;
+}
+.venue-select-all {
+  display:flex;align-items:center;gap:4px;font-size:10px;font-weight:700;color:#334155;
+}
+.venue-select-all input,.venue-row-card input[type="checkbox"] {
+  width:16px!important;height:16px!important;min-height:16px!important;
+  margin:0!important;accent-color:#0A56D0;flex:0 0 16px;
+}
+.venue-list-compact {
+  max-height:calc(100dvh - 250px)!important;
+  min-height:180px!important;
+  padding:5px!important;
+}
+.venue-row-card {
+  display:flex;align-items:center;gap:8px;
+  min-height:48px;margin:5px 2px;padding:6px 9px;
+  background:#fff;border:1px solid #E2E8F0;border-radius:10px;
+  box-shadow:0 1px 3px rgba(15,23,42,.04);
+}
+.venue-name-button {
+  display:flex!important;align-items:center;justify-content:flex-start!important;
+  gap:7px;flex:1;min-width:0!important;width:auto!important;
+  min-height:34px!important;height:auto!important;padding:4px 2px!important;
+  border:0!important;border-radius:6px!important;background:transparent!important;
+  color:#174EA6!important;font-size:12px!important;font-weight:700!important;
+  text-align:left;white-space:normal;overflow-wrap:anywhere;
+}
+.venue-name-button .venue-pin {flex:0 0 auto}
+.venue-manage-button {
+  flex:0 0 auto;width:auto!important;min-height:30px!important;height:30px!important;
+  padding:4px 9px!important;border-radius:7px!important;
+  background:#EAF2FF!important;color:#174EA6!important;
+  border:1px solid #D8E5FA!important;font-size:10px!important;font-weight:700!important;
+}
+@media(max-width:420px) {
+  .venue-toolbar {gap:5px;padding:6px}
+  .venue-toolbar button {padding:4px 7px!important;font-size:9px!important}
+  .venue-row-card {gap:5px;padding:5px 7px}
+  .venue-name-button {font-size:11px!important}
+  .venue-manage-button {padding:4px 6px!important;font-size:9px!important}
+}
+</style>
+
 </head>
 <body>
 
@@ -3901,10 +3985,18 @@
                 allItems.sort((a, b) => parseDMYToYMD(a.date).localeCompare(parseDMYToYMD(b.date)));
                 
                 let currentStatementMonth = new Date().toISOString().slice(0, 7);
+                const availableVendors = [...new Set([
+                    ...(canteenList || []).map(c => c.name),
+                    ...allItems.map(item => item.vendor)
+                ].map(v => String(v || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+                let currentStatementVendor = vendorName === 'All Vendors' ? 'All Vendors' : vendorName;
 
-                    window.renderFilteredVendorTable = function(selectedHead, selectedMonth = currentStatementMonth) {
-                    currentStatementMonth = selectedMonth;
+                window.renderFilteredVendorTable = function(selectedHead, selectedMonth = currentStatementMonth, selectedVendor = currentStatementVendor) {
+                    currentStatementMonth = selectedMonth || currentStatementMonth;
+                    currentStatementVendor = selectedVendor || 'All Vendors';
+                    const displayVendorName = currentStatementVendor;
                     // ફિલ્ટર બદલતી વખતે ઓલરેડી લખેલી બેંક ડિટેલ્સ મેમરીમાં સેવ રાખો
+                    if (title) title.innerHTML = `<span style="color:#0A56D0;">📋 ${safeStr(displayVendorName)}</span> <span style="font-size:10px; color:#64748B; background:#F1F5F9; padding:2px 6px; border-radius:4px; margin-left:6px; font-weight:600;">Statement</span>`;
                     const savedBankName = document.getElementById('iaBankName')?.value || '';
                     const savedBankAcc = document.getElementById('iaBankAccountNo')?.value || '';
                     const savedBankIfsc = document.getElementById('iaBankIFSC')?.value || '';
@@ -3915,7 +4007,9 @@
                         const headMatch = isAll || item.accountHead.toLowerCase() === selectedHead.toLowerCase();
                         const itemYMD = parseDMYToYMD(item.date) || '';
                         const monthMatch = itemYMD.startsWith(currentStatementMonth);
-                        return headMatch && monthMatch;
+                        const vendorMatch = currentStatementVendor === 'All Vendors' ||
+                            String(item.vendor || '').trim().toLowerCase() === currentStatementVendor.trim().toLowerCase();
+                        return headMatch && monthMatch && vendorMatch;
                     });
                     
                     // 🚨 ULTRA COMPACT FILTERS & BANK DETAILS (SINGLE LINE FOR MOBILE)
@@ -3923,9 +4017,17 @@
                         <div style="background:#F8FAFC; padding:6px; border-radius:8px; border:1px solid #CBD5E1; margin-bottom:8px; display:flex; flex-direction:column; gap:6px;">
                             
                             <!-- 1. Filters Row -->
-                            <div style="display:flex; gap:4px; align-items:center;">
-                                <input type="month" id="vendorStatementMonthFilter" value="${currentStatementMonth}" style="flex:1; margin:0; padding:6px; border-radius:4px; border:1px solid #CBD5E1; font-size:11px; height:28px;">
-                                <select id="vendorAccountHeadFilter" style="flex:1; margin:0; padding:6px; border-radius:4px; border:1px solid #CBD5E1; font-size:11px; height:28px;">
+                            <div style="display:flex; gap:4px; align-items:center; flex-wrap:wrap;">
+                                <div class="month-nav-wrap" style="flex:1.2; min-width:170px; gap:3px;">
+                                    <button type="button" id="vendorStatementPrevMonth" class="month-nav-btn" aria-label="Previous month">‹</button>
+                                    <input type="month" id="vendorStatementMonthFilter" value="${currentStatementMonth}" aria-label="Select statement month" style="flex:1; min-width:0; margin:0; padding:6px; border-radius:4px; border:1px solid #CBD5E1; font-size:11px; height:32px;">
+                                    <button type="button" id="vendorStatementNextMonth" class="month-nav-btn" aria-label="Next month">›</button>
+                                </div>
+                                <select id="vendorStatementVendorFilter" aria-label="Select vendor" style="flex:1.2; min-width:130px; margin:0; padding:6px; border-radius:4px; border:1px solid #CBD5E1; font-size:11px; height:32px;">
+                                    <option value="All Vendors" ${currentStatementVendor === 'All Vendors' ? 'selected' : ''}>All Vendors</option>
+                                    ${availableVendors.map(v => `<option value="${safeStr(v)}" ${currentStatementVendor.toLowerCase() === v.toLowerCase() ? 'selected' : ''}>${safeStr(v)}</option>`).join('')}
+                                </select>
+                                <select id="vendorAccountHeadFilter" style="flex:1; min-width:105px; margin:0; padding:6px; border-radius:4px; border:1px solid #CBD5E1; font-size:11px; height:32px;">
                                     <option value="All" ${selectedHead==='All'?'selected':''}>All Depts</option>
                                     <option value="SoL" ${selectedHead==='SoL'?'selected':''}>SoL</option>
                                     <option value="Admissions" ${selectedHead==='Admissions'?'selected':''}>Admissions</option>
@@ -3963,7 +4065,7 @@
                                     <tr>
                                         <th style="padding:6px; border:1px solid #CBD5E1;">S.R.</th>
                                         <th style="padding:6px; border:1px solid #CBD5E1;">Date</th>
-                                        ${vendorName === 'All Vendors' ? '<th style="padding:6px; border:1px solid #CBD5E1;">Vendor</th>' : ''}
+                                        ${currentStatementVendor === 'All Vendors' ? '<th style="padding:6px; border:1px solid #CBD5E1;">Vendor</th>' : ''}
                                         <th style="padding:6px; border:1px solid #CBD5E1;">Item Name</th>
                                         <th style="padding:6px; border:1px solid #CBD5E1;">Qty</th>
                                         <th style="padding:6px; border:1px solid #CBD5E1;">Rate</th>
@@ -3985,7 +4087,7 @@
                                 <tr>
                                     <td style="padding:4px; text-align:center;">${sr++}</td>
                                     <td style="padding:4px; white-space:nowrap;">${safeStr(row.date)}</td>
-                                    ${vendorName === 'All Vendors' ? `<td style="padding:4px; color:#D97706; font-weight:bold;">${safeStr(row.vendor)}</td>` : ''}
+                                    ${currentStatementVendor === 'All Vendors' ? `<td style="padding:4px; color:#D97706; font-weight:bold;">${safeStr(row.vendor)}</td>` : ''}
                                     <td style="padding:4px; font-weight:bold;">${safeStr(row.itemName)}</td>
                                     <td style="padding:4px; text-align:center;">${row.qty}</td>
                                     <td style="padding:4px; text-align:center;">₹${row.rate}</td>
@@ -3997,7 +4099,7 @@
                         });
                         tableHtml += `
                                 <tr style="font-weight:bold; background:#E0F2FE;">
-                                    <td colspan="${vendorName === 'All Vendors' ? 6 : 5}" style="text-align:right; padding:6px 8px;">GRAND TOTAL</td>
+                                    <td colspan="${currentStatementVendor === 'All Vendors' ? 6 : 5}" style="text-align:right; padding:6px 8px;">GRAND TOTAL</td>
                                     <td style="color:#0A56D0; text-align:right; padding:6px 8px; font-size:12px;">₹${grandTotal.toFixed(2)}</td>
                                     <td colspan="3"></td>
                                 </tr>
@@ -4018,12 +4120,26 @@
 
                     // ઇવેન્ટ લિસનર્સ
                     document.getElementById('vendorAccountHeadFilter').onchange = function() {
-                        window.renderFilteredVendorTable(this.value, document.getElementById('vendorStatementMonthFilter').value);
+                        window.renderFilteredVendorTable(this.value, document.getElementById('vendorStatementMonthFilter').value, document.getElementById('vendorStatementVendorFilter').value);
                     };
 
                     document.getElementById('vendorStatementMonthFilter').onchange = function() {
-                        window.renderFilteredVendorTable(document.getElementById('vendorAccountHeadFilter').value, this.value);
+                        window.renderFilteredVendorTable(document.getElementById('vendorAccountHeadFilter').value, this.value, document.getElementById('vendorStatementVendorFilter').value);
                     };
+
+                    document.getElementById('vendorStatementVendorFilter').onchange = function() {
+                        window.renderFilteredVendorTable(document.getElementById('vendorAccountHeadFilter').value, document.getElementById('vendorStatementMonthFilter').value, this.value);
+                    };
+
+                    const shiftVendorStatementMonth = (delta) => {
+                        const monthEl = document.getElementById('vendorStatementMonthFilter');
+                        const [year, month] = (monthEl.value || currentStatementMonth).split('-').map(Number);
+                        const next = new Date(year, month - 1 + delta, 1);
+                        monthEl.value = `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}`;
+                        window.renderFilteredVendorTable(document.getElementById('vendorAccountHeadFilter').value, monthEl.value, document.getElementById('vendorStatementVendorFilter').value);
+                    };
+                    document.getElementById('vendorStatementPrevMonth').onclick = () => shiftVendorStatementMonth(-1);
+                    document.getElementById('vendorStatementNextMonth').onclick = () => shiftVendorStatementMonth(1);
 
                     // માત્ર 'Bill' સિલેક્ટ હોય તો જ બેંક ડિટેલ્સ બતાવો
                     document.getElementById('vendorBillCheck').onchange = function(e) {
@@ -4047,7 +4163,7 @@
                                     <button onclick="document.getElementById('printAreaContainer').classList.add('hidden')" class="danger" style="padding:8px 16px; font-weight:bold; border-radius:4px;">✕ Close</button>
                                   </div>
                                   <div class="preview-content" style="padding:0; overflow-x:auto;">
-                                    <h3 style="text-align:center; margin:0 0 10px 0; font-size:14px; text-decoration:underline;">${vendorName.toUpperCase()} - REVENUE STATEMENT</h3>
+                                    <h3 style="text-align:center; margin:0 0 10px 0; font-size:14px; text-decoration:underline;">${displayVendorName.toUpperCase()} - REVENUE STATEMENT</h3>
                                     ${targetHtml}
                                   </div>
                                 </div>
@@ -4071,7 +4187,7 @@
                         // 2. BILL PRINT (બેંક ડીટેલ્સ સાથે)
                         if(!filteredItems.length) return appAlert('No Data', 'No items available.');
                         
-                        const vendorShort = vendorName.trim().slice(0, 3).toUpperCase();
+                        const vendorShort = displayVendorName.trim().slice(0, 3).toUpperCase();
                         const reportMonthVal = document.getElementById('vendorStatementMonthFilter')?.value || currentStatementMonth;
                         const [bYear, bMonth] = reportMonthVal.split('-');
                         const bYY = bYear ? bYear.slice(-2) : '26';
@@ -4091,7 +4207,7 @@
                                 <tr>
                                     <td style="border:1px solid #000; text-align:center; padding:4px;">${billSr++}</td>
                                     <td style="border:1px solid #000; text-align:center; padding:4px;">${item.date}</td>
-                                    ${vendorName === 'All Vendors' ? `<td style="border:1px solid #000; text-align:center; padding:4px;">${safeStr(item.vendor)}</td>` : ''}
+                                    ${currentStatementVendor === 'All Vendors' ? `<td style="border:1px solid #000; text-align:center; padding:4px;">${safeStr(item.vendor)}</td>` : ''}
                                     <td style="border:1px solid #000; text-align:left; padding:4px 6px; font-weight:bold;">${item.itemName}</td>
                                     <td style="border:1px solid #000; text-align:center; padding:4px;">${item.qty}</td>
                                     <td style="border:1px solid #000; text-align:center; padding:4px;">₹${item.rate}</td>
@@ -4147,7 +4263,7 @@
                                         <tr>
                                             <th style="border:1px solid #000; padding:4px;">S.R.</th>
                                             <th style="border:1px solid #000; padding:4px;">Date</th>
-                                            ${vendorName === 'All Vendors' ? '<th style="border:1px solid #000; padding:4px;">Vendor</th>' : ''}
+                                            ${currentStatementVendor === 'All Vendors' ? '<th style="border:1px solid #000; padding:4px;">Vendor</th>' : ''}
                                             <th style="border:1px solid #000; padding:4px; text-align:left;">Item Description</th>
                                             <th style="border:1px solid #000; padding:4px;">Qty</th>
                                             <th style="border:1px solid #000; padding:4px;">Rate</th>
@@ -4157,7 +4273,7 @@
                                     <tbody>
                                         ${billRows}
                                         <tr style="font-weight: bold; background:#f8fafc;">
-                                            <td colspan="${vendorName === 'All Vendors' ? 6 : 5}" style="border:1px solid #000; text-align:right; padding:4px 8px;">GRAND TOTAL DUE</td>
+                                            <td colspan="${currentStatementVendor === 'All Vendors' ? 6 : 5}" style="border:1px solid #000; text-align:right; padding:4px 8px;">GRAND TOTAL DUE</td>
                                             <td style="border:1px solid #000; text-align:right; font-size:12px; padding:4px;">₹${billTotal.toFixed(2)}</td>
                                         </tr>
                                     </tbody>
@@ -4193,7 +4309,7 @@
                     };
                 };
 
-                window.renderFilteredVendorTable('All');
+                window.renderFilteredVendorTable('All', currentStatementMonth, currentStatementVendor);
                 viewer.classList.add('active');
             };
 
@@ -8073,6 +8189,7 @@
                 return (venueList || []).filter(v => {
                     const key = String(v && v.name || '').trim().replace(/\\s+/g, ' ').toLocaleLowerCase();
                     if (!key || seen.has(key)) return false;
+                    if (window.findSimilarVenueName(v && v.name, uniqueVenues)) return false;
                     seen.add(key);
                     return true;
                 });
@@ -8649,41 +8766,90 @@
 
                     case 'canteens':
                         cont.innerHTML = adminMobileCSS + `
-                  <div class="a-card">
-                      <h4 class="a-title">🏢 Add Authorized Vendor</h4>
-                      <div style="display:flex; gap:6px;">
-                          <input id="cantNameInput" class="a-input" placeholder="Vendor Name" style="flex:2;">
-                          <button id="saveCanteenBtn" class="a-btn success" style="flex:1;">➕ Add</button>
+                  <style>
+                    #vendorWorkspace{--vw-ink:#19323b;--vw-muted:#71838a;--vw-line:#dce7e5;--vw-teal:#087f78;--vw-pale:#eaf5f2;--vw-bg:#f5f8f6;color:var(--vw-ink)}
+                    #vendorWorkspace .vw-banner{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:19px 21px;margin-bottom:14px;border-radius:17px;background:linear-gradient(125deg,#173b46,#087f78);color:#fff}
+                    #vendorWorkspace .vw-eyebrow{font-size:10px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;opacity:.78}
+                    #vendorWorkspace .vw-banner h2{font-size:20px;line-height:1.25;margin:5px 0 4px;font-weight:800}
+                    #vendorWorkspace .vw-banner p{font-size:11px;opacity:.82;margin:0}
+                    #vendorWorkspace .vw-banner-icon{font-size:32px;padding:11px;border-radius:14px;background:#ffffff20;border:1px solid #ffffff35}
+                    #vendorWorkspace .vw-panel{background:#fff;border:1px solid var(--vw-line);border-radius:15px;padding:14px;margin-bottom:12px;box-shadow:0 3px 13px #173b460d}
+                    #vendorWorkspace .vw-panel-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:11px}
+                    #vendorWorkspace .vw-title{font-size:13px;font-weight:800;color:#23434a;margin:0}
+                    #vendorWorkspace .vw-hint{font-size:9px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:#82928e;white-space:nowrap}
+                    #vendorWorkspace .vw-add-row,#vendorWorkspace .vw-link-row{display:grid;grid-template-columns:minmax(0,1fr) 125px;gap:8px}
+                    #vendorWorkspace .vw-input{width:100%;min-width:0;margin:0;padding:10px 12px;min-height:40px;border:1px solid #d6e3e0;border-radius:9px;background:#f8fbfa;color:#183b46;font-size:12px}
+                    #vendorWorkspace .vw-btn{border:0;border-radius:9px;min-height:38px;padding:8px 12px;font-size:11px;font-weight:800;cursor:pointer}
+                    #vendorWorkspace .vw-btn-add{background:#087f78;color:#fff}
+                    #vendorWorkspace .vw-btn-dark{background:#173b46;color:#fff;white-space:nowrap}
+                    #vendorWorkspace .vw-btn-link{background:#e5f1ef;color:#087f78}
+                    #vendorWorkspace #canteenListContainer{display:grid;grid-template-columns:repeat(auto-fit,minmax(245px,1fr));gap:10px;max-height:410px;overflow:auto;padding:2px;border:0;background:transparent;margin:0}
+                    #vendorWorkspace #canteenListContainer .employee-item{display:flex;flex-direction:column;align-items:stretch;margin:0;padding:13px;background:#f7f7f1;border:1px solid #e8e8dc;border-radius:13px;box-shadow:none;min-width:0}
+                    #vendorWorkspace #canteenListContainer .employee-item>div:first-child{display:flex;justify-content:space-between;align-items:center;gap:8px}
+                    #vendorWorkspace #canteenListContainer .employee-item>div:first-child>span:first-child{display:flex;align-items:center;gap:8px;min-width:0;overflow-wrap:anywhere;color:#173b46!important;font-size:13px;font-weight:800!important;text-decoration:none!important}
+                    #vendorWorkspace #canteenListContainer .employee-item>div:first-child>span:first-child:before{content:'🏢';display:grid;place-items:center;width:33px;height:33px;flex:0 0 33px;background:#dcefeb;border-radius:10px;font-size:16px}
+                    #vendorWorkspace #canteenListContainer .employee-item>div:first-child>span:last-child{flex-shrink:0}
+                    #vendorWorkspace #canteenListContainer .employee-item>div:first-child>span:last-child button{background:#fff!important;border:1px solid #e1e8e3!important;border-radius:7px;padding:5px 7px!important;min-height:28px}
+                    #vendorWorkspace #canteenListContainer .vendor-items-details{margin-top:11px!important;padding-top:9px;border-top:1px solid #e3e8df}
+                    #vendorWorkspace #canteenListContainer details summary{list-style:none;cursor:pointer;color:#087f78;font-size:11px;font-weight:800}
+                    #vendorWorkspace #canteenListContainer details summary::-webkit-details-marker{display:none}
+                    #vendorWorkspace #canteenListContainer details summary:before{content:'＋';display:inline-grid;place-items:center;width:18px;height:18px;margin-right:6px;background:#dcefeb;border-radius:6px}
+                    #vendorWorkspace #canteenListContainer details[open] summary:before{content:'−'}
+                    #vendorWorkspace #canteenListContainer table{width:100%;border-collapse:collapse;margin-top:8px;background:#fff;border-radius:8px;overflow:hidden;font-size:11px}
+                    #vendorWorkspace #canteenListContainer th{background:#e8f2ef;color:#42605d;padding:7px 5px;border:0!important}
+                    #vendorWorkspace #canteenListContainer td{padding:6px 5px;border:0!important;border-top:1px solid #edf0ec!important}
+                    #vendorWorkspace #canteenListContainer td button{min-height:24px!important;padding:3px 5px!important}
+                    #vendorWorkspace .vw-rate-grid{display:grid;grid-template-columns:1.2fr 1fr .7fr;gap:8px}
+                    #vendorWorkspace .vw-full-btn{width:100%;margin-top:8px}
+                    #vendorWorkspace #vendorItemsList{max-height:165px;overflow:auto;margin-top:9px;padding:6px;background:#f8fbfa;border:1px solid #e1e9e5;border-radius:9px}
+                    #vendorWorkspace #vendorItemsList>div{border:1px solid #edf0ec!important;border-radius:8px!important;margin-bottom:5px!important;padding:7px 8px!important}
+                    #vendorWorkspace #vendorItemsList button{min-height:25px!important;padding:3px 5px!important}
+                    #vendorWorkspace #vendorLinkDisplay{margin-top:9px;padding:10px;background:#edf6f3;border:1px dashed #9ccac0;border-radius:9px;font-size:11px;word-break:break-all}
+                    @media(max-width:600px){
+                      #vendorWorkspace .vw-banner{padding:15px}
+                      #vendorWorkspace .vw-banner h2{font-size:17px}
+                      #vendorWorkspace .vw-add-row,#vendorWorkspace .vw-link-row{grid-template-columns:minmax(0,1fr) 100px}
+                      #vendorWorkspace .vw-rate-grid{grid-template-columns:1fr 1fr}
+                      #vendorWorkspace .vw-rate-grid select{grid-column:1/-1}
+                      #vendorWorkspace #canteenListContainer{grid-template-columns:1fr;max-height:360px}
+                    }
+                  </style>
+                  <div id="vendorWorkspace">
+                    <div class="vw-banner">
+                      <div><div class="vw-eyebrow">Administration / Partners</div><h2>Vendor Workspace</h2><p>Manage approved vendors, item pricing and statements</p></div>
+                      <div class="vw-banner-icon">🏬</div>
+                    </div>
+                    <section class="vw-panel">
+                      <div class="vw-panel-head"><h4 class="vw-title">＋ Register a Vendor</h4><span class="vw-hint">New Partner</span></div>
+                      <div class="vw-add-row">
+                        <input id="cantNameInput" class="vw-input" placeholder="Enter vendor / caterer name">
+                        <button id="saveCanteenBtn" class="vw-btn vw-btn-add">＋ Add Vendor</button>
                       </div>
-                  </div>
-                  <div style="display:flex; justify-content:space-between; align-items:center; margin:8px 2px 4px;">
-                      <h4 style="font-size:12px; font-weight:700; color:#334155; margin:0;">Available Vendors</h4>
-                      <button onclick="window.openVendorSheet('all_vendors', 'All Vendors')" class="a-btn dark" style="width:auto; padding:4px 10px; min-height:26px; border-radius:4px; font-size:9px;">📋 All Statement</button>
-                  </div>
-                  <div id="canteenListContainer" class="scroll-list-box" style="margin-top:0;"></div>
-                  
-                  <div class="a-card" style="margin-top:12px; border-top:2px solid #0A56D0;">
-                      <h4 class="a-title">🛒 Vendor Items & Rates</h4>
-                      <div class="a-grid-3" style="grid-template-columns:1.5fr 1.5fr 1fr;">
-                          <select id="vendorItemSelect" class="a-input"><option value="">-- Vendor --</option>${canteenList.map(c => `<option value="${safeStr(c.name)}">${safeStr(c.name)}</option>`).join('')}</select>
-                          <input type="text" id="vendorItemName" class="a-input" placeholder="Item Name">
-                          <input type="number" id="vendorItemRate" class="a-input" placeholder="Rate (₹)">
+                    </section>
+                    <section class="vw-panel">
+                      <div class="vw-panel-head"><h4 class="vw-title">Your Vendor Network</h4><button onclick="window.openVendorSheet('all_vendors', 'All Vendors')" class="vw-btn vw-btn-dark">▤ All Statements</button></div>
+                      <div id="canteenListContainer"></div>
+                    </section>
+                    <section class="vw-panel">
+                      <div class="vw-panel-head"><h4 class="vw-title">＋ Vendor Catalogue & Pricing</h4><span class="vw-hint">Rate Master</span></div>
+                      <div class="vw-rate-grid">
+                        <select id="vendorItemSelect" class="vw-input"><option value="">Select Vendor</option>${canteenList.map(c => `<option value="${safeStr(c.name)}">${safeStr(c.name)}</option>`).join('')}</select>
+                        <input type="text" id="vendorItemName" class="vw-input" placeholder="Item / Service name">
+                        <input type="number" id="vendorItemRate" class="vw-input" placeholder="Rate ₹" min="0" step="0.01">
                       </div>
-                      <button id="addVendorItemBtn" class="a-btn success">➕ Add Item</button>
-                      <div id="vendorItemsList" style="max-height:150px; overflow-y:auto; border:1px solid #E2E8F0; border-radius:6px; padding:4px; margin-top:6px; background:#fff;"></div>
-                  </div>
-                  
-                  <div class="a-card">
-                      <h4 class="a-title">🔗 Vendor Link Generator</h4>
-                      <div style="display:flex; gap:6px;">
-                          <select id="vendorLinkSelect" class="a-input" style="flex:2;"><option value="">-- Select Vendor --</option>${canteenList.map(c => `<option value="${safeStr(c.name)}">${safeStr(c.name)}</option>`).join('')}</select>
-                          <button id="genVendorLinkBtn" class="a-btn primary" style="flex:1;">🔗 Generate</button>
+                      <button id="addVendorItemBtn" class="vw-btn vw-btn-add vw-full-btn">＋ Save Catalogue Item</button>
+                      <div id="vendorItemsList"></div>
+                    </section>
+                    <section class="vw-panel">
+                      <div class="vw-panel-head"><h4 class="vw-title">↗ Vendor Access Link</h4><span class="vw-hint">Share</span></div>
+                      <div class="vw-link-row">
+                        <select id="vendorLinkSelect" class="vw-input"><option value="">Choose vendor</option>${canteenList.map(c => `<option value="${safeStr(c.name)}">${safeStr(c.name)}</option>`).join('')}</select>
+                        <button id="genVendorLinkBtn" class="vw-btn vw-btn-link">Generate Link ↗</button>
                       </div>
-                      <div id="vendorLinkDisplay" style="margin-top:6px; padding:8px; background:#F1F5F9; border-radius:6px; font-size:10px; word-break:break-all; display:none;"></div>
+                      <div id="vendorLinkDisplay" style="display:none;"></div>
+                    </section>
                   </div>
                 `;
-// ... (આગળનો કોડ એજ રહેશે) ...
-// (યાદ રાખો, જાવાસ્ક્રિપ્ટ ફંક્શન્સ બદલવાના નથી, માત્ર HTML લેઆઉટ જ)
                         renderAdminCanteens();
                         renderVendorItemsList();
                         document.getElementById('saveCanteenBtn').onclick = () => {
@@ -9103,11 +9269,14 @@
                           <button id="saveVenueBtn" class="a-btn success" style="flex:1;">➕ Add</button>
                       </div>
                   </div>
-                  <div style="display:flex; justify-content:space-between; align-items:center; margin:8px 2px 4px;">
-                      <label class="a-chk-row"><input type="checkbox" id="selectAllVenues"> Select All</label>
-                      <button id="bulkDeleteVenueBtn" class="a-btn danger" style="width:auto; padding:4px 10px; min-height:26px; border-radius:4px; font-size:10px;">🗑 Delete Selected</button>
+                  <div class="venue-toolbar">
+                    <button id="toggleVenueSelectBtn" class="a-btn primary">☑ Select</button>
+                    <span id="venueSelectedCount">0 selected</span>
+                    <label id="venueSelectAllWrap" class="venue-select-all hidden"><input type="checkbox" id="selectAllVenues"> Select All</label>
+                    <button id="bulkEditVenueBtn" class="a-btn warning hidden">✏️ Edit</button>
+                    <button id="bulkDeleteVenueBtn" class="a-btn danger hidden">🗑 Delete</button>
                   </div>
-                  <div id="venueListContainer" class="scroll-list-box" style="margin-top:0;"></div>
+                  <div id="venueListContainer" class="scroll-list-box venue-list-compact" style="margin-top:0;"></div>
                 `;
                         renderAdminVenues();
 
@@ -9116,10 +9285,9 @@
                             const name = input.value.trim().replace(/\\s+/g, ' ');
                             if (!name) return appAlert('Error', 'Please enter a location name.');
 
-                            // Duplicate protection: ignore letter case and extra spaces.
-                            const normalizedName = name.toLocaleLowerCase();
-                            if (venueList.some(v => String(v.name || '').trim().replace(/\\s+/g, ' ').toLocaleLowerCase() === normalizedName)) {
-                                return appAlert('Duplicate', 'This Location already exists. Open the saved location to add employees.');
+                            const duplicateMatch = window.findSimilarVenueName(name, venueList);
+                            if (duplicateMatch) {
+                                return appAlert('Similar Location Already Exists', `You entered "${name}". A matching location is already saved as "${duplicateMatch.name}". Please use the existing spelling.`);
                             }
 
                             const saveBtn = document.getElementById('saveVenueBtn');
@@ -9128,11 +9296,9 @@
                                 // Recheck the latest saved locations before writing.
                                 const snapshot = await db.ref('venues').once('value');
                                 const savedVenues = snapshot.val() || {};
-                                const duplicateExists = Object.values(savedVenues).some(v =>
-                                    String(v && v.name || '').trim().replace(/\\s+/g, ' ').toLocaleLowerCase() === normalizedName
-                                );
-                                if (duplicateExists) {
-                                    return appAlert('Duplicate', 'This Location already exists. Open the saved location to add employees.');
+                                const duplicateMatchLatest = window.findSimilarVenueName(name, Object.values(savedVenues));
+                                if (duplicateMatchLatest) {
+                                    return appAlert('Similar Location Already Exists', `You entered "${name}". A matching location is already saved as "${duplicateMatchLatest.name}". Please use the existing spelling.`);
                                 }
 
                                 const id = 'vnu_' + Date.now();
@@ -9147,27 +9313,68 @@
                             }
                         };
 
-                        // Select All Logic
-                        document.getElementById('selectAllVenues').onchange = (e) => {
-                            document.querySelectorAll('.venueCheckbox').forEach(cb => cb.checked = e.target.checked);
+                        window.adminVenueSelectionMode = false;
+                        window.adminVenueSelectedIds = new Set();
+                        const venueSelectBtn = document.getElementById('toggleVenueSelectBtn');
+                        const venueSelectAllWrap = document.getElementById('venueSelectAllWrap');
+                        const venueEditBtn = document.getElementById('bulkEditVenueBtn');
+                        const venueDeleteBtn = document.getElementById('bulkDeleteVenueBtn');
+                        const venueSelectAll = document.getElementById('selectAllVenues');
+
+                        const updateVenueToolbar = () => {
+                            const count = window.adminVenueSelectedIds.size;
+                            document.getElementById('venueSelectedCount').textContent = `${count} selected`;
+                            venueSelectBtn.textContent = window.adminVenueSelectionMode ? '✕ Cancel' : '☑ Select';
+                            venueSelectAllWrap.classList.toggle('hidden', !window.adminVenueSelectionMode);
+                            venueEditBtn.classList.toggle('hidden', !window.adminVenueSelectionMode || count === 0);
+                            venueDeleteBtn.classList.toggle('hidden', !window.adminVenueSelectionMode || count === 0);
+                            venueSelectAll.checked = window.adminVenueSelectionMode &&
+                                document.querySelectorAll('.venueCheckbox').length > 0 &&
+                                [...document.querySelectorAll('.venueCheckbox')].every(cb => cb.checked);
                         };
 
-                        // Bulk Delete Logic
-                        document.getElementById('bulkDeleteVenueBtn').onclick = () => {
-                            const checks = document.querySelectorAll('.venueCheckbox:checked');
-                            if (!checks.length) return appAlert('Select Locations', 'Please select at least one location first.');
+                        venueSelectBtn.onclick = () => {
+                            window.adminVenueSelectionMode = !window.adminVenueSelectionMode;
+                            window.adminVenueSelectedIds.clear();
+                            renderAdminVenues();
+                            updateVenueToolbar();
+                        };
+                        venueSelectAll.onchange = (e) => {
+                            document.querySelectorAll('.venueCheckbox').forEach(cb => {
+                                cb.checked = e.target.checked;
+                                if (e.target.checked) window.adminVenueSelectedIds.add(String(cb.dataset.id));
+                                else window.adminVenueSelectedIds.delete(String(cb.dataset.id));
+                            });
+                            updateVenueToolbar();
+                        };
+                        document.getElementById('venueListContainer').addEventListener('change', (e) => {
+                            if (!e.target.matches('.venueCheckbox')) return;
+                            const id = String(e.target.dataset.id);
+                            if (e.target.checked) window.adminVenueSelectedIds.add(id);
+                            else window.adminVenueSelectedIds.delete(id);
+                            updateVenueToolbar();
+                        });
 
-                            appConfirm('Bulk Delete', `Are you sure you want to delete ${checks.length} selected locations?`, () => {
+                        venueEditBtn.onclick = () => {
+                            const ids = [...window.adminVenueSelectedIds];
+                            if (ids.length !== 1) return appAlert('Select One Location', 'Please select exactly one location to edit.');
+                            const venue = venueList.find(v => String(v.id) === ids[0]);
+                            if (venue) window.editVenue(venue.id, venue.name);
+                        };
+
+                        venueDeleteBtn.onclick = () => {
+                            const ids = [...window.adminVenueSelectedIds];
+                            if (!ids.length) return appAlert('Select Locations', 'Please select at least one location first.');
+                            appConfirm('Delete Selected Locations', `Are you sure you want to delete ${ids.length} selected locations?`, () => {
                                 const updates = {};
-                                checks.forEach(cb => {
-                                    const id = cb.dataset.id;
-                                    updates['venues/' + id] = null;
-                                });
-                                
+                                ids.forEach(id => { updates['venues/' + id] = null; });
                                 db.ref().update(updates).then(() => {
-                                    appAlert('Deleted', `${checks.length} locations removed.`);
-                                    document.getElementById('selectAllVenues').checked = false;
-                                });
+                                    window.adminVenueSelectedIds.clear();
+                                    window.adminVenueSelectionMode = false;
+                                    appAlert('Deleted', `${ids.length} locations removed.`);
+                                    renderAdminVenues();
+                                    updateVenueToolbar();
+                                }).catch(err => appAlert('Error', err.message || err));
                             });
                         };
                         break;
@@ -11057,36 +11264,65 @@ if (
                 });
             };;
 
+            // Normalize and compare venue names so small spelling variations are caught.
+            window.normalizeVenueName = function(value) {
+                return String(value || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
+                    .toLocaleLowerCase().replace(/[^a-z0-9]/g, '');
+            };
+            window.venueNameDistance = function(a, b) {
+                const row = Array.from({length: b.length + 1}, (_, i) => i);
+                for (let i = 1; i <= a.length; i++) {
+                    let prev = row[0]; row[0] = i;
+                    for (let j = 1; j <= b.length; j++) {
+                        const temp = row[j];
+                        row[j] = Math.min(row[j] + 1, row[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1));
+                        prev = temp;
+                    }
+                }
+                return row[b.length];
+            };
+            window.findSimilarVenueName = function(candidate, list) {
+                const key = window.normalizeVenueName(candidate);
+                if (!key) return null;
+                return (list || []).find(v => {
+                    const existing = window.normalizeVenueName(v && v.name);
+                    if (!existing) return false;
+                    if (existing === key) return true;
+                    if (Math.min(existing.length, key.length) < 5) return false;
+                    const distance = window.venueNameDistance(key, existing);
+                    const similarity = 1 - distance / Math.max(key.length, existing.length);
+                    return similarity >= 0.82 || (Math.min(key.length, existing.length) >= 7 &&
+                        (key.includes(existing) || existing.includes(key)) &&
+                        Math.abs(key.length - existing.length) <= 2);
+                }) || null;
+            };
+
             function renderAdminVenues() {
                 const c = document.getElementById('venueListContainer');
                 if (!c) return;
-                if (!venueList.length) { c.innerHTML =
-                    `<p style="padding:12px; color:#74777F; font-size:.9rem; text-align:center;">No venues.</p>`; return; }
-                c.innerHTML = (window.getUniqueVenueList ? window.getUniqueVenueList() : venueList).map(v => {
-                    const depts = v.departments ? (Array.isArray(v.departments) ? v.departments : Object.values(v.departments)) : [];
-                    const deptTags = depts.length ? depts.map(d => `<span style="background:#E0F2FE; color:#0284C7; font-size:10px; padding:2px 6px; border-radius:4px; border:1px solid #BAE6FD; margin-right:4px; display:inline-block;">${safeStr(d)}</span>`).join('') : '<span style="color:#94A3B8; font-size:10px;">No departments</span>';
-                    return `
-              <div class="employee-item" style="margin:6px 4px; display:flex; flex-direction:column; align-items:stretch; position:relative;">
-                <div style="position:absolute; top:12px; left:12px;">
-                    <input type="checkbox" class="venueCheckbox" data-id="${v.id}" style="width:16px; height:16px; accent-color:#0A56D0; cursor:pointer;">
-                </div>
-                <div style="display:flex; justify-content:space-between; align-items:center; padding-left:26px;">
-                    <span style="cursor:pointer; color:#0A56D0;" onclick="openLocationEmployeePopup('${safeStr(v.name).replace(/'/g, "\\'")}')">📍 <strong style="text-decoration:underline;">${safeStr(v.name)}</strong></span>
-                    <span style="display:flex; gap:4px; align-items:center;">
-                        <button onclick="window.addDeptToVenue('${v.id}')" style="background:#ECFDF5; color:#059669; border:1px solid #A7F3D0; cursor:pointer; font-size:.7rem; padding:4px 8px; border-radius:6px; font-weight:bold;">+ Dept</button>
-                        <button onclick="openLocationEmployeePopup('${safeStr(v.name).replace(/'/g, "\\'")}')" style="background:#E2E8F0; color:#0A56D0; border:none; cursor:pointer; font-size:.7rem; padding:4px 8px; border-radius:6px; font-weight:bold;">👥 Manage</button>
-                        <button onclick="window.editVenue('${v.id}', '${safeStr(v.name).replace(/'/g, "\\'")}')" style="background:transparent; border:none; color:#0A56D0; cursor:pointer; font-size:1.1rem; padding:4px; border-radius:8px;">✏️</button>
-                        <button onclick="window.pantryDeleteHandler('venue','${v.id}')" style="background:transparent; border:none; color:#DC3545; cursor:pointer; font-size:1.1rem; padding:4px; border-radius:8px;">🗑</button>
-                    </span>
-                </div>
-                <div style="margin-top:6px; padding-top:6px; border-top:1px dashed #E2E8F0; padding-left:26px;">
-                    ${deptTags}
-                </div>
-              </div>
-            `;
-                }).join('');
+                // Hide exact duplicates already present in Firebase; keep the first saved spelling.
+                const seen = new Set();
+                const uniqueVenues = (venueList || []).filter(v => {
+                    const key = window.normalizeVenueName(v && v.name);
+                    if (!key || seen.has(key)) return false;
+                    seen.add(key);
+                    return true;
+                });
+                if (!uniqueVenues.length) {
+                    c.innerHTML = `<p style="padding:12px;color:#74777F;font-size:12px;text-align:center;">No locations added yet.</p>`;
+                    return;
+                }
+                c.innerHTML = uniqueVenues.map(v => `
+                  <div class="venue-row-card">
+                    ${window.adminVenueSelectionMode ? `<input type="checkbox" class="venueCheckbox" data-id="${safeStr(v.id)}" ${window.adminVenueSelectedIds && window.adminVenueSelectedIds.has(String(v.id)) ? 'checked' : ''} aria-label="Select ${safeStr(v.name)}">` : ''}
+                    <button type="button" class="venue-name-button" onclick="openLocationEmployeePopup('${safeStr(v.name).replace(/'/g, "\\'")}')">
+                      <span class="venue-pin">📍</span><span>${safeStr(v.name)}</span>
+                    </button>
+                    <button type="button" class="venue-manage-button" onclick="openLocationEmployeePopup('${safeStr(v.name).replace(/'/g, "\\'")}')">👥 Manage</button>
+                  </div>
+                `).join('');
             }
-            
+
             // Edit Location Logic
             window.editVenue = function(id, currentName) {
                 const modal = document.createElement('div');
@@ -11106,10 +11342,11 @@ if (
                 document.body.appendChild(modal);
 
                 document.getElementById('saveEditVenueBtn').onclick = function() {
-                    const newName = document.getElementById('editVenueNameInput').value.trim();
+                    const newName = document.getElementById('editVenueNameInput').value.trim().replace(/\\s+/g, ' ');
                     if (!newName) return appAlert('Error', 'Name cannot be blank.');
-                    if (venueList.some(v => v.id !== id && v.name.toLowerCase() === newName.toLowerCase())) {
-                        return appAlert('Duplicate', 'This Location already exists!');
+                    const duplicateMatch = window.findSimilarVenueName(newName, venueList.filter(v => String(v.id) !== String(id)));
+                    if (duplicateMatch) {
+                        return appAlert('Similar Location Already Exists', `This spelling is too similar to the saved location "${duplicateMatch.name}". Please use a different name.`);
                     }
                     
                     const updates = {};
@@ -15084,13 +15321,26 @@ window.renderMeetingsGuestsUI = function(containerId, currentRole) {
                         .mg-category-selector-row select { flex:1; min-width:0; width:100%; }
                         .mg-category-selector-row span { display:none; }
                         .mg-grid-panel { grid-column:1 / -1; grid-row:2; min-height:0 !important; }
-                        .mg-grid-viewport { overflow:hidden !important; min-height:0 !important; }
-                        .transposed-table { width:100% !important; min-width:0 !important; table-layout:fixed !important; }
-                        .transposed-table th.sticky-header { width:68px !important; min-width:68px !important; max-width:68px !important; height:clamp(25px,3.1vh,34px) !important; padding:1px 4px !important; font-size:10px !important; white-space:nowrap !important; }
-                        .transposed-table td { width:auto !important; min-width:0 !important; height:clamp(25px,3.1vh,34px) !important; overflow:hidden !important; }
-                        .transposed-table .mg-cmp-inp { width:100% !important; height:100% !important; min-height:0 !important; padding:1px 3px !important; font-size:clamp(9px, .75vw, 12px) !important; }
-                        .transposed-table td button { width:calc(100% - 4px) !important; height:24px !important; min-height:24px !important; margin:2px !important; padding:2px !important; font-size:9px !important; }
-                        .mg-grid-panel > div:last-child { min-height:30px; }
+                        /* Desktop: compact grid, all meeting rows visible without inner scrolling. */
+                        .mg-grid-viewport { overflow:hidden !important; min-height:0 !important; overscroll-behavior:contain; }
+                        .mg-grid-viewport::-webkit-scrollbar { display:none !important; }
+                        .transposed-table { width:100% !important; min-width:100% !important; table-layout:fixed !important; }
+                        .transposed-table th.sticky-header { width:88px !important; min-width:88px !important; max-width:88px !important; height:clamp(22px,2.65vh,26px) !important; padding:1px 3px !important; font-size:9px !important; line-height:1.05 !important; white-space:normal !important; overflow-wrap:anywhere !important; }
+                        .transposed-table td { width:auto !important; min-width:0 !important; height:clamp(22px,2.65vh,26px) !important; overflow:visible !important; }
+                        .transposed-table .mg-cmp-inp { width:100% !important; height:100% !important; min-height:0 !important; padding:1px 3px !important; font-size:clamp(9px, .7vw, 11px) !important; }
+                        .transposed-table td button { width:calc(100% - 2px) !important; height:18px !important; min-height:18px !important; margin:1px !important; padding:1px !important; font-size:8px !important; }
+                        .mg-grid-panel > div:last-child { min-height:23px !important; padding:2px 6px !important; }
+                        .mg-toolbar-row button,.mg-toolbar-row label { min-height:28px !important; height:28px !important; padding:2px 4px !important; font-size:9px !important; }
+                        .mg-category-selector-row { min-height:28px !important; }
+                        .mg-category-selector-row select { min-height:24px !important; height:24px !important; font-size:10px !important; }
+                        .transposed-table .item-inp { padding-right:14px !important; background-image:linear-gradient(45deg,transparent 50%,#64748b 50%),linear-gradient(135deg,#64748b 50%,transparent 50%); background-position:calc(100% - 7px) 50%,calc(100% - 3px) 50%; background-size:4px 4px,4px 4px; background-repeat:no-repeat; }
+                        @media (max-width:899px) {
+                          .mg-grid-viewport { overflow:auto !important; }
+                          .transposed-table { width:max-content !important; min-width:100% !important; }
+                          .transposed-table th.sticky-header { width:94px !important; min-width:94px !important; max-width:94px !important; height:clamp(25px,3.2vh,30px) !important; font-size:9px !important; }
+                          .transposed-table td { width:112px !important; min-width:112px !important; height:clamp(25px,3.2vh,30px) !important; }
+                          .transposed-table .mg-cmp-inp { font-size:clamp(9px,2.4vw,11px) !important; }
+                        }
                         @media (max-width:899px) {
                           .mg-form-layout { grid-template-columns:minmax(0,1fr); grid-template-rows:auto auto minmax(0,1fr); gap:5px; }
                           .mg-toolbar-row { grid-column:1; grid-row:1; gap:3px !important; }
@@ -15098,15 +15348,302 @@ window.renderMeetingsGuestsUI = function(containerId, currentRole) {
                           .mg-category-selector-row { grid-column:1; grid-row:2; }
                           .mg-category-selector-row select { max-width:none !important; }
                           .mg-grid-panel { grid-column:1; grid-row:3; }
-                          .transposed-table th.sticky-header { width:70px !important; min-width:70px !important; max-width:70px !important; height:clamp(26px,4.1vh,34px) !important; font-size:10px !important; }
-                          .transposed-table td { height:clamp(26px,4.1vh,34px) !important; }
+                          .mg-grid-viewport { overflow:auto !important; }
+                          .transposed-table th.sticky-header { width:100px !important; min-width:100px !important; max-width:100px !important; height:clamp(30px,4.1vh,38px) !important; font-size:10px !important; white-space:normal !important; }
+                          .transposed-table td { width:132px !important; min-width:132px !important; height:clamp(30px,4.1vh,38px) !important; }
                           .transposed-table .mg-cmp-inp { font-size:clamp(9px,2.6vw,11px) !important; }
                         }
                         @media (max-width:380px) {
                           .mg-toolbar-row { gap:2px !important; }
                           .mg-toolbar-row button,.mg-toolbar-row label { font-size:8px !important; }
-                          .transposed-table th.sticky-header { width:62px !important; min-width:62px !important; max-width:62px !important; font-size:9px !important; }
+                          .transposed-table th.sticky-header { width:94px !important; min-width:94px !important; max-width:94px !important; font-size:9px !important; }
                         }
+
+                        /* FINAL MEETING GRID FIX: override global admin input sizing that was
+                           forcing every cell to 27px and making the lower rows disappear. */
+                        #adminScreen #mgTransposedTable,
+                        #pantryScreen #mgTransposedTable {
+                          width:100% !important; min-width:100% !important;
+                          table-layout:fixed !important; border-collapse:collapse !important;
+                        }
+                        #adminScreen #mgTransposedTable th.sticky-header,
+                        #pantryScreen #mgTransposedTable th.sticky-header {
+                          width:68px !important; min-width:68px !important; max-width:68px !important;
+                          height:20px !important; padding:1px 3px !important;
+                          font-size:9px !important; line-height:1.05 !important;
+                        }
+                        #adminScreen #mgTransposedTable td,
+                        #pantryScreen #mgTransposedTable td {
+                          width:auto !important; min-width:0 !important;
+                          height:20px !important; max-height:20px !important;
+                          padding:0 !important; overflow:hidden !important;
+                        }
+                        #adminScreen #mgTransposedTable .mg-cmp-inp,
+                        #pantryScreen #mgTransposedTable .mg-cmp-inp {
+                          display:block !important; width:100% !important;
+                          min-width:0 !important; min-height:0 !important;
+                          height:19px !important; max-height:19px !important;
+                          margin:0 !important; padding:1px 2px !important;
+                          font-size:9px !important; line-height:1.05 !important;
+                          border-radius:0 !important; box-sizing:border-box !important;
+                        }
+                        #adminScreen #mgTransposedTable td button,
+                        #pantryScreen #mgTransposedTable td button {
+                          min-width:0 !important; min-height:17px !important;
+                          height:17px !important; margin:1px !important;
+                          padding:0 2px !important; font-size:8px !important;
+                        }
+                        #adminScreen .mg-form-layout,
+                        #pantryScreen .mg-form-layout {
+                          height:100% !important; min-height:0 !important;
+                          grid-template-rows:28px minmax(0,1fr) !important;
+                          gap:3px !important;
+                        }
+                        #adminScreen .mg-grid-panel,
+                        #pantryScreen .mg-grid-panel,
+                        #adminScreen .mg-grid-viewport,
+                        #pantryScreen .mg-grid-viewport {
+                          min-height:0 !important; height:100% !important;
+                        }
+                        #adminScreen .mg-grid-panel > div:last-child,
+                        #pantryScreen .mg-grid-panel > div:last-child {
+                          min-height:21px !important; height:21px !important;
+                          flex:0 0 21px !important; padding:1px 5px !important;
+                        }
+                        @media (max-width:899px) {
+                          #adminScreen .mg-form-layout,
+                          #pantryScreen .mg-form-layout {
+                            grid-template-columns:minmax(0,1fr) !important;
+                            grid-template-rows:26px 26px minmax(0,1fr) !important;
+                            gap:3px !important;
+                          }
+                          #adminScreen .mg-toolbar-row,
+                          #pantryScreen .mg-toolbar-row { grid-row:1 !important; }
+                          #adminScreen .mg-category-selector-row,
+                          #pantryScreen .mg-category-selector-row {
+                            grid-row:2 !important; min-height:25px !important;
+                            height:25px !important; padding:1px 5px !important;
+                          }
+                          #adminScreen .mg-category-selector-row select,
+                          #pantryScreen .mg-category-selector-row select {
+                            min-height:22px !important; height:22px !important;
+                            margin:0 !important; padding:1px 5px !important;
+                          }
+                          #adminScreen .mg-grid-panel,
+                          #pantryScreen .mg-grid-panel { grid-row:3 !important; }
+                          #adminScreen .mg-grid-viewport,
+                          #pantryScreen .mg-grid-viewport { overflow:hidden !important; }
+                          #adminScreen #mgTransposedTable th.sticky-header,
+                          #pantryScreen #mgTransposedTable th.sticky-header {
+                            width:58px !important; min-width:58px !important; max-width:58px !important;
+                            height:21px !important; font-size:8px !important;
+                          }
+                          #adminScreen #mgTransposedTable td,
+                          #pantryScreen #mgTransposedTable td {
+                            height:21px !important; max-height:21px !important;
+                          }
+                          #adminScreen #mgTransposedTable .mg-cmp-inp,
+                          #pantryScreen #mgTransposedTable .mg-cmp-inp {
+                            height:20px !important; max-height:20px !important;
+                            font-size:8px !important; padding:1px !important;
+                          }
+                        }
+
+                        /* ===== MODERN MEETINGS & GUESTS GRID UI v1.0.72 ===== */
+                        .mg-meeting-shell, #adminScreen .mg-form-layout, #pantryScreen .mg-form-layout {
+                          font-family:Inter,system-ui,sans-serif !important;
+                        }
+                        #adminScreen .mg-form-layout, #pantryScreen .mg-form-layout {
+                          height:100% !important; min-height:0 !important; overflow:hidden !important;
+                          grid-template-columns:minmax(0,1fr) 190px !important;
+                          grid-template-rows:42px minmax(0,1fr) !important;
+                          gap:9px !important; padding:8px !important;
+                          background:linear-gradient(145deg,#f7faff 0%,#eef3fa 100%) !important;
+                          border:1px solid #d9e3f0 !important; border-radius:15px !important;
+                          box-shadow:0 8px 24px rgba(20,45,80,.07) !important;
+                        }
+                        #adminScreen .mg-toolbar-row, #pantryScreen .mg-toolbar-row {
+                          align-items:stretch !important; gap:7px !important; overflow:hidden !important;
+                          padding:3px !important; margin:0 !important; background:#fff !important;
+                          border:1px solid #dce5f0 !important; border-radius:11px !important;
+                          box-shadow:0 2px 7px rgba(20,45,80,.045) !important;
+                        }
+                        #adminScreen .mg-toolbar-row button, #adminScreen .mg-toolbar-row label,
+                        #pantryScreen .mg-toolbar-row button, #pantryScreen .mg-toolbar-row label {
+                          min-height:34px !important; height:34px !important; padding:4px 12px !important;
+                          border-radius:8px !important; font-size:11px !important; font-weight:800 !important;
+                          letter-spacing:.1px !important; box-shadow:none !important;
+                        }
+                        #adminScreen .mg-toolbar-row button[onclick*="downloadMgFormat"],
+                        #pantryScreen .mg-toolbar-row button[onclick*="downloadMgFormat"] {background:#f1f5f9 !important;color:#334155 !important;border:1px solid #dbe3ed !important;}
+                        #adminScreen .mg-toolbar-row button[onclick*="openMgHistory"],
+                        #pantryScreen .mg-toolbar-row button[onclick*="openMgHistory"] {background:#fff8e8 !important;color:#a16207 !important;border:1px solid #f5d88b !important;}
+                        #adminScreen .mg-toolbar-row button[onclick*="clearAllMgColumns"],
+                        #pantryScreen .mg-toolbar-row button[onclick*="clearAllMgColumns"] {background:#fff1f2 !important;color:#be123c !important;border:1px solid #fecdd3 !important;}
+                        #adminScreen .mg-toolbar-row button[onclick*="submitMgForm"],
+                        #pantryScreen .mg-toolbar-row button[onclick*="submitMgForm"] {background:linear-gradient(135deg,#08784f,#0d9668) !important;color:#fff !important;border:1px solid #08784f !important;box-shadow:0 3px 8px rgba(8,120,79,.18) !important;}
+                        #adminScreen .mg-category-selector-row, #pantryScreen .mg-category-selector-row {
+                          display:flex !important; align-items:center !important; justify-content:space-between !important;
+                          min-height:42px !important; height:42px !important; margin:0 !important; padding:5px 10px !important;
+                          gap:8px !important; background:#fff !important; border:1px solid #dce5f0 !important;
+                          border-radius:11px !important; box-shadow:0 2px 7px rgba(20,45,80,.045) !important;
+                        }
+                        #adminScreen .mg-category-selector-row label, #pantryScreen .mg-category-selector-row label {
+                          font-size:10px !important; color:#52647a !important; font-weight:800 !important;
+                        }
+                        #adminScreen .mg-category-selector-row select, #pantryScreen .mg-category-selector-row select {
+                          min-height:30px !important; height:30px !important; margin:0 !important; padding:4px 8px !important;
+                          border:1px solid #cbd7e5 !important; border-radius:7px !important; font-size:11px !important;
+                          font-weight:800 !important; color:#17365d !important; background:#f8fbff !important;
+                        }
+                        #adminScreen .mg-grid-panel, #pantryScreen .mg-grid-panel {
+                          grid-column:1 / -1 !important; grid-row:2 !important; min-height:0 !important;
+                          border:1px solid #cbd8e8 !important; border-radius:12px !important;
+                          background:#fff !important; box-shadow:0 4px 14px rgba(20,45,80,.06) !important;
+                          overflow:hidden !important;
+                        }
+                        #adminScreen .mg-grid-viewport, #pantryScreen .mg-grid-viewport {
+                          overflow:hidden !important; min-height:0 !important; height:100% !important;
+                          background:#fff !important;
+                        }
+                        #adminScreen #mgTransposedTable, #pantryScreen #mgTransposedTable {
+                          width:100% !important; min-width:100% !important; table-layout:fixed !important;
+                          border-collapse:separate !important; border-spacing:0 !important;
+                        }
+                        #adminScreen #mgTransposedTable th.sticky-header,
+                        #pantryScreen #mgTransposedTable th.sticky-header {
+                          width:100px !important; min-width:100px !important; max-width:100px !important;
+                          height:clamp(25px,3.15vh,31px) !important; padding:3px 7px !important;
+                          background:#edf3fa !important; color:#294767 !important;
+                          border-right:1px solid #d7e2ef !important; border-bottom:1px solid #d7e2ef !important;
+                          font-size:10px !important; line-height:1.1 !important; font-weight:800 !important;
+                          text-align:left !important; white-space:normal !important;
+                        }
+                        #adminScreen #mgTransposedTable td, #pantryScreen #mgTransposedTable td {
+                          height:clamp(25px,3.15vh,31px) !important; max-height:clamp(25px,3.15vh,31px) !important;
+                          min-width:0 !important; padding:0 !important; overflow:hidden !important;
+                          background:#fff !important; border-right:1px solid #e1e8f0 !important;
+                          border-bottom:1px solid #e1e8f0 !important;
+                        }
+                        #adminScreen #mgTransposedTable tr:nth-child(even) td,
+                        #pantryScreen #mgTransposedTable tr:nth-child(even) td {background:#fbfdff !important;}
+                        #adminScreen #mgTransposedTable .mg-cmp-inp,
+                        #pantryScreen #mgTransposedTable .mg-cmp-inp {
+                          display:block !important; width:100% !important; height:100% !important;
+                          min-height:0 !important; max-height:none !important; margin:0 !important;
+                          padding:3px 5px !important; border:0 !important; border-radius:0 !important;
+                          background:transparent !important; color:#174a83 !important;
+                          font-size:clamp(9px,.72vw,11px) !important; line-height:1.15 !important;
+                          font-weight:600 !important; text-align:center !important; box-shadow:none !important;
+                        }
+                        #adminScreen #mgTransposedTable .mg-cmp-inp:focus,
+                        #pantryScreen #mgTransposedTable .mg-cmp-inp:focus {
+                          background:#eaf3ff !important; outline:2px solid #4385d7 !important; outline-offset:-2px !important;
+                        }
+                        #adminScreen #mgTransposedTable .amt-disp, #pantryScreen #mgTransposedTable .amt-disp {
+                          background:#eefaf3 !important; color:#08784f !important; font-weight:800 !important;
+                        }
+                        #adminScreen #mgTransposedTable td button, #pantryScreen #mgTransposedTable td button {
+                          min-height:22px !important; height:22px !important; width:calc(100% - 6px) !important;
+                          margin:1px 3px !important; border-radius:6px !important; font-size:9px !important;
+                          font-weight:800 !important; background:#fff0f1 !important; color:#c2414b !important;
+                          border:1px solid #ffd2d5 !important;
+                        }
+                        #adminScreen .mg-grid-panel > div:last-child, #pantryScreen .mg-grid-panel > div:last-child {
+                          min-height:30px !important; height:30px !important; flex:0 0 30px !important;
+                          padding:3px 12px !important; background:#eaf2fc !important;
+                          border-top:1px solid #cfdeef !important; color:#25496f !important;
+                        }
+                        #adminScreen .mg-grid-panel > div:last-child span,
+                        #pantryScreen .mg-grid-panel > div:last-child span {color:#075eaa !important;font-size:15px !important;}
+                        .mg-mobile-column-nav {display:none;}
+                        .mg-mobile-hidden-cell {display:none !important;}
+                        @media(max-width:899px) {
+                          #adminScreen .mg-form-layout, #pantryScreen .mg-form-layout {
+                            display:grid !important; grid-template-columns:minmax(0,1fr) !important;
+                            grid-template-rows:38px 36px 38px minmax(0,1fr) !important;
+                            gap:5px !important; padding:6px !important; border-radius:10px !important;
+                          }
+                          #adminScreen .mg-toolbar-row, #pantryScreen .mg-toolbar-row {
+                            grid-column:1 !important; grid-row:1 !important; gap:4px !important;
+                            padding:2px !important; min-height:38px !important;
+                          }
+                          #adminScreen .mg-toolbar-row button, #adminScreen .mg-toolbar-row label,
+                          #pantryScreen .mg-toolbar-row button, #pantryScreen .mg-toolbar-row label {
+                            flex:1 1 0 !important; min-width:0 !important; height:32px !important;
+                            min-height:32px !important; padding:3px 2px !important; font-size:9px !important;
+                          }
+                          #adminScreen .mg-category-selector-row, #pantryScreen .mg-category-selector-row {
+                            grid-column:1 !important; grid-row:2 !important; min-height:36px !important;
+                            height:36px !important; padding:3px 8px !important;
+                          }
+                          #adminScreen .mg-category-selector-row select, #pantryScreen .mg-category-selector-row select {
+                            max-width:58% !important; height:29px !important; min-height:29px !important;
+                          }
+                          #adminScreen .mg-mobile-column-nav, #pantryScreen .mg-mobile-column-nav {
+                            display:flex !important; grid-column:1 !important; grid-row:3 !important;
+                            align-items:center !important; justify-content:space-between !important;
+                            gap:8px !important; min-height:36px !important; height:36px !important;
+                            padding:3px 7px !important; border:1px solid #d8e3f0 !important;
+                            border-radius:9px !important; background:#fff !important;
+                          }
+                          .mg-mobile-column-nav strong {font-size:11px !important;color:#24486d !important;}
+                          .mg-mobile-column-nav button {
+                            min-height:28px !important; height:28px !important; min-width:84px !important;
+                            padding:3px 10px !important; border-radius:7px !important;
+                            background:#eaf2fc !important; color:#174a83 !important;
+                            border:1px solid #cbdcf0 !important; font-size:10px !important; font-weight:800 !important;
+                          }
+                          .mg-mobile-column-nav button:disabled {opacity:.35 !important;}
+                          #adminScreen .mg-grid-panel, #pantryScreen .mg-grid-panel {
+                            grid-column:1 !important; grid-row:4 !important; min-height:0 !important;
+                          }
+                          #adminScreen .mg-grid-viewport, #pantryScreen .mg-grid-viewport {
+                            overflow:hidden !important; height:100% !important;
+                          }
+                          #adminScreen #mgTransposedTable, #pantryScreen #mgTransposedTable {
+                            width:100% !important; min-width:100% !important; table-layout:fixed !important;
+                          }
+                          #adminScreen #mgTransposedTable th.sticky-header,
+                          #pantryScreen #mgTransposedTable th.sticky-header {
+                            width:84px !important; min-width:84px !important; max-width:84px !important;
+                            height:clamp(25px,4.15vh,34px) !important; padding:3px 6px !important;
+                            font-size:10px !important;
+                          }
+                          #adminScreen #mgTransposedTable td, #pantryScreen #mgTransposedTable td {
+                            width:auto !important; min-width:0 !important;
+                            height:clamp(25px,4.15vh,34px) !important;
+                            max-height:clamp(25px,4.15vh,34px) !important;
+                          }
+                          #adminScreen #mgTransposedTable .mg-cmp-inp,
+                          #pantryScreen #mgTransposedTable .mg-cmp-inp {
+                            height:100% !important; max-height:none !important; min-height:0 !important;
+                            padding:3px 6px !important; font-size:11px !important; text-align:left !important;
+                          }
+                          #adminScreen #mgTransposedTable td button,
+                          #pantryScreen #mgTransposedTable td button {
+                            height:23px !important; min-height:23px !important; font-size:10px !important;
+                          }
+                          #adminScreen .mg-grid-panel > div:last-child,
+                          #pantryScreen .mg-grid-panel > div:last-child {
+                            min-height:29px !important; height:29px !important; flex:0 0 29px !important;
+                          }
+                        }
+                        @media(max-width:380px) {
+                          #adminScreen .mg-form-layout, #pantryScreen .mg-form-layout {padding:4px !important;gap:4px !important;}
+                          #adminScreen #mgTransposedTable th.sticky-header,
+                          #pantryScreen #mgTransposedTable th.sticky-header {
+                            width:76px !important;min-width:76px !important;max-width:76px !important;font-size:9px !important;
+                          }
+                          .mg-mobile-column-nav button {min-width:74px !important;}
+                        }
+                        @media(min-width:900px) and (max-height:760px) {
+                          #adminScreen #mgTransposedTable th.sticky-header,
+                          #pantryScreen #mgTransposedTable th.sticky-header,
+                          #adminScreen #mgTransposedTable td,
+                          #pantryScreen #mgTransposedTable td {height:clamp(21px,2.75vh,26px) !important;max-height:clamp(21px,2.75vh,26px) !important;}
+                        }
+
                         </style>
 
                         <div class="mg-form-layout" style="display: flex; flex-direction: column; height: 100%; overflow:hidden;">
@@ -15139,17 +15676,27 @@ window.renderMeetingsGuestsUI = function(containerId, currentRole) {
                                 <span style="font-size:10px;color:#64748B;">Select before saving</span>
                             </div>
 
+                            <div class="mg-mobile-column-nav" id="mgMobileColumnNav" aria-label="Meeting entry column selector">
+                                <button type="button" id="mgMobilePrevCol" onclick="window.mgMoveMobileColumn(-1)">‹ Previous</button>
+                                <strong id="mgMobileColumnLabel">Entry 1 of 4</strong>
+                                <button type="button" id="mgMobileNextCol" onclick="window.mgMoveMobileColumn(1)">Next ›</button>
+                            </div>
+
                             <div class="mg-grid-panel" style="flex-grow: 1; overflow: hidden; background: #fff; border-radius: 10px; border: 1px solid #CBD5E1; display:flex; flex-direction:column; min-height:0;">
                                 <div class="mg-grid-viewport" style="flex-grow:1; position:relative; background:#f8fafc; overflow:hidden; width:100%; min-height:0;">
                                     <table class="transposed-table" id="mgTransposedTable">
                                         <tr id="tr_date"><th class="sticky-header">Date</th></tr>
                                         <tr id="tr_time"><th class="sticky-header">Time</th></tr>
                                         <tr id="tr_req"><th class="sticky-header">Req By</th></tr>
+                                        <tr id="tr_boss"><th class="sticky-header">Boss / Senior</th></tr>
+                                        <tr id="tr_bossdept"><th class="sticky-header">Boss Dept.</th></tr>
                                         <tr id="tr_purp"><th class="sticky-header">Purpose</th></tr>
                                         <tr id="tr_srv" style="display:${currentRole === 'pantry' ? 'none' : 'table-row'};"><th class="sticky-header">Served By</th></tr>
-                                        <tr id="tr_venue"><th class="sticky-header">Venue</th></tr>
+                                        <tr id="tr_venue"><th class="sticky-header">Building</th></tr>
+                                        <tr id="tr_room"><th class="sticky-header">Room No.</th></tr>
                                         <tr id="tr_ven"><th class="sticky-header">Vendor</th></tr>
-                                        <tr id="tr_item"><th class="sticky-header">Item</th></tr>
+                                        <tr id="tr_item"><th class="sticky-header">Item / Category</th></tr>
+                                        <tr id="tr_itemdetails"><th class="sticky-header">Item Details / Menu</th></tr>
                                         <tr id="tr_qty"><th class="sticky-header">Qty</th></tr>
                                         <tr id="tr_rate"><th class="sticky-header">Rate</th></tr>
                                         <tr id="tr_amt"><th class="sticky-header">Amount</th></tr>
@@ -15175,7 +15722,8 @@ window.renderMeetingsGuestsUI = function(containerId, currentRole) {
                         }
                         
                         let val = inp.value.toLowerCase().trim();
-                        if(val.length < 2) { list.style.display = 'none'; return; } 
+                        // Item catalogue appears immediately on focus; typing filters vendor-specific items.
+                        if(val.length < 2 && type !== 'item') { list.style.display = 'none'; return; } 
 
                         let source = [];
                         let myEmps = employeeList.filter(e => window.isEmployeeAssignedToPantry(e, currentUser.id) || (window.getEffectivePantryId && window.isEmployeeAssignedToPantry(e, window.getEffectivePantryId(currentUser.id))));
@@ -15192,10 +15740,24 @@ window.renderMeetingsGuestsUI = function(containerId, currentRole) {
                             if(vName && vendorItemsCatalog[vName]) source = vendorItemsCatalog[vName].map(i=>i.name);
                         }
 
-                        let matches = [...new Set(source.filter(s => s.toLowerCase().includes(val)))];
-                        if(matches.length === 0) { list.style.display = 'none'; return; }
+                        let matches = [...new Set(source.filter(s => String(s).toLowerCase().includes(val)))];
+                        if(matches.length === 0) {
+                            if(type === 'item') {
+                                let venInp = document.querySelector(`#tr_ven .col-cell-${colId} .ven-inp`);
+                                let vName = venInp ? venInp.value.trim() : '';
+                                list.innerHTML = `<div class="mg-smart-ac-item" style="cursor:default;color:#64748B;">${vName ? 'No items configured for this vendor in Vendor Items & Rates' : 'Select vendor first to view its item list'}</div>`;
+                                let emptyRect = inp.getBoundingClientRect();
+                                list.style.left = emptyRect.left + 'px';
+                                list.style.width = Math.max(emptyRect.width, 180) + 'px';
+                                list.style.top = (emptyRect.bottom + 2) + 'px';
+                                list.style.display = 'flex';
+                            } else {
+                                list.style.display = 'none';
+                            }
+                            return;
+                        }
 
-                        list.innerHTML = matches.slice(0, 10).map(m => `<div class="mg-smart-ac-item" onclick="window.selectMgAc('${colId}', '${type}', '${m.replace(/'/g, "\\'")}')">${m}</div>`).join('');
+                        list.innerHTML = matches.slice(0, type === 'item' ? 100 : 10).map(m => `<div class="mg-smart-ac-item" onclick="window.selectMgAc('${colId}', '${type}', '${m.replace(/'/g, "\\'")}')">${m}</div>`).join('');
                         
                         let rect = inp.getBoundingClientRect();
                         list.style.left = rect.left + 'px';
@@ -15215,7 +15777,14 @@ window.renderMeetingsGuestsUI = function(containerId, currentRole) {
                             const dateInp = document.querySelector(`#tr_date .col-cell-${colId} input`);
                             if(dateInp) { dateInp.style.backgroundColor = "transparent"; dateInp.style.color = "#0A56D0"; }
 
-                            if(type === 'ven' || type === 'item') window.fetchMgRate(colId);
+                            if(type === 'ven') {
+                                window.fetchMgRate(colId);
+                                const itemInput = document.querySelector(`#tr_item .col-cell-${colId} .item-inp`);
+                                if(itemInput) window.handleMgAc(itemInput, 'item', colId);
+                            } else if(type === 'item') {
+                                window.fetchMgRate(colId);
+                                window.calcMgRowAmt(colId);
+                            }
                         }
                     };
 
@@ -15236,8 +15805,43 @@ window.renderMeetingsGuestsUI = function(containerId, currentRole) {
                         }
                     });
 
+                    window.mgMobileColumnIndex = 0;
+                    window.mgApplyMobileColumnView = function() {
+                        const table = document.getElementById('mgTransposedTable');
+                        const nav = document.getElementById('mgMobileColumnNav');
+                        if (!table || !nav) return;
+                        const dateRow = document.getElementById('tr_date');
+                        const cols = dateRow ? Array.from(dateRow.querySelectorAll('td[data-col]')) : [];
+                        const isMobile = window.matchMedia('(max-width: 899px)').matches;
+                        const idx = Math.max(0, Math.min(window.mgMobileColumnIndex || 0, Math.max(0, cols.length - 1)));
+                        window.mgMobileColumnIndex = idx;
+                        const activeId = cols[idx]?.dataset.col || '';
+                        table.querySelectorAll('td[data-col]').forEach(td => {
+                            td.classList.toggle('mg-mobile-hidden-cell', isMobile && td.dataset.col !== activeId);
+                        });
+                        const label = document.getElementById('mgMobileColumnLabel');
+                        const prev = document.getElementById('mgMobilePrevCol');
+                        const next = document.getElementById('mgMobileNextCol');
+                        if (label) label.textContent = `Entry ${cols.length ? idx + 1 : 0} of ${cols.length}`;
+                        if (prev) prev.disabled = !isMobile || idx <= 0;
+                        if (next) next.disabled = !isMobile || idx >= cols.length - 1;
+                    };
+                    window.mgMoveMobileColumn = function(step) {
+                        window.mgMobileColumnIndex = Math.max(0, (window.mgMobileColumnIndex || 0) + step);
+                        window.mgApplyMobileColumnView();
+                    };
                     const initialMgColumns = window.innerWidth >= 900 ? 8 : 4;
                     for(let i=0; i<initialMgColumns; i++) { window.addMgRow(); }
+                    window.mgApplyMobileColumnView();
+                    if (window._mgMobileColumnResizeHandler) window.removeEventListener('resize', window._mgMobileColumnResizeHandler);
+                    window._mgMobileColumnResizeHandler = () => window.mgApplyMobileColumnView();
+                    window.addEventListener('resize', window._mgMobileColumnResizeHandler);
+                    const mgDateRowForObserver = document.getElementById('tr_date');
+                    if (mgDateRowForObserver && window.MutationObserver) {
+                        if (window._mgMobileColumnObserver) window._mgMobileColumnObserver.disconnect();
+                        window._mgMobileColumnObserver = new MutationObserver(() => window.mgApplyMobileColumnView());
+                        window._mgMobileColumnObserver.observe(mgDateRowForObserver, { childList: true });
+                    }
                     setTimeout(() => { if(window.initMgDragToFill) window.initMgDragToFill(); }, 500);
                     
                 } catch(e) { console.error(e); }
@@ -15298,6 +15902,10 @@ window.handleMgExcelUpload = function(event) {
                             let rate = Number(getVal(['rate'])) || 0;
                             let amount = Number(getVal(['amount'])) || (qty * rate);
                             let reqName = String(getVal(['requisitioner', 'ordered', 'req'])).trim() || 'General';
+                            let bossName = String(getVal(['boss name', 'senior name', 'boss'])).trim();
+                            let bossDepartment = String(getVal(['boss department', 'senior department', 'boss dept'])).trim();
+                            let roomName = String(getVal(['room name', 'room number', 'room no'])).trim();
+                            let itemDetails = String(getVal(['item details', 'menu details', 'menu'])).trim();
                             let purpose = String(getVal(['purpose', 'event'])).trim() || 'Meeting';
                             let location = String(getVal(['location', 'venue'])).trim() || 'Campus';
                             let vendor = String(getVal(['vendor', 'canteen'])).trim() || 'Various';
@@ -15383,8 +15991,12 @@ window.handleMgExcelUpload = function(event) {
                                 Rate: rate,
                                 Amount: amount,
                                 ReqName: reqName,
+                                BossName: bossName,
+                                BossDepartment: bossDepartment,
                                 Purpose: purpose,
                                 Location: location,
+                                RoomName: roomName,
+                                ItemDetails: itemDetails,
                                 Vendor: vendor,
                                 ServedBy: servedBy,
                                 Type: entryCategory,
@@ -15501,7 +16113,9 @@ window.handleMgExcelUpload = function(event) {
 
                 appendCell('tr_date', `<input type="date" class="mg-cmp-inp date-inp" value="${rowDate}">`, true);
                 appendCell('tr_time', `<input type="time" class="mg-cmp-inp time-inp" value="${data.Time || ''}">`);
-                appendCell('tr_req', `<input type="text" class="mg-cmp-inp req-inp" value="${safeStr(data.ReqName)}" placeholder="" oninput="window.handleMgAc(this, 'req', '${colId}')" onfocus="window.handleMgAc(this, 'req', '${colId}')">`);
+                appendCell('tr_req', `<input type="text" class="mg-cmp-inp req-inp" value="${safeStr(data.ReqName)}" placeholder="PA / Organizer" oninput="window.handleMgAc(this, 'req', '${colId}')" onfocus="window.handleMgAc(this, 'req', '${colId}')">`);
+                appendCell('tr_boss', `<input type="text" class="mg-cmp-inp boss-inp" value="${safeStr(data.BossName || data.SeniorName)}" placeholder="Optional">`);
+                appendCell('tr_bossdept', `<input type="text" class="mg-cmp-inp bossdept-inp" value="${safeStr(data.BossDepartment || data.SeniorDepartment)}" placeholder="Optional">`);
                 appendCell('tr_purp', `<input type="text" class="mg-cmp-inp purp-inp" value="${safeStr(data.Purpose)}" placeholder="" oninput="window.handleMgAc(this, 'purp', '${colId}')" onfocus="window.handleMgAc(this, 'purp', '${colId}')">`);
                 
                 if (window.mgCurrentRole === 'admin') {
@@ -15510,9 +16124,11 @@ window.handleMgExcelUpload = function(event) {
                     appendCell('tr_srv', `<input type="text" class="mg-cmp-inp srv-inp" value="${window.mgCurrentPantryName}" readonly style="color:#64748B;">`);
                 }
 
-                appendCell('tr_venue', `<input type="text" class="mg-cmp-inp loc-inp" placeholder="" value="${safeStr(data.Location)}" oninput="window.handleMgAc(this, 'venue', '${colId}')" onfocus="window.handleMgAc(this, 'venue', '${colId}')">`);
-                appendCell('tr_ven', `<input type="text" class="mg-cmp-inp ven-inp" placeholder="" value="${safeStr(data.Vendor)}" oninput="window.handleMgAc(this, 'ven', '${colId}')" onfocus="window.handleMgAc(this, 'ven', '${colId}')" onchange="window.fetchMgRate('${colId}')">`);
+                appendCell('tr_venue', `<input type="text" class="mg-cmp-inp loc-inp" placeholder="Building name" value="${safeStr(data.Location)}" oninput="window.handleMgAc(this, 'venue', '${colId}')" onfocus="window.handleMgAc(this, 'venue', '${colId}')">`);
+                appendCell('tr_room', `<input type="text" class="mg-cmp-inp room-inp" placeholder="Optional room" value="${safeStr(data.RoomName || data.RoomNumber || data.Room || '')}">`);
+                appendCell('tr_ven', `<input type="text" class="mg-cmp-inp ven-inp" placeholder="" value="${safeStr(data.Vendor)}" oninput="window.handleMgAc(this, 'ven', '${colId}')" onfocus="window.handleMgAc(this, 'ven', '${colId}')" onchange="window.fetchMgRate('${colId}'); (function(){const itemInput=document.querySelector('#tr_item .col-cell-${colId} .item-inp'); if(itemInput) window.handleMgAc(itemInput, 'item', '${colId}');})()">`);
                 appendCell('tr_item', `<input type="text" class="mg-cmp-inp item-inp" placeholder="" value="${safeStr(data.Item)}" oninput="window.handleMgAc(this, 'item', '${colId}'); window.fetchMgRate('${colId}'); window.calcMgRowAmt('${colId}')" onfocus="window.handleMgAc(this, 'item', '${colId}')">`);
+                appendCell('tr_itemdetails', `<input type="text" class="mg-cmp-inp itemdetails-inp" placeholder="Optional menu details" value="${safeStr(data.ItemDetails || '')}">`);
                 
                 appendCell('tr_qty', `<input type="number" class="mg-cmp-inp qty-inp" placeholder="" value="${data.Qty || ''}" oninput="window.calcMgRowAmt('${colId}')">`);
                 appendCell('tr_rate', `<input type="number" class="mg-cmp-inp rate-inp" placeholder="" value="${data.Rate || ''}" oninput="window.calcMgRowAmt('${colId}')">`);
@@ -15659,7 +16275,7 @@ window.handleMgExcelUpload = function(event) {
                         if (isColDrag) {
                             // આખી કોલમ કોપી કરો
                             if (targetColId !== sourceColId) {
-                                const rowIds = ['tr_date', 'tr_time', 'tr_req', 'tr_purp', 'tr_srv', 'tr_venue', 'tr_ven', 'tr_item', 'tr_qty', 'tr_rate'];
+                                const rowIds = ['tr_date', 'tr_time', 'tr_req', 'tr_boss', 'tr_bossdept', 'tr_purp', 'tr_srv', 'tr_venue', 'tr_room', 'tr_ven', 'tr_item', 'tr_itemdetails', 'tr_qty', 'tr_rate'];
                                 rowIds.forEach(rId => {
                                     const srcInp = document.querySelector(`#${rId} .col-cell-${sourceColId} .mg-cmp-inp`);
                                     const tgtInp = document.querySelector(`#${rId} .col-cell-${targetColId} .mg-cmp-inp`);
@@ -15719,6 +16335,10 @@ window.submitMgForm = function() {
         const rowDate = document.querySelector(`#tr_date .col-cell-${colId} input`).value;
         const timeVal = document.querySelector(`#tr_time .col-cell-${colId} input`).value || '';
         const reqName = document.querySelector(`#tr_req .col-cell-${colId} input`).value.trim();
+        const bossName = document.querySelector(`#tr_boss .col-cell-${colId} input`)?.value.trim() || '';
+        const bossDepartment = document.querySelector(`#tr_bossdept .col-cell-${colId} input`)?.value.trim() || '';
+        const roomName = document.querySelector(`#tr_room .col-cell-${colId} input`)?.value.trim() || '';
+        const itemDetails = document.querySelector(`#tr_itemdetails .col-cell-${colId} input`)?.value.trim() || '';
         const purp = document.querySelector(`#tr_purp .col-cell-${colId} input`).value.trim();
         const srv = document.querySelector(`#tr_srv .col-cell-${colId} input`).value.trim();
         const locVal = document.querySelector(`#tr_venue .col-cell-${colId} input`).value.trim();
@@ -15736,7 +16356,7 @@ window.submitMgForm = function() {
         }
 
         validEntriesCount++;
-        entriesData.push({ colId, rowDate, timeVal, reqName, purp, srv, locVal, vend, itm, qt, rate, amt });
+        entriesData.push({ colId, rowDate, timeVal, reqName, bossName, bossDepartment, roomName, itemDetails, purp, srv, locVal, vend, itm, qt, rate, amt });
     });
 
     if(!isValid) return appAlert("Missing Info", "Please fill Date, Req By, Purpose, Served By, Vendor, Item, and Qty for all entered columns.");
@@ -15766,7 +16386,7 @@ window.submitMgForm = function() {
         }
 
         entriesData.forEach(data => {
-            const { colId, rowDate, timeVal, reqName, purp, srv, locVal, vend, itm, qt, rate, amt } = data;
+            const { colId, rowDate, timeVal, reqName, bossName, bossDepartment, roomName, itemDetails, purp, srv, locVal, vend, itm, qt, rate, amt } = data;
             columnsToMarkSaved.push(colId);
 
             const id = 'mgrec_' + Date.now() + '_' + colId + '_' + Math.random().toString(36).substring(2, 5);
@@ -15826,7 +16446,8 @@ window.submitMgForm = function() {
                 Day: typeof getDayOfWeek === 'function' ? getDayOfWeek(convertYMDtoDMY(rowDate)) : '',
                 Time: timeVal,
                 Item: itm, Qty: qt, Rate: rate, Amount: amt, Unit: 'Nos',
-                ReqName: reqName, Purpose: purp, Location: locVal,
+                ReqName: reqName, BossName: bossName, BossDepartment: bossDepartment,
+                Purpose: purp, Location: locVal, RoomName: roomName, ItemDetails: itemDetails,
                 Vendor: vend, ServedBy: srv, Status: finalStatus, Timestamp: Date.now(),
                 isEvent: selectedEntryCategory === 'Event',
                 Type: selectedEntryCategory,
@@ -16659,8 +17280,10 @@ window.renderMgHistoryTable = function() {
                   <div class="mg-quick-edit-body">
                     <table class="mg-quick-edit-fields"><tbody>
                       <tr><th>Date</th><td><input id="qmg-date" type="date" value="${ymd(slip.RawDateForSort||slip.DateFormatted)}"></td><th>Time</th><td><input id="qmg-time" type="time" value="${esc((slip.Time||'').split(',')[0].trim())}"></td></tr>
-                      <tr><th>Req By</th><td><input id="qmg-req" value="${esc(slip.ReqName)}"></td><th>Purpose</th><td><input id="qmg-purpose" value="${esc(slip.Purpose)}"></td></tr>
-                      <tr><th>Served By</th><td><input id="qmg-served" value="${esc(slip.ServedBy)}"></td><th>Venue</th><td><input id="qmg-venue" list="qmg-venues" value="${esc(slip.Location)}"><datalist id="qmg-venues">${venueOptions}</datalist></td></tr>
+                      <tr><th>Req By / PA</th><td><input id="qmg-req" value="${esc(slip.ReqName)}"></td><th>Boss / Senior</th><td><input id="qmg-boss" value="${esc(slip.BossName||'')}"></td></tr>
+                      <tr><th>Boss Dept.</th><td><input id="qmg-bossdept" value="${esc(slip.BossDepartment||'')}"></td><th>Purpose</th><td><input id="qmg-purpose" value="${esc(slip.Purpose)}"></td></tr>
+                      <tr><th>Served By</th><td><input id="qmg-served" value="${esc(slip.ServedBy)}"></td><th>Building</th><td><input id="qmg-venue" list="qmg-venues" value="${esc(slip.Location)}"><datalist id="qmg-venues">${venueOptions}</datalist></td></tr>
+                      <tr><th>Room No.</th><td><input id="qmg-room" value="${esc(slip.RoomName||'')}"></td><th>Item Details</th><td><input id="qmg-itemdetails" value="${esc(slip.ItemDetails||'')}"></td></tr>
                     </tbody></table>
                     <div class="mg-quick-items-title" style="display:flex;align-items:center;justify-content:space-between;gap:10px">Items & Vendor Details <button type="button" id="qmg-add-item" class="sm" style="background:#0A56D0;color:#fff;border:0;white-space:nowrap">＋ Add New Item</button></div>
                     <div class="mg-quick-items-wrap"><table class="mg-quick-items-table"><thead><tr><th>Sr.</th><th>Item</th><th>Qty</th><th>Rate (₹)</th><th>Vendor</th></tr></thead><tbody id="qmg-items">${itemRows}</tbody></table></div>
@@ -16691,8 +17314,10 @@ window.renderMgHistoryTable = function() {
                     const dateVal=modal.querySelector('#qmg-date').value;
                     const req=modal.querySelector('#qmg-req').value.trim(), purpose=modal.querySelector('#qmg-purpose').value.trim();
                     const venue=modal.querySelector('#qmg-venue').value.trim(), served=modal.querySelector('#qmg-served').value.trim();
+                    const bossName=modal.querySelector('#qmg-boss')?.value.trim()||'', bossDepartment=modal.querySelector('#qmg-bossdept')?.value.trim()||'';
+                    const roomName=modal.querySelector('#qmg-room')?.value.trim()||'', itemDetails=modal.querySelector('#qmg-itemdetails')?.value.trim()||'';
                     if(!dateVal||!req||!purpose) return appAlert('Missing Details','Date, Req By and Purpose are required.');
-                    const common={RawDate:dateVal,DateFormatted:convertYMDtoDMY(dateVal),Time:modal.querySelector('#qmg-time').value,ReqName:req,Purpose:purpose,ServedBy:served,Location:venue};
+                    const common={RawDate:dateVal,DateFormatted:convertYMDtoDMY(dateVal),Time:modal.querySelector('#qmg-time').value,ReqName:req,BossName:bossName,BossDepartment:bossDepartment,Purpose:purpose,ServedBy:served,Location:venue,RoomName:roomName,ItemDetails:itemDetails};
                     const itemRows=Array.from(modal.querySelectorAll('#qmg-items .qmg-table-item')).map(row=>({
                         old:row.dataset.index==='new' ? null : (slip.items[Number(row.dataset.index)]||null),
                         Item:row.querySelector('.q-item').value.trim(), Qty:Number(row.querySelector('.q-qty').value)||0,
@@ -16713,8 +17338,10 @@ window.renderMgHistoryTable = function() {
                         } else if(old.id) {
                             const base='meetingsGuestsRecords/'+old.id+'/';
                             updates[base+'RawDate']=dateVal; updates[base+'DateFormatted']=common.DateFormatted;
-                            updates[base+'Time']=common.Time; updates[base+'ReqName']=req; updates[base+'Purpose']=purpose;
+                            updates[base+'Time']=common.Time; updates[base+'ReqName']=req; updates[base+'BossName']=bossName;
+                            updates[base+'BossDepartment']=bossDepartment; updates[base+'Purpose']=purpose;
                             updates[base+'ServedBy']=served; updates[base+'Location']=venue;
+                            updates[base+'RoomName']=roomName; updates[base+'ItemDetails']=itemDetails;
                             updates[base+'Item']=r.Item; updates[base+'Qty']=r.Qty; updates[base+'Rate']=r.Rate;
                             updates[base+'Amount']=amount; updates[base+'Vendor']=r.Vendor;
                         } else {
@@ -16722,7 +17349,8 @@ window.renderMgHistoryTable = function() {
                             const newId=db.ref('meetingsGuestsRecords').push().key;
                             updates['meetingsGuestsRecords/'+newId]={
                                 RawDate:dateVal, DateFormatted:common.DateFormatted, Time:common.Time,
-                                ReqName:req, Purpose:purpose, ServedBy:served, Location:venue,
+                                ReqName:req, BossName:bossName, BossDepartment:bossDepartment,
+                                Purpose:purpose, ServedBy:served, Location:venue, RoomName:roomName, ItemDetails:itemDetails,
                                 Item:r.Item, Qty:r.Qty, Rate:r.Rate, Amount:amount, Vendor:r.Vendor,
                                 Type:slip.Type||'Meeting'
                             };
@@ -16973,7 +17601,11 @@ window.viewMgSlip = function(encodedData) {
             </table>
 
             <div style="font-size:11px; line-height:1.5;">
-                <div><b>Req By:</b> ${slip.ReqName}</div>
+                <div><b>Req By / PA:</b> ${slip.ReqName}</div>
+                ${slip.BossName ? `<div><b>Boss / Senior:</b> ${slip.BossName}</div>` : ''}
+                ${slip.BossDepartment ? `<div><b>Boss Department:</b> ${slip.BossDepartment}</div>` : ''}
+                ${slip.RoomName ? `<div><b>Room:</b> ${slip.RoomName}</div>` : ''}
+                ${slip.ItemDetails ? `<div><b>Item Details / Menu:</b> ${slip.ItemDetails}</div>` : ''}
                 <div><b>Category:</b> ${safeStr(window.dauGetMeetingCategory(slip.Type || slip.Category || slip.items?.[0]?.Type || 'Meeting'))}</div>
                 <div><b>Purpose:</b> ${slip.Purpose}</div>
                 <div><b>Served By:</b> ${slip.ServedBy}</div>
@@ -17329,9 +17961,13 @@ window.saveInlineSlip = function() {
                             RawDate: forceYMD(it.DateFormatted || slip.DateFormatted),
                             Time: slip.Time || it.Time || '',
                             ReqName: slip.ReqName || it.ReqName || '',
+                            BossName: slip.BossName || it.BossName || '',
+                            BossDepartment: slip.BossDepartment || it.BossDepartment || '',
                             Purpose: slip.Purpose || it.Purpose || '',
                             ServedBy: slip.ServedBy || it.ServedBy || '',
                             Location: it.Location || it.locationNode || slip.Location || '',
+                            RoomName: it.RoomName || slip.RoomName || '',
+                            ItemDetails: it.ItemDetails || slip.ItemDetails || '',
                             Vendor: it.Vendor || it.vendor || slip.Vendor || '',
                             Item: it.Item || it.itemName || it.name || '',
                             Qty: it.Qty || it.qty || '',
