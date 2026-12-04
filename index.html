@@ -3,7 +3,7 @@
 <head>
 <script>
     // ⚠️ જ્યારે પણ તમે ગિટહબ પર નવો કોડ નાખો, ત્યારે આ વર્ઝન નંબર બદલી નાખવો (દા.ત. 1.0.1 થી 1.0.2)
-    const APP_VERSION = "1.0.72"; 
+    const APP_VERSION = "1.0.73"; 
     const currentAppVersion = localStorage.getItem('dau_pantry_version');
 
     if (currentAppVersion !== APP_VERSION) {
@@ -4846,11 +4846,11 @@
                         </div>
                         <div style="flex:1; min-width:30%;">
                             <label style="font-size:11px; font-weight:700; color:#475569;">Qty</label>
-                            <input type="number" class="item-qty row-qty" placeholder="1" min="1" value="1" oninput="window.updateRowVisuals('${rowId}', '${pref}')" style="width:100%; padding:8px; border:1px solid #cbd5e1; border-radius:6px; background:#fff;">
+                            <input type="text" inputmode="numeric" pattern="[0-9]*" class="item-qty row-qty" placeholder="1" value="1" oninput="window.updateRowVisuals('${rowId}', '${pref}')" style="width:100%; padding:8px; border:1px solid #cbd5e1; border-radius:6px; background:#fff;">
                         </div>
                         <div style="flex:1; min-width:30%;">
                             <label style="font-size:11px; font-weight:700; color:#475569;">Rate (₹)</label>
-                            <input type="number" class="item-rate row-rate" placeholder="0.00" oninput="window.updateRowVisuals('${rowId}', '${pref}')" style="width:100%; padding:8px; border:1px solid #cbd5e1; border-radius:6px; background:#fff;">
+                            <input type="text" inputmode="decimal" class="item-rate row-rate" placeholder="Auto" readonly aria-readonly="true" oninput="window.updateRowVisuals('${rowId}', '${pref}')" style="width:100%; padding:8px; border:1px solid #cbd5e1; border-radius:6px; background:#fff;">
                         </div>
                         <div style="flex:1; min-width:30%;">
                             <label style="font-size:11px; font-weight:700; color:#475569;">Amount</label>
@@ -4891,14 +4891,10 @@
                 function checkAndFillRate() {
                     const vName = vendorSelect.value;
                     const iName = nameInput.value.trim().toLowerCase();
-                    if (vName && iName) {
-                        const items = vendorItemsCatalog[vName.toLowerCase()] || [];
-                        const match = items.find(it => it.name.toLowerCase() === iName);
-                        if (match) { 
-                            rateInput.value = match.rate; 
-                            window.updateRowVisuals(rowId, pref);
-                        }
-                    }
+                    const items = vName && Array.isArray(vendorItemsCatalog[vName.toLowerCase()]) ? vendorItemsCatalog[vName.toLowerCase()] : [];
+                    const match = iName ? items.find(it => String(it.name || '').toLowerCase().trim() === iName) : null;
+                    rateInput.value = match && Number.isFinite(Number(match.rate)) ? Number(match.rate) : '';
+                    window.updateRowVisuals(rowId, pref);
                 }
                 
                 vendorSelect.addEventListener('change', function() {
@@ -15666,8 +15662,12 @@ window.renderMeetingsGuestsUI = function(containerId, currentRole) {
                                 <button type="button" onclick="window.submitMgForm()" class="btn success sm" style="flex: 1.5; padding: 0; font-size: 11px; font-weight: bold; min-height: 32px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">💾 Save</button>
                             </div>
 
-                            <div class="mg-category-selector-row" style="display:flex;align-items:center;gap:8px;padding:7px 9px;margin:0 0 7px;background:#EFF6FF;border:1px solid #BFDBFE;border-radius:7px;flex-shrink:0;">
-                                <label for="mgEntryType" style="font-size:11px;font-weight:800;color:#1E40AF;white-space:nowrap;">Entry Category</label>
+                            <div class="mg-category-selector-row" style="display:flex;align-items:center;gap:8px;padding:7px 9px;margin:0 0 7px;background:#EFF6FF;border:1px solid #BFDBFE;border-radius:7px;flex-shrink:0;flex-wrap:wrap;">
+                                <label for="mgDepartmentCategory" style="font-size:11px;font-weight:800;color:#1E40AF;white-space:nowrap;">Department</label>
+                                <select id="mgDepartmentCategory" style="margin:0;max-width:170px;min-width:115px;min-height:32px;height:32px;padding:4px 8px;font-size:12px;font-weight:700;">
+                                    <option value="Office">Office</option><option value="Placement">Placement</option><option value="SoL">SoL</option>
+                                </select>
+                                <label for="mgEntryType" style="font-size:11px;font-weight:800;color:#1E40AF;white-space:nowrap;">Sub Category</label>
                                 <select id="mgEntryType" style="margin:0;max-width:220px;min-height:32px;height:32px;padding:4px 8px;font-size:12px;font-weight:700;">
                                     <option value="Meeting">Meeting</option>
                                     <option value="Event">Event</option>
@@ -15691,6 +15691,7 @@ window.renderMeetingsGuestsUI = function(containerId, currentRole) {
                                         <tr id="tr_boss"><th class="sticky-header">Boss / Senior</th></tr>
                                         <tr id="tr_bossdept"><th class="sticky-header">Boss Dept.</th></tr>
                                         <tr id="tr_purp"><th class="sticky-header">Purpose</th></tr>
+                                        <tr id="tr_deptcategory"><th class="sticky-header">Category</th></tr>
                                         <tr id="tr_srv" style="display:${currentRole === 'pantry' ? 'none' : 'table-row'};"><th class="sticky-header">Served By</th></tr>
                                         <tr id="tr_venue"><th class="sticky-header">Building</th></tr>
                                         <tr id="tr_room"><th class="sticky-header">Room No.</th></tr>
@@ -15723,7 +15724,7 @@ window.renderMeetingsGuestsUI = function(containerId, currentRole) {
                         
                         let val = inp.value.toLowerCase().trim();
                         // Item catalogue appears immediately on focus; typing filters vendor-specific items.
-                        if(val.length < 2 && type !== 'item') { list.style.display = 'none'; return; } 
+                        if(val.length < 1 && type !== 'item' && type !== 'ven') { list.style.display = 'none'; return; } 
 
                         let source = [];
                         let myEmps = employeeList.filter(e => window.isEmployeeAssignedToPantry(e, currentUser.id) || (window.getEffectivePantryId && window.isEmployeeAssignedToPantry(e, window.getEffectivePantryId(currentUser.id))));
@@ -15910,7 +15911,9 @@ window.handleMgExcelUpload = function(event) {
                             let location = String(getVal(['location', 'venue'])).trim() || 'Campus';
                             let vendor = String(getVal(['vendor', 'canteen'])).trim() || 'Various';
                             let servedBy = String(getVal(['served', 'pantry'])).trim() || 'Multiple Pantry Boys';
-                            let entryCategory = window.dauGetMeetingCategory(String(getVal(['category', 'entry type', 'type']) || 'Meeting'));
+                            let entryCategory = window.dauGetMeetingCategory(String(getVal(['sub category', 'entry type', 'type', 'category']) || 'Meeting'));
+                            let departmentCategory = String(getVal(['department category', 'department', 'account head']) || 'Office').trim();
+                            if (!['Placement','SoL','Office'].includes(departmentCategory)) departmentCategory = 'Office';
 
                             if (!itemName) return; 
 
@@ -15994,6 +15997,7 @@ window.handleMgExcelUpload = function(event) {
                                 BossName: bossName,
                                 BossDepartment: bossDepartment,
                                 Purpose: purpose,
+                                DepartmentCategory: departmentCategory,
                                 Location: location,
                                 RoomName: roomName,
                                 ItemDetails: itemDetails,
@@ -16117,6 +16121,7 @@ window.handleMgExcelUpload = function(event) {
                 appendCell('tr_boss', `<input type="text" class="mg-cmp-inp boss-inp" value="${safeStr(data.BossName || data.SeniorName)}" placeholder="Optional">`);
                 appendCell('tr_bossdept', `<input type="text" class="mg-cmp-inp bossdept-inp" value="${safeStr(data.BossDepartment || data.SeniorDepartment)}" placeholder="Optional">`);
                 appendCell('tr_purp', `<input type="text" class="mg-cmp-inp purp-inp" value="${safeStr(data.Purpose)}" placeholder="" oninput="window.handleMgAc(this, 'purp', '${colId}')" onfocus="window.handleMgAc(this, 'purp', '${colId}')">`);
+                appendCell('tr_deptcategory', `<select class="mg-cmp-inp deptcategory-inp" style="width:100%;height:100%;border:0;background:#fff;font-size:11px;"><option value="Office" ${(data.DepartmentCategory || data.DeptCategory || 'Office') === 'Office' ? 'selected' : ''}>Office</option><option value="Placement" ${(data.DepartmentCategory || data.DeptCategory) === 'Placement' ? 'selected' : ''}>Placement</option><option value="SoL" ${(data.DepartmentCategory || data.DeptCategory) === 'SoL' ? 'selected' : ''}>SoL</option></select>`);
                 
                 if (window.mgCurrentRole === 'admin') {
                     appendCell('tr_srv', `<input type="text" class="mg-cmp-inp srv-inp" value="${safeStr(data.ServedBy)}" placeholder="" oninput="window.handleMgAc(this, 'srv', '${colId}')" onfocus="window.handleMgAc(this, 'srv', '${colId}')">`);
@@ -16126,12 +16131,12 @@ window.handleMgExcelUpload = function(event) {
 
                 appendCell('tr_venue', `<input type="text" class="mg-cmp-inp loc-inp" placeholder="Building name" value="${safeStr(data.Location)}" oninput="window.handleMgAc(this, 'venue', '${colId}')" onfocus="window.handleMgAc(this, 'venue', '${colId}')">`);
                 appendCell('tr_room', `<input type="text" class="mg-cmp-inp room-inp" placeholder="Optional room" value="${safeStr(data.RoomName || data.RoomNumber || data.Room || '')}">`);
-                appendCell('tr_ven', `<input type="text" class="mg-cmp-inp ven-inp" placeholder="" value="${safeStr(data.Vendor)}" oninput="window.handleMgAc(this, 'ven', '${colId}')" onfocus="window.handleMgAc(this, 'ven', '${colId}')" onchange="window.fetchMgRate('${colId}'); (function(){const itemInput=document.querySelector('#tr_item .col-cell-${colId} .item-inp'); if(itemInput) window.handleMgAc(itemInput, 'item', '${colId}');})()">`);
-                appendCell('tr_item', `<input type="text" class="mg-cmp-inp item-inp" placeholder="" value="${safeStr(data.Item)}" oninput="window.handleMgAc(this, 'item', '${colId}'); window.fetchMgRate('${colId}'); window.calcMgRowAmt('${colId}')" onfocus="window.handleMgAc(this, 'item', '${colId}')">`);
+                appendCell('tr_ven', `<input type="text" class="mg-cmp-inp ven-inp" placeholder="" value="${safeStr(data.Vendor)}" oninput="window.handleMgAc(this, 'ven', '${colId}')" onfocus="window.handleMgAc(this, 'ven', '${colId}')" onclick="window.handleMgAc(this, 'ven', '${colId}')" onchange="window.fetchMgRate('${colId}'); (function(){const itemInput=document.querySelector('#tr_item .col-cell-${colId} .item-inp'); if(itemInput) window.handleMgAc(itemInput, 'item', '${colId}');})()">`);
+                appendCell('tr_item', `<input type="text" class="mg-cmp-inp item-inp" placeholder="" value="${safeStr(data.Item)}" oninput="window.handleMgAc(this, 'item', '${colId}'); window.fetchMgRate('${colId}'); window.calcMgRowAmt('${colId}')" onfocus="window.handleMgAc(this, 'item', '${colId}')" onclick="window.handleMgAc(this, 'item', '${colId}')">`);
                 appendCell('tr_itemdetails', `<input type="text" class="mg-cmp-inp itemdetails-inp" placeholder="Optional menu details" value="${safeStr(data.ItemDetails || '')}">`);
                 
-                appendCell('tr_qty', `<input type="number" class="mg-cmp-inp qty-inp" placeholder="" value="${data.Qty || ''}" oninput="window.calcMgRowAmt('${colId}')">`);
-                appendCell('tr_rate', `<input type="number" class="mg-cmp-inp rate-inp" placeholder="" value="${data.Rate || ''}" oninput="window.calcMgRowAmt('${colId}')">`);
+                appendCell('tr_qty', `<input type="text" inputmode="numeric" pattern="[0-9]*" class="mg-cmp-inp qty-inp" placeholder="Qty" value="${data.Qty || ''}" oninput="window.calcMgRowAmt('${colId}')">`);
+                appendCell('tr_rate', `<input type="text" inputmode="decimal" class="mg-cmp-inp rate-inp" placeholder="Auto" value="${data.Rate || ''}" readonly aria-readonly="true">`);
                 appendCell('tr_amt', `<input type="text" class="mg-cmp-inp amt-disp" value="${data.Amount || ''}" readonly style="background:#F0FDF4; color:#10b981; font-weight:800;"><input type="hidden" class="amt-inp" value="${data.Amount || 0}">`);
                 
                 // 🚨 ક્લિયર બટન સિંગલ કોલમ માટે
@@ -16157,10 +16162,10 @@ window.handleMgExcelUpload = function(event) {
                 const vendor = venInp.value.toLowerCase().trim();
                 const itemName = itmInp.value.toLowerCase().trim();
                 
-                if(vendor && itemName && vendorItemsCatalog[vendor]) {
-                    const match = vendorItemsCatalog[vendor].find(it => it.name.toLowerCase() === itemName);
-                    if(match) { rateInp.value = match.rate; window.calcMgRowAmt(colId); }
-                }
+                const items = vendor && Array.isArray(vendorItemsCatalog[vendor]) ? vendorItemsCatalog[vendor] : [];
+                const match = itemName ? items.find(it => String(it.name || '').toLowerCase().trim() === itemName) : null;
+                rateInp.value = match && Number.isFinite(Number(match.rate)) ? Number(match.rate) : '';
+                window.calcMgRowAmt(colId);
             };
 
             window.calcMgRowAmt = function(colId) {
@@ -16340,6 +16345,7 @@ window.submitMgForm = function() {
         const roomName = document.querySelector(`#tr_room .col-cell-${colId} input`)?.value.trim() || '';
         const itemDetails = document.querySelector(`#tr_itemdetails .col-cell-${colId} input`)?.value.trim() || '';
         const purp = document.querySelector(`#tr_purp .col-cell-${colId} input`).value.trim();
+        const departmentCategory = document.querySelector(`#tr_deptcategory .col-cell-${colId} select`)?.value || 'Office';
         const srv = document.querySelector(`#tr_srv .col-cell-${colId} input`).value.trim();
         const locVal = document.querySelector(`#tr_venue .col-cell-${colId} input`).value.trim();
         const vend = document.querySelector(`#tr_ven .col-cell-${colId} input`).value.trim();
@@ -16356,7 +16362,7 @@ window.submitMgForm = function() {
         }
 
         validEntriesCount++;
-        entriesData.push({ colId, rowDate, timeVal, reqName, bossName, bossDepartment, roomName, itemDetails, purp, srv, locVal, vend, itm, qt, rate, amt });
+        entriesData.push({ colId, rowDate, timeVal, reqName, bossName, bossDepartment, roomName, itemDetails, purp, departmentCategory, srv, locVal, vend, itm, qt, rate, amt });
     });
 
     if(!isValid) return appAlert("Missing Info", "Please fill Date, Req By, Purpose, Served By, Vendor, Item, and Qty for all entered columns.");
@@ -16386,7 +16392,7 @@ window.submitMgForm = function() {
         }
 
         entriesData.forEach(data => {
-            const { colId, rowDate, timeVal, reqName, bossName, bossDepartment, roomName, itemDetails, purp, srv, locVal, vend, itm, qt, rate, amt } = data;
+            const { colId, rowDate, timeVal, reqName, bossName, bossDepartment, roomName, itemDetails, purp, departmentCategory, srv, locVal, vend, itm, qt, rate, amt } = data;
             columnsToMarkSaved.push(colId);
 
             const id = 'mgrec_' + Date.now() + '_' + colId + '_' + Math.random().toString(36).substring(2, 5);
@@ -16447,7 +16453,7 @@ window.submitMgForm = function() {
                 Time: timeVal,
                 Item: itm, Qty: qt, Rate: rate, Amount: amt, Unit: 'Nos',
                 ReqName: reqName, BossName: bossName, BossDepartment: bossDepartment,
-                Purpose: purp, Location: locVal, RoomName: roomName, ItemDetails: itemDetails,
+                Purpose: purp, DepartmentCategory: departmentCategory || 'Office', Location: locVal, RoomName: roomName, ItemDetails: itemDetails,
                 Vendor: vend, ServedBy: srv, Status: finalStatus, Timestamp: Date.now(),
                 isEvent: selectedEntryCategory === 'Event',
                 Type: selectedEntryCategory,
@@ -20588,6 +20594,104 @@ window.openDuplicateReviewModal = function() {
   }
   @media (min-width:900px) { #pantryGlobalMenuToggle { display:none!important; } }
 </style>
+
+
+    <style id="dau-meetings-spreadsheet-input-fixes">
+      /* Meetings-only controls: keep quantity manually editable and rates catalogue-driven. */
+      #adminScreen #mgTransposedTable input.qty-inp, #pantryScreen #mgTransposedTable input.qty-inp,
+      #adminScreen .meeting-entry-compact input.item-qty, #pantryScreen .meeting-entry-compact input.item-qty {
+        -moz-appearance:textfield !important; appearance:textfield !important;
+      }
+      #adminScreen #mgTransposedTable input.qty-inp::-webkit-inner-spin-button,
+      #adminScreen #mgTransposedTable input.qty-inp::-webkit-outer-spin-button,
+      #pantryScreen #mgTransposedTable input.qty-inp::-webkit-inner-spin-button,
+      #pantryScreen #mgTransposedTable input.qty-inp::-webkit-outer-spin-button,
+      #adminScreen .meeting-entry-compact input.item-qty::-webkit-inner-spin-button,
+      #adminScreen .meeting-entry-compact input.item-qty::-webkit-outer-spin-button,
+      #pantryScreen .meeting-entry-compact input.item-qty::-webkit-inner-spin-button,
+      #pantryScreen .meeting-entry-compact input.item-qty::-webkit-outer-spin-button { display:none !important; margin:0 !important; }
+      #adminScreen #mgTransposedTable input.rate-inp, #pantryScreen #mgTransposedTable input.rate-inp,
+      #adminScreen .meeting-entry-compact input.item-rate, #pantryScreen .meeting-entry-compact input.item-rate {
+        background:#f1f5f9 !important; color:#17633b !important; cursor:not-allowed !important;
+      }
+      #adminScreen #mgGlobalSmartAcList, #pantryScreen #mgGlobalSmartAcList {
+        max-height:min(34vh,220px) !important; overflow-y:auto !important; overscroll-behavior:contain;
+      }
+    </style>
+
+<style id="dau-smart-meetings-ui-v1073">
+/* New Smart Spreadsheet UI — scoped only to Admin/Pantry Meetings & Guests */
+#adminScreen .mg-form-layout,#pantryScreen .mg-form-layout{height:calc(100dvh - 112px)!important;min-height:0!important;max-height:calc(100dvh - 112px)!important;padding:8px 10px!important;gap:7px!important;background:linear-gradient(135deg,#f4f8ff,#eef3f9)!important;border-radius:14px!important;box-sizing:border-box!important}
+#adminScreen .mg-toolbar-row,#pantryScreen .mg-toolbar-row{height:38px!important;min-height:38px!important;margin:0!important;gap:7px!important}
+#adminScreen .mg-toolbar-row button,#pantryScreen .mg-toolbar-row button,#adminScreen .mg-toolbar-row label,#pantryScreen .mg-toolbar-row label{height:36px!important;min-height:36px!important;border-radius:9px!important;font-size:11px!important;font-weight:800!important;box-shadow:0 2px 7px #193b6510!important}
+#adminScreen .mg-category-selector-row,#pantryScreen .mg-category-selector-row{height:42px!important;min-height:42px!important;margin:0!important;padding:5px 10px!important;background:#fff!important;border:1px solid #d9e4f2!important;border-radius:10px!important;box-shadow:0 2px 8px #193b6508!important}
+#adminScreen .mg-category-selector-row select,#pantryScreen .mg-category-selector-row select{background:#f8fbff!important;border:1px solid #c9d8eb!important;border-radius:8px!important;color:#183b63!important}
+#adminScreen .mg-mobile-column-nav,#pantryScreen .mg-mobile-column-nav{display:none!important}
+#adminScreen .mg-grid-panel,#pantryScreen .mg-grid-panel{border:1px solid #d5e0ee!important;border-radius:12px!important;box-shadow:0 5px 18px #17365d12!important}
+#adminScreen .mg-grid-viewport,#pantryScreen .mg-grid-viewport{background:#fff!important}
+#adminScreen #mgTransposedTable,#pantryScreen #mgTransposedTable{width:100%!important;table-layout:fixed!important;border-collapse:separate!important;border-spacing:0!important;font-size:11px!important}
+#adminScreen #mgTransposedTable th.sticky-header,#pantryScreen #mgTransposedTable th.sticky-header{width:128px!important;min-width:128px!important;background:#edf3fb!important;color:#25476c!important;font-weight:800!important;text-align:left!important;padding:5px 9px!important;border:1px solid #dce6f1!important;white-space:nowrap!important}
+#adminScreen #mgTransposedTable td,#pantryScreen #mgTransposedTable td{height:clamp(27px,3.25vh,37px)!important;max-height:37px!important;padding:2px!important;border:1px solid #e1e9f2!important;background:#fff!important;min-width:0!important}
+#adminScreen #mgTransposedTable td:nth-child(even),#pantryScreen #mgTransposedTable td:nth-child(even){background:#fbfdff!important}
+#adminScreen #mgTransposedTable .mg-cmp-inp,#pantryScreen #mgTransposedTable .mg-cmp-inp{width:100%!important;height:100%!important;min-height:0!important;margin:0!important;padding:4px 6px!important;border:1px solid transparent!important;border-radius:5px!important;background:transparent!important;color:#243b53!important;font-size:11px!important;box-shadow:none!important;outline:none!important;box-sizing:border-box!important}
+#adminScreen #mgTransposedTable .mg-cmp-inp:focus,#pantryScreen #mgTransposedTable .mg-cmp-inp:focus{border-color:#6da5e8!important;background:#f3f8ff!important}
+#adminScreen #mgTransposedTable .rate-inp,#pantryScreen #mgTransposedTable .rate-inp{background:#eef8f2!important;color:#087443!important;font-weight:800!important;cursor:default!important}
+#adminScreen #mgTransposedTable .qty-inp,#pantryScreen #mgTransposedTable .qty-inp{-moz-appearance:textfield!important;appearance:textfield!important;text-align:center!important}
+#adminScreen #mgTransposedTable .qty-inp::-webkit-inner-spin-button,#adminScreen #mgTransposedTable .qty-inp::-webkit-outer-spin-button,#pantryScreen #mgTransposedTable .qty-inp::-webkit-inner-spin-button,#pantryScreen #mgTransposedTable .qty-inp::-webkit-outer-spin-button{display:none!important}
+#adminScreen .mg-grid-panel>div:last-child,#pantryScreen .mg-grid-panel>div:last-child{min-height:34px!important;height:34px!important;background:#eaf2fc!important;border-top:1px solid #cbdcf0!important;padding:4px 12px!important}
+#adminScreen .mg-form-layout .mg-grid-panel,#pantryScreen .mg-form-layout .mg-grid-panel{min-height:0!important;flex:1 1 auto!important}
+#adminScreen #mgGlobalSmartAcList,#pantryScreen #mgGlobalSmartAcList{max-height:190px!important;overflow:auto!important;border:1px solid #a9c5e8!important;border-radius:9px!important;box-shadow:0 8px 22px #193b6525!important}
+.mg-smart-ac-item{padding:8px 11px!important;font-size:12px!important;border-bottom:1px solid #edf1f6!important;cursor:pointer!important}
+.mg-smart-ac-item:hover{background:#edf5ff!important;color:#145ca8!important}
+@media(max-width:899px){
+ #adminScreen .mg-form-layout,#pantryScreen .mg-form-layout{height:calc(100dvh - 82px)!important;max-height:calc(100dvh - 82px)!important;padding:5px!important;gap:5px!important}
+ #adminScreen .mg-toolbar-row,#pantryScreen .mg-toolbar-row{gap:3px!important;height:34px!important;min-height:34px!important}
+ #adminScreen .mg-toolbar-row button,#pantryScreen .mg-toolbar-row button,#adminScreen .mg-toolbar-row label,#pantryScreen .mg-toolbar-row label{height:32px!important;min-height:32px!important;font-size:9px!important;padding:0 3px!important}
+ #adminScreen .mg-category-selector-row,#pantryScreen .mg-category-selector-row{height:38px!important;min-height:38px!important;gap:5px!important;padding:4px 6px!important}
+ #adminScreen .mg-category-selector-row label,#pantryScreen .mg-category-selector-row label{font-size:9px!important}
+ #adminScreen .mg-category-selector-row select,#pantryScreen .mg-category-selector-row select{height:29px!important;min-height:29px!important;font-size:10px!important;max-width:31%!important;min-width:0!important;padding:2px 4px!important}
+ #adminScreen .mg-mobile-column-nav,#pantryScreen .mg-mobile-column-nav{display:flex!important;height:30px!important;min-height:30px!important;padding:2px 5px!important;flex:0 0 30px!important}
+ #adminScreen .mg-mobile-column-nav button,#pantryScreen .mg-mobile-column-nav button{height:25px!important;min-height:25px!important;font-size:9px!important;min-width:65px!important}
+ #adminScreen .mg-mobile-column-nav strong,#pantryScreen .mg-mobile-column-nav strong{font-size:10px!important}
+ #adminScreen #mgTransposedTable th.sticky-header,#pantryScreen #mgTransposedTable th.sticky-header{width:91px!important;min-width:91px!important;padding:3px 5px!important;font-size:9px!important}
+ #adminScreen #mgTransposedTable td,#pantryScreen #mgTransposedTable td{height:clamp(25px,3.6vh,31px)!important;max-height:31px!important}
+ #adminScreen #mgTransposedTable .mg-cmp-inp,#pantryScreen #mgTransposedTable .mg-cmp-inp{font-size:10px!important;padding:3px 4px!important}
+}
+@media(max-width:380px){#adminScreen #mgTransposedTable th.sticky-header,#pantryScreen #mgTransposedTable th.sticky-header{width:78px!important;min-width:78px!important;font-size:8px!important}}
+</style>
+<script id="dau-smart-meetings-category-init-v1073">
+(function(){
+  function init(){
+    const table=document.getElementById('mgTransposedTable');
+    if(!table || table.dataset.smartCategoryInit==='1') return;
+    table.dataset.smartCategoryInit='1';
+    // Department category is stored per entry; the existing Meeting/Event/High Tea remains the sub-category.
+    const originalAdd=window.addMgRow;
+    if(typeof originalAdd==='function' && !window.__dauSmartAddMgRowWrapped){
+      window.__dauSmartAddMgRowWrapped=true;
+      window.addMgRow=function(data={}){
+        originalAdd(data);
+        const dateRow=document.getElementById('tr_date');
+        const col=dateRow?.lastElementChild?.dataset.col;
+        if(!col) return;
+        const target=document.querySelector('#tr_deptcategory .col-cell-'+col);
+        if(target){const sel=target.querySelector('select'); if(sel) sel.value=data.DepartmentCategory||data.DeptCategory||document.getElementById('mgDepartmentCategory')?.value||'Office';}
+      };
+    }
+    const type=document.getElementById('mgEntryType');
+    if(type) type.title='Sub Category: Meeting, Event or High Tea';
+    const dept=document.getElementById('mgDepartmentCategory');
+    if(dept){
+      dept.title='Department Category: Placement, SoL or Office';
+      if(!dept.dataset.bound){dept.dataset.bound='1';dept.addEventListener('change',()=>{document.querySelectorAll('#tr_deptcategory select.deptcategory-inp').forEach(sel=>{const wrap=sel.closest('.drag-wrap');if(wrap && wrap.dataset.saved!=='true') sel.value=dept.value;});});}
+    }
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',init); else init();
+  // Existing page renders the Meetings screen after navigation; attach a safe observer for its table.
+  const obs=new MutationObserver(()=>{if(document.getElementById('mgTransposedTable')) init();});
+  obs.observe(document.body,{childList:true,subtree:true});
+})();
+</script>
 
 </body>
 </html>
