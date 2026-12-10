@@ -3,7 +3,7 @@
 <head>
 <script>
     // ⚠️ જ્યારે પણ તમે ગિટહબ પર નવો કોડ નાખો, ત્યારે આ વર્ઝન નંબર બદલી નાખવો (દા.ત. 1.0.1 થી 1.0.2)
-    const APP_VERSION = "1.0.78"; 
+    const APP_VERSION = "1.0.81"; 
     const currentAppVersion = localStorage.getItem('dau_pantry_version');
 
     if (currentAppVersion !== APP_VERSION) {
@@ -4924,11 +4924,8 @@
                                 db.ref('venues/' + vId).set({ id: vId, name: locationVal });
                             }
 
-                            const vKey = vendor.toLowerCase().trim();
-                            const currentCatalog = vendorItemsCatalog[vKey] || [];
-                            if (!currentCatalog.some(it => it.name.toLowerCase() === iName.toLowerCase())) {
-                                currentCatalog.push({ name: iName, rate: rate });
-                                db.ref('vendorItems/' + vKey).set(currentCatalog);
+                            if (typeof window.upsertVendorCatalogRate === 'function') {
+                                window.upsertVendorCatalogRate(vendor, iName, rate);
                             }
 
                             items.push({ 
@@ -5077,7 +5074,7 @@
                         </div>
                         <div style="flex:1; min-width:30%;">
                             <label style="font-size:11px; font-weight:700; color:#475569;">Rate (₹)</label>
-                            <input type="text" inputmode="decimal" class="item-rate row-rate" placeholder="Auto" readonly aria-readonly="true" oninput="window.updateRowVisuals('${rowId}', '${pref}')" style="width:100%; padding:8px; border:1px solid #cbd5e1; border-radius:6px; background:#fff;">
+                            <input type="text" inputmode="decimal" class="item-rate row-rate" placeholder="Auto" oninput="window.updateRowVisuals('${rowId}', '${pref}')" onchange="(function(inp){const c=inp.closest('.entry-card'); if(c && typeof window.upsertVendorCatalogRate==='function'){window.upsertVendorCatalogRate(c.querySelector('.item-vendor')?.value, c.querySelector('.item-name')?.value, inp.value);}})(this)" style="width:100%; padding:8px; border:1px solid #cbd5e1; border-radius:6px; background:#fff;">
                         </div>
                         <div style="flex:1; min-width:30%;">
                             <label style="font-size:11px; font-weight:700; color:#475569;">Amount</label>
@@ -15930,7 +15927,6 @@ window.renderMeetingsGuestsUI = function(containerId, currentRole) {
                                         <tr id="tr_boss"><th class="sticky-header">Boss / Senior</th></tr>
                                         <tr id="tr_bossdept"><th class="sticky-header">Boss Dept.</th></tr>
                                         <tr id="tr_purp"><th class="sticky-header">Purpose</th></tr>
-                                        <tr id="tr_deptcategory"><th class="sticky-header">Category</th></tr>
                                         <tr id="tr_srv" style="display:${currentRole === 'pantry' ? 'none' : 'table-row'};"><th class="sticky-header">Served By</th></tr>
                                         <tr id="tr_venue"><th class="sticky-header">Building</th></tr>
                                         <tr id="tr_room"><th class="sticky-header">Room No.</th></tr>
@@ -15963,7 +15959,7 @@ window.renderMeetingsGuestsUI = function(containerId, currentRole) {
                         
                         let val = inp.value.toLowerCase().trim();
                         // Item catalogue appears immediately on focus; typing filters vendor-specific items.
-                        if(val.length < 1 && type !== 'item' && type !== 'ven' && type !== 'srv') { list.style.display = 'none'; return; } 
+                        if(val.length < 1 && type !== 'item' && type !== 'ven') { list.style.display = 'none'; return; } 
 
                         let source = [];
                         let myEmps = employeeList.filter(e => window.isEmployeeAssignedToPantry(e, currentUser.id) || (window.getEffectivePantryId && window.isEmployeeAssignedToPantry(e, window.getEffectivePantryId(currentUser.id))));
@@ -16360,7 +16356,6 @@ window.handleMgExcelUpload = function(event) {
                 appendCell('tr_boss', `<input type="text" class="mg-cmp-inp boss-inp" value="${safeStr(data.BossName || data.SeniorName)}" placeholder="">`);
                 appendCell('tr_bossdept', `<input type="text" class="mg-cmp-inp bossdept-inp" value="${safeStr(data.BossDepartment || data.SeniorDepartment)}" placeholder="">`);
                 appendCell('tr_purp', `<input type="text" class="mg-cmp-inp purp-inp" value="${safeStr(data.Purpose)}" placeholder="" oninput="window.handleMgAc(this, 'purp', '${colId}')" onfocus="window.handleMgAc(this, 'purp', '${colId}')">`);
-                appendCell('tr_deptcategory', `<select class="mg-cmp-inp deptcategory-inp" style="width:100%;height:100%;border:0;background:#fff;font-size:11px;"><option value="Office" ${(data.DepartmentCategory || data.DeptCategory || 'Office') === 'Office' ? 'selected' : ''}>Office</option><option value="Placement" ${(data.DepartmentCategory || data.DeptCategory) === 'Placement' ? 'selected' : ''}>Placement</option><option value="SoL" ${(data.DepartmentCategory || data.DeptCategory) === 'SoL' ? 'selected' : ''}>SoL</option></select>`);
                 
                 if (window.mgCurrentRole === 'admin') {
                     appendCell('tr_srv', `<input type="text" class="mg-cmp-inp srv-inp" value="${safeStr(data.ServedBy)}" placeholder="" oninput="window.handleMgAc(this, 'srv', '${colId}')" onfocus="window.handleMgAc(this, 'srv', '${colId}')">`);
@@ -16375,13 +16370,74 @@ window.handleMgExcelUpload = function(event) {
                 appendCell('tr_itemdetails', `<input type="text" class="mg-cmp-inp itemdetails-inp" placeholder="" value="${safeStr(data.ItemDetails || '')}">`);
                 
                 appendCell('tr_qty', `<input type="text" inputmode="numeric" pattern="[0-9]*" class="mg-cmp-inp qty-inp" placeholder="Qty" value="${data.Qty || ''}" oninput="window.calcMgRowAmt('${colId}')">`);
-                appendCell('tr_rate', `<input type="text" inputmode="decimal" class="mg-cmp-inp rate-inp" placeholder="Auto" value="${data.Rate || ''}" readonly aria-readonly="true">`);
+                appendCell('tr_rate', `<input type="text" inputmode="decimal" class="mg-cmp-inp rate-inp" placeholder="Auto" value="${data.Rate !== undefined && data.Rate !== null ? data.Rate : ''}" oninput="window.handleMgManualRateInput('${colId}')" onchange="window.syncMgRateToVendorCatalog('${colId}')">`);
                 appendCell('tr_amt', `<input type="text" class="mg-cmp-inp amt-disp" value="${data.Amount || ''}" readonly style="background:#F0FDF4; color:#10b981; font-weight:800;"><input type="hidden" class="amt-inp" value="${data.Amount || 0}">`);
                 
                 // 🚨 ક્લિયર બટન સિંગલ કોલમ માટે
                 appendCell('tr_action', `<button type="button" onclick="window.clearSingleMgColumn('${colId}')" style="width:100%; background:#fee2e2; color:#dc3545; border:none; border-radius:0; font-size:10px; font-weight:bold; height:18px; cursor:pointer;">✕ Clr</button>`);
                                 
-                if(data.Vendor) window.fetchMgRate(colId);
+                if (data.Vendor && (data.Rate === undefined || data.Rate === '' || data.Rate === null)) {
+                    window.fetchMgRate(colId);
+                } else if (data.Rate !== undefined && data.Rate !== '' && data.Rate !== null) {
+                    window.calcMgRowAmt(colId);
+                }
+            };
+
+            // 🔄 ઓટો + મેન્યુઅલ ભાવ વેન્ડર કેટલોગ (vendorItems) માં ઓટોમેટિક અપડેટ કરવાનું ફંક્શન
+            window.upsertVendorCatalogRate = function(vendorName, itemName, rateVal, batchUpdates = null) {
+                const vName = String(vendorName || '').trim();
+                const iName = String(itemName || '').trim();
+                const rawRateStr = String(rateVal ?? '').trim();
+                if (!vName || !iName || rawRateStr === '') return false;
+                const parsedRate = parseFloat(rawRateStr);
+                if (!Number.isFinite(parsedRate) || parsedRate < 0) return false;
+
+                const vKey = vName.toLowerCase();
+                const currentCatalog = Array.isArray(vendorItemsCatalog[vKey])
+                    ? vendorItemsCatalog[vKey].map(it => ({ ...it }))
+                    : [];
+                const existingIdx = currentCatalog.findIndex(
+                    it => String(it.name || '').toLowerCase().trim() === iName.toLowerCase()
+                );
+
+                if (existingIdx >= 0) {
+                    if (Number(currentCatalog[existingIdx].rate) === parsedRate) return false;
+                    currentCatalog[existingIdx] = { ...currentCatalog[existingIdx], rate: parsedRate };
+                } else {
+                    currentCatalog.push({ name: iName, rate: parsedRate });
+                }
+
+                vendorItemsCatalog[vKey] = currentCatalog;
+                if (batchUpdates && typeof batchUpdates === 'object') {
+                    batchUpdates['vendorItems/' + vKey] = currentCatalog;
+                } else {
+                    db.ref('vendorItems/' + vKey).set(currentCatalog).catch(err => console.error('Vendor rate sync failed:', err));
+                }
+
+                try {
+                    if (typeof renderVendorItemsList === 'function' && document.getElementById('vendorItemsList')) {
+                        renderVendorItemsList();
+                    }
+                    if (typeof renderAdminCanteens === 'function' && document.getElementById('adminCanteenList')) {
+                        renderAdminCanteens();
+                    }
+                } catch (e) {}
+                return true;
+            };
+
+            window.handleMgManualRateInput = function(colId) {
+                window.calcMgRowAmt(colId);
+            };
+
+            window.syncMgRateToVendorCatalog = function(colId) {
+                const venInp = document.querySelector(`#tr_ven .col-cell-${colId} .ven-inp`);
+                const itmInp = document.querySelector(`#tr_item .col-cell-${colId} .item-inp`);
+                const rateInp = document.querySelector(`#tr_rate .col-cell-${colId} .rate-inp`);
+                if (!venInp || !itmInp || !rateInp) return;
+                window.calcMgRowAmt(colId);
+                if (rateInp.value.trim() !== '') {
+                    window.upsertVendorCatalogRate(venInp.value, itmInp.value, rateInp.value);
+                }
             };
             // Remove function ની હવે જરૂર નથી કારણકે 5 કોલમ ફિક્સ છે, છતાંય સેફ્ટી માટે રાખ્યું છે
             window.removeMgCol = function(colId) {
@@ -16584,7 +16640,7 @@ window.submitMgForm = function() {
         const roomName = document.querySelector(`#tr_room .col-cell-${colId} input`)?.value.trim() || '';
         const itemDetails = document.querySelector(`#tr_itemdetails .col-cell-${colId} input`)?.value.trim() || '';
         const purp = document.querySelector(`#tr_purp .col-cell-${colId} input`).value.trim();
-        const departmentCategory = document.querySelector(`#tr_deptcategory .col-cell-${colId} select`)?.value || 'Office';
+        const departmentCategory = document.getElementById('mgDepartmentCategory')?.value || 'Office';
         const srv = document.querySelector(`#tr_srv .col-cell-${colId} input`).value.trim();
         const locVal = document.querySelector(`#tr_venue .col-cell-${colId} input`).value.trim();
         const vend = document.querySelector(`#tr_ven .col-cell-${colId} input`).value.trim();
@@ -16669,13 +16725,11 @@ window.submitMgForm = function() {
             if(finalStatus === 'Review') duplicateCount++;
             else localBatchSet.add(localKey);
 
-            // વેન્ડર અને લોકેશન ડેટાબેઝ અપડેટ
+            // વેન્ડર અને લોકેશન ડેટાબેઝ અપડેટ (નવી આઇટમ હોય કે ભાવ બદલાયો હોય, બંને ઓટો અપડેટ થશે)
             if (vend && itm) {
-                const vKey = vend.toLowerCase().trim();
-                const currentCatalog = vendorItemsCatalog[vKey] || [];
-                if (!currentCatalog.some(i => i.name.toLowerCase() === itm.toLowerCase())) {
-                    currentCatalog.push({ name: itm, rate: rate });
-                    updates['vendorItems/' + vKey] = currentCatalog;
+                const rateRaw = document.querySelector(`#tr_rate .col-cell-${colId} input`)?.value?.trim();
+                if (rateRaw !== '' && rateRaw !== undefined) {
+                    window.upsertVendorCatalogRate(vend, itm, rate, updates);
                 }
             }
             if (locVal && !venueList.some(v => v.name.toLowerCase() === locVal.toLowerCase())) {
@@ -16769,140 +16823,128 @@ window.submitMgForm = function() {
 };
 
 
-            // Excel-style 2D drag-to-fill engine (mouse + touch via Pointer Events)
+            // 🚨 HORIZONTAL DRAG TO FILL ENGINE
+                        // 🚨 EXCEL COPY PASTE ENGINE (CELL & FULL COLUMN COPY)
             window.initMgDragToFill = function() {
                 const table = document.getElementById('mgTransposedTable');
-                if (!table || table.dataset.dragBound) return;
-                table.dataset.dragBound = 'true';
+                if(!table || table.dataset.dragBound) return;
+                table.dataset.dragBound = "true";
 
-                let drag = null;
-                const clearHighlights = () => table.querySelectorAll('.drag-wrap.highlight-cell').forEach(cell => cell.classList.remove('highlight-cell'));
-                const cellPosition = (cell) => ({
-                    row: Array.from(table.rows).indexOf(cell.closest('tr')),
-                    col: Array.from(cell.parentElement.children).indexOf(cell)
-                });
-                const getCell = (row, col) => {
-                    const tr = table.rows[row];
-                    const cell = tr && tr.children[col];
-                    return cell && cell.classList.contains('drag-wrap') ? cell : null;
-                };
-                const refreshCell = (cell) => {
-                    if (!cell) return;
-                    const rowId = cell.closest('tr')?.id;
-                    const colId = cell.dataset.col;
-                    const input = cell.querySelector('.mg-cmp-inp');
-                    if (input) input.dispatchEvent(new Event('input', { bubbles: true }));
-                    if (rowId === 'tr_qty' || rowId === 'tr_rate' || rowId === 'tr_item' || rowId === 'tr_ven') {
-                        if (rowId === 'tr_item' || rowId === 'tr_ven') window.fetchMgRate(colId);
-                        window.calcMgRowAmt(colId);
-                    }
-                };
+                let isDragging = false;
+                let isColDrag = false; // આખી કોલમ ખેંચાઈ રહી છે કે કેમ?
+                let startRowIdx = -1;
+                let startColIdx = -1;
+                let sourceColId = '';
+                let sourceValue = '';
 
                 table.addEventListener('click', function(e) {
                     if (e.target.classList.contains('mg-cmp-inp') || e.target.classList.contains('drag-wrap')) {
-                        table.querySelectorAll('.drag-wrap.active-cell').forEach(cell => cell.classList.remove('active-cell'));
-                        const cell = e.target.closest('.drag-wrap');
-                        if (cell) cell.classList.add('active-cell');
+                        document.querySelectorAll('.drag-wrap').forEach(w => w.classList.remove('active-cell'));
+                        const wrap = e.target.closest('.drag-wrap');
+                        if(wrap) wrap.classList.add('active-cell');
                     }
                 });
 
-                table.addEventListener('pointerdown', function(e) {
-                    const handle = e.target.closest('.mg-fill-handle, .col-drag-handle');
-                    if (!handle) return;
-                    const source = handle.closest('.drag-wrap');
-                    if (!source) return;
-                    const input = source.querySelector('.mg-cmp-inp');
-                    if (!input) return;
-                    e.preventDefault();
-                    e.stopPropagation();
-                    const pos = cellPosition(source);
-                    drag = {
-                        pointerId: e.pointerId,
-                        source,
-                        sourceRow: pos.row,
-                        sourceCol: pos.col,
-                        sourceColId: source.dataset.col,
-                        value: input.value,
-                        isColumn: handle.classList.contains('col-drag-handle'),
-                        targetRow: pos.row,
-                        targetCol: pos.col
-                    };
-                    try { handle.setPointerCapture(e.pointerId); } catch (_) {}
-                    clearHighlights();
-                });
-
-                document.addEventListener('pointermove', function(e) {
-                    if (!drag || e.pointerId !== drag.pointerId) return;
-                    const hit = document.elementFromPoint(e.clientX, e.clientY);
-                    const target = hit && hit.closest ? hit.closest('#mgTransposedTable .drag-wrap') : null;
-                    if (!target) return;
-                    const pos = cellPosition(target);
-                    if (pos.row < 0 || pos.col < 1) return;
-                    drag.targetRow = pos.row;
-                    drag.targetCol = pos.col;
-                    clearHighlights();
-
-                    if (drag.isColumn) {
-                        const row = table.rows[drag.sourceRow];
-                        const lo = Math.min(drag.sourceCol, pos.col);
-                        const hi = Math.max(drag.sourceCol, pos.col);
-                        for (let c = lo; c <= hi; c++) {
-                            const cell = row && row.children[c];
-                            if (cell && cell.classList.contains('drag-wrap')) cell.classList.add('highlight-cell');
+                function startDrag(e) {
+                    if(e.target.classList.contains('mg-fill-handle') || e.target.classList.contains('col-drag-handle')) {
+                        e.preventDefault(); e.stopPropagation();
+                        isDragging = true;
+                        
+                        const wrap = e.target.closest('.drag-wrap');
+                        sourceColId = wrap.dataset.col;
+                        
+                        // જો Action ના ખાનામાં રહેલા લીલા ટપકાથી ખેંચ્યું હોય તો આખી કોલમ કોપી થશે
+                        if (e.target.classList.contains('col-drag-handle')) {
+                            isColDrag = true;
+                        } else {
+                            isColDrag = false;
+                            const input = wrap.querySelector('.mg-cmp-inp');
+                            sourceValue = input ? input.value : '';
                         }
-                    } else {
-                        const minRow = Math.min(drag.sourceRow, pos.row);
-                        const maxRow = Math.max(drag.sourceRow, pos.row);
-                        const minCol = Math.min(drag.sourceCol, pos.col);
-                        const maxCol = Math.max(drag.sourceCol, pos.col);
-                        for (let r = minRow; r <= maxRow; r++) {
-                            for (let c = minCol; c <= maxCol; c++) {
-                                const cell = getCell(r, c);
-                                if (cell) cell.classList.add('highlight-cell');
+                        
+                        const tr = wrap.closest('tr');
+                        startRowIdx = Array.from(table.rows).indexOf(tr);
+                        startColIdx = Array.from(tr.children).indexOf(wrap);
+                    }
+                }
+
+                function moveDrag(e) {
+                    if(!isDragging) return;
+                    let clientX = e.touches ? e.touches[0].clientX : e.clientX;
+                    let clientY = e.touches ? e.touches[0].clientY : e.clientY;
+                    
+                    const elem = document.elementFromPoint(clientX, clientY);
+                    if(!elem) return;
+                    const targetTd = elem.closest('.drag-wrap');
+                    if(!targetTd) return;
+                    
+                    const targetTr = targetTd.closest('tr');
+                    const targetRowIdx = Array.from(table.rows).indexOf(targetTr);
+                    
+                    // ફકત આડી લાઈનમાં (એક જ રો માં) ડ્રેગ કરવા દેશે
+                    if(targetRowIdx !== startRowIdx) return;
+                    
+                    const targetColIdx = Array.from(targetTr.children).indexOf(targetTd);
+                    document.querySelectorAll('.drag-wrap').forEach(w => w.classList.remove('highlight-cell'));
+
+                    const minCol = Math.min(startColIdx, targetColIdx);
+                    const maxCol = Math.max(startColIdx, targetColIdx);
+
+                    for(let c = minCol; c <= maxCol; c++) {
+                        if(c === 0) continue; 
+                        const cell = targetTr.children[c];
+                        if(cell && cell.classList.contains('drag-wrap')) {
+                            cell.classList.add('highlight-cell');
+                        }
+                    }
+                }
+
+                function endDrag() { 
+                    if(!isDragging) return;
+                    isDragging = false; 
+                    
+                    document.querySelectorAll('.drag-wrap.highlight-cell').forEach(wrap => {
+                        wrap.classList.remove('highlight-cell');
+                        const targetColId = wrap.dataset.col;
+
+                        if (isColDrag) {
+                            // આખી કોલમ કોપી કરો
+                            if (targetColId !== sourceColId) {
+                                const rowIds = ['tr_date', 'tr_time', 'tr_req', 'tr_purp', 'tr_srv', 'tr_venue', 'tr_ven', 'tr_item', 'tr_unit', 'tr_qty', 'tr_rate'];
+                                rowIds.forEach(rId => {
+                                    const srcInp = document.querySelector(`#${rId} .col-cell-${sourceColId} .mg-cmp-inp`);
+                                    const tgtInp = document.querySelector(`#${rId} .col-cell-${targetColId} .mg-cmp-inp`);
+                                    if (srcInp && tgtInp && tgtInp.value !== srcInp.value) {
+                                        tgtInp.value = srcInp.value;
+                                    }
+                                });
+                                window.fetchMgRate(targetColId);
+                                window.calcMgRowAmt(targetColId);
+                            }
+                        } else {
+                            // માત્ર સિંગલ ખાનું કોપી કરો
+                            const input = wrap.querySelector('.mg-cmp-inp');
+                            if (input && input.value !== sourceValue) {
+                                input.value = sourceValue;
+                                // જો qty, rate કે item બદલાય તો ટોટલ ગણો
+                                if(wrap.closest('tr').id === 'tr_qty' || wrap.closest('tr').id === 'tr_rate') {
+                                    window.calcMgRowAmt(targetColId);
+                                }
+                                if(wrap.closest('tr').id === 'tr_ven' || wrap.closest('tr').id === 'tr_item') {
+                                    window.fetchMgRate(targetColId);
+                                }
                             }
                         }
-                    }
-                }, { passive: true });
+                    });
+                    isColDrag = false;
+                }
 
-                document.addEventListener('pointerup', function(e) {
-                    if (!drag || e.pointerId !== drag.pointerId) return;
-                    const state = drag;
-                    drag = null;
-                    const minRow = state.isColumn ? state.sourceRow : Math.min(state.sourceRow, state.targetRow);
-                    const maxRow = state.isColumn ? state.sourceRow : Math.max(state.sourceRow, state.targetRow);
-                    const minCol = Math.min(state.sourceCol, state.targetCol);
-                    const maxCol = Math.max(state.sourceCol, state.targetCol);
-
-                    if (state.isColumn) {
-                        const rowIds = ['tr_date','tr_time','tr_req','tr_boss','tr_bossdept','tr_purp','tr_deptcategory','tr_srv','tr_venue','tr_room','tr_ven','tr_item','tr_itemdetails','tr_qty','tr_rate'];
-                        for (let c = minCol; c <= maxCol; c++) {
-                            const targetCell = table.rows[state.sourceRow]?.children[c];
-                            const targetColId = targetCell?.dataset?.col;
-                            if (!targetColId || targetColId === state.sourceColId) continue;
-                            rowIds.forEach(rowId => {
-                                const src = document.querySelector(`#${rowId} .col-cell-${state.sourceColId} .mg-cmp-inp`);
-                                const dst = document.querySelector(`#${rowId} .col-cell-${targetColId} .mg-cmp-inp`);
-                                if (src && dst) { dst.value = src.value; refreshCell(dst.closest('.drag-wrap')); }
-                            });
-                            window.fetchMgRate(targetColId);
-                            window.calcMgRowAmt(targetColId);
-                        }
-                    } else {
-                        for (let r = minRow; r <= maxRow; r++) {
-                            for (let c = minCol; c <= maxCol; c++) {
-                                const cell = getCell(r, c);
-                                if (!cell || cell === state.source) continue;
-                                const input = cell.querySelector('.mg-cmp-inp');
-                                if (input) { input.value = state.value; refreshCell(cell); }
-                            }
-                        }
-                    }
-                    clearHighlights();
-                });
-
-                document.addEventListener('pointercancel', function(e) {
-                    if (drag && e.pointerId === drag.pointerId) { drag = null; clearHighlights(); }
-                });
+                table.addEventListener('mousedown', startDrag);
+                table.addEventListener('touchstart', startDrag, {passive:false});
+                document.addEventListener('mousemove', moveDrag);
+                document.addEventListener('touchmove', moveDrag, {passive:false});
+                document.addEventListener('mouseup', endDrag);
+                document.addEventListener('touchend', endDrag);
             };
             // 🚨 સિંગલ કોલમ ખાલી કરવા માટે
             window.clearSingleMgColumn = function(colId) {
@@ -17631,15 +17673,6 @@ window.renderMgHistoryTable = function() {
                 </div>`;
                 // Mount the editor directly under BODY so history-popup overflow/transform rules cannot clip it.
                 document.body.appendChild(modal);
-                // Keep the Quick Edit popup compact as item rows are added; scale content to fit the viewport.
-                const fitQuickEdit = () => {
-                    const count = modal.querySelectorAll('#qmg-items .qmg-table-item').length;
-                    const panel = modal.querySelector('.mg-quick-edit-panel');
-                    if (!panel) return;
-                    const compactZoom = Math.max(0.62, Math.min(1, 1 - Math.max(0, count - 4) * 0.035));
-                    panel.style.zoom = String(compactZoom);
-                };
-                fitQuickEdit();
                 const close=()=>modal.remove();
                 modal.querySelector('#qmg-close').onclick=close;
                 modal.querySelector('#qmg-cancel').onclick=close;
@@ -17651,7 +17684,6 @@ window.renderMgHistoryTable = function() {
                     const rows=Array.from(this.querySelectorAll('.qmg-table-item'));
                     if(rows.length<=1) return appAlert('Required','At least one item must remain in the slip.');
                     btn.closest('.qmg-table-item').remove();
-                    fitQuickEdit();
                     Array.from(this.querySelectorAll('.qmg-table-item')).forEach((row,i)=>{const n=row.querySelector('.qmg-row-no');if(n)n.textContent=i+1;});
                 });
                 modal.querySelector('#qmg-add-item').onclick=function(){
@@ -17667,7 +17699,6 @@ window.renderMgHistoryTable = function() {
                       <td><input class="q-vendor" value="${esc(slip.Vendor||'')}" aria-label="Vendor"></td>
                       <td><button type="button" class="qmg-delete-item danger sm" aria-label="Delete item">Delete</button></td>`;
                     tbody.appendChild(tr);
-                    fitQuickEdit();
                     tr.querySelector('.q-item').focus();
                 };
                 modal.querySelector('#qmg-save').onclick = function() {
@@ -17740,6 +17771,11 @@ window.renderMgHistoryTable = function() {
                             updates['eventLogs/'+parentId+'/time']=common.Time;
                             updates['eventLogs/'+parentId+'/items']=newEventItems;
                             updates['eventLogs/'+parentId+'/amount']=newEventItems.reduce((a,x)=>a+(Number(x.amount)||0),0);
+                        }
+                    });
+                    itemRows.forEach(r => {
+                        if (r.Vendor && r.Item && Number.isFinite(Number(r.Rate)) && Number(r.Rate) >= 0) {
+                            window.upsertVendorCatalogRate(r.Vendor, r.Item, r.Rate, updates);
                         }
                     });
                     if(venue && typeof venueList!=='undefined' && !venueList.some(v=>String(v.name||'').trim().toLowerCase()===venue.toLowerCase())){
@@ -18275,12 +18311,7 @@ window.saveInlineSlip = function() {
                 isEvent: (document.getElementById('islipCategory')?.value || slip.Type || slip.Category || 'Meeting') === 'Event'
             };
             
-            const vKey = rowVendor.toLowerCase().trim();
-            const currentCatalog = vendorItemsCatalog[vKey] || [];
-            if (!currentCatalog.some(it => it.name.toLowerCase() === iName.toLowerCase())) {
-                currentCatalog.push({ name: iName, rate: iRate });
-                updates['vendorItems/' + vKey] = currentCatalog;
-            }
+            window.upsertVendorCatalogRate(rowVendor, iName, iRate, updates);
         }
     });
 
@@ -18368,6 +18399,8 @@ window.saveInlineSlip = function() {
                     if(editInp) editInp.value = JSON.stringify(slip.idsToDelete);
                     const categorySelect = document.getElementById('mgEntryType');
                     if(categorySelect) categorySelect.value = window.dauGetMeetingCategory(slip.Type || slip.Category || slip.items?.[0]?.Type || 'Meeting');
+                    const deptSelect = document.getElementById('mgDepartmentCategory');
+                    if(deptSelect) deptSelect.value = slip.DepartmentCategory || slip.DeptCategory || slip.items?.[0]?.DepartmentCategory || 'Office';
                     
                     appAlert("Edit Mode", "Data loaded into the main grid. Make changes and click 'Save' to update.");
                 }, 100);
@@ -21493,408 +21526,802 @@ select.dau-custom-select-source{
 }
 </style>
 
+<style id="dau-final-ui-update-v1079">
+/* =====================================================================
+   DAU PANTRY SERVICE – FINAL UI UPDATE (v1.0.79)
+   ===================================================================== */
 
-<style id="dau-history-quickedit-compact-v4">
-/* History filters: no horizontal scrolling. Desktop stays on one line. */
-#mgHistoryPopupOverlay .mg-history-filter-shell{width:100%!important;max-width:100%!important;overflow:visible!important;overflow-x:visible!important;white-space:normal!important;padding:0!important}
-#mgHistoryPopupOverlay .mg-history-filters{display:grid!important;grid-template-columns:repeat(7,minmax(0,1fr)) repeat(3,82px)!important;grid-auto-flow:row!important;align-items:center!important;gap:4px!important;width:100%!important;min-width:0!important;max-width:100%!important;overflow:visible!important}
-#mgHistoryPopupOverlay .mg-history-filters>select,
-#mgHistoryPopupOverlay .mg-history-filters>input{display:block!important;grid-column:auto!important;width:100%!important;min-width:0!important;max-width:100%!important;flex:none!important;height:29px!important;min-height:29px!important;margin:0!important;padding:2px 5px!important;font-size:10px!important;line-height:1!important;box-sizing:border-box!important;white-space:nowrap!important;text-overflow:ellipsis!important;overflow:hidden!important}
-#mgHistoryPopupOverlay .mg-history-filters>button{display:inline-flex!important;grid-column:auto!important;align-items:center!important;justify-content:center!important;width:100%!important;min-width:0!important;max-width:100%!important;height:27px!important;min-height:27px!important;margin:0!important;padding:2px 3px!important;font-size:8px!important;line-height:1!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:clip!important}
-#mgHistoryPopupOverlay .mg-history-filters>#historyMgReviewBtn[style*="display:none"]{display:none!important}
-/* Quick Edit is a small centered dialog on both desktop and mobile, not a full-screen page. */
-#mgQuickEditModal{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;padding:8px!important;box-sizing:border-box!important;z-index:2147483647!important;display:flex!important;align-items:center!important;justify-content:center!important;overflow:hidden!important;background:rgba(15,23,42,.58)!important}
-#mgQuickEditModal .mg-quick-edit-panel{display:flex!important;flex-direction:column!important;width:min(820px,94vw)!important;max-width:820px!important;height:auto!important;max-height:90vh!important;max-height:90dvh!important;min-height:0!important;margin:auto!important;overflow:visible!important;background:#fff!important;border-radius:9px!important;box-shadow:0 10px 35px rgba(0,0,0,.28)!important;transform-origin:center center!important}
-#mgQuickEditModal .mg-quick-edit-head{flex:0 0 auto!important;min-height:30px!important;padding:5px 9px!important;font-size:11px!important}
-#mgQuickEditModal .mg-quick-edit-head button{min-height:22px!important;height:22px!important;padding:1px 7px!important;font-size:10px!important}
-#mgQuickEditModal .mg-quick-edit-body{display:block!important;flex:0 0 auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;padding:6px 8px!important}
-#mgQuickEditModal .mg-quick-edit-fields,#mgQuickEditModal .mg-quick-items-table{width:100%!important;min-width:0!important;table-layout:fixed!important;border-collapse:collapse!important;font-size:9px!important}
-#mgQuickEditModal .mg-quick-edit-fields th,#mgQuickEditModal .mg-quick-edit-fields td,#mgQuickEditModal .mg-quick-items-table th,#mgQuickEditModal .mg-quick-items-table td{padding:3px 4px!important;font-size:9px!important;line-height:1.05!important;overflow:hidden!important}
-#mgQuickEditModal .mg-quick-edit-fields th{width:74px!important;white-space:nowrap!important}
-#mgQuickEditModal .mg-quick-edit-fields td{width:auto!important}
-#mgQuickEditModal .mg-quick-edit-fields input,#mgQuickEditModal .mg-quick-items-table input{width:100%!important;min-width:0!important;max-width:100%!important;height:23px!important;min-height:23px!important;padding:2px 4px!important;font-size:9px!important;line-height:1!important;box-sizing:border-box!important}
-#mgQuickEditModal .mg-quick-edit-fields input[type="checkbox"]{width:14px!important;height:14px!important;min-height:14px!important}
-#mgQuickEditModal .mg-quick-items-title{margin:5px 0 3px!important;font-size:10px!important;line-height:1.1!important}
-#mgQuickEditModal .mg-quick-items-wrap{width:100%!important;max-width:100%!important;overflow:visible!important;border:1px solid #dbe3ed!important}
-#mgQuickEditModal .mg-quick-items-table th{font-size:8px!important;padding:3px 2px!important;white-space:normal!important}
-#mgQuickEditModal .mg-quick-items-table td{padding:2px!important}
-#mgQuickEditModal .mg-quick-items-table .qmg-row-no{width:24px!important}
-#mgQuickEditModal .mg-quick-items-table button{min-height:20px!important;height:20px!important;padding:1px 4px!important;font-size:8px!important}
-#mgQuickEditModal .mg-quick-edit-footer{display:flex!important;flex:0 0 auto!important;justify-content:flex-end!important;padding:5px 8px!important;gap:5px!important}
-#mgQuickEditModal .mg-quick-edit-footer button{min-height:25px!important;height:25px!important;padding:3px 9px!important;font-size:9px!important}
-@media(max-width:700px){
- #mgHistoryPopupOverlay .mg-history-filters{grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:3px!important}
- #mgHistoryPopupOverlay .mg-history-filters>select,#mgHistoryPopupOverlay .mg-history-filters>input{height:26px!important;min-height:26px!important;padding:2px 3px!important;font-size:8px!important}
- #mgHistoryPopupOverlay .mg-history-filters>button{height:24px!important;min-height:24px!important;padding:1px 2px!important;font-size:7px!important}
- #mgQuickEditModal{padding:5px!important}
- #mgQuickEditModal .mg-quick-edit-panel{width:min(620px,96vw)!important;max-width:620px!important;max-height:92dvh!important;border-radius:7px!important}
- #mgQuickEditModal .mg-quick-edit-head{min-height:27px!important;padding:4px 7px!important;font-size:10px!important}
- #mgQuickEditModal .mg-quick-edit-body{padding:4px 5px!important}
- #mgQuickEditModal .mg-quick-edit-fields,#mgQuickEditModal .mg-quick-items-table{font-size:8px!important}
- #mgQuickEditModal .mg-quick-edit-fields th,#mgQuickEditModal .mg-quick-edit-fields td,#mgQuickEditModal .mg-quick-items-table th,#mgQuickEditModal .mg-quick-items-table td{padding:2px!important;font-size:8px!important}
- #mgQuickEditModal .mg-quick-edit-fields th{width:60px!important}
- #mgQuickEditModal .mg-quick-edit-fields input,#mgQuickEditModal .mg-quick-items-table input{height:20px!important;min-height:20px!important;padding:1px 3px!important;font-size:8px!important}
- #mgQuickEditModal .mg-quick-items-title{font-size:9px!important;margin:3px 0 2px!important}
- #mgQuickEditModal .mg-quick-items-table th{font-size:7px!important}
- #mgQuickEditModal .mg-quick-edit-footer{padding:4px 5px!important}
- #mgQuickEditModal .mg-quick-edit-footer button{height:22px!important;min-height:22px!important;padding:2px 7px!important;font-size:8px!important}
-}
-</style>
+/* ---------- 1. PC – DESKTOP VIEW (min-width: 900px) ---------- */
+@media (min-width: 900px) {
+  /* Keep Meeting & Guest History PC layout intact; prevent filter scrollbars */
+  #mgHistoryPopupOverlay .mg-history-filter-shell {
+    overflow: hidden !important;
+    padding: 0 4px !important;
+  }
+  #mgHistoryPopupOverlay .mg-history-filters {
+    display: flex !important;
+    flex-flow: row nowrap !important;
+    align-items: center !important;
+    gap: 5px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+  }
+  #mgHistoryPopupOverlay .mg-history-filters > select,
+  #mgHistoryPopupOverlay .mg-history-filters > input {
+    flex: 1 1 0 !important;
+    min-width: 0 !important;
+    width: auto !important;
+    max-width: none !important;
+    height: 32px !important;
+    min-height: 32px !important;
+    padding: 4px 6px !important;
+    font-size: 11px !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+  #mgHistoryPopupOverlay .mg-history-filters > input[type="text"] {
+    flex: 1.2 1 0 !important;
+    min-width: 0 !important;
+  }
+  #mgHistoryPopupOverlay .mg-history-filters > .mg-filter-action {
+    flex: 0 0 auto !important;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    padding: 4px 8px !important;
+    height: 30px !important;
+    min-height: 30px !important;
+    font-size: 10px !important;
+  }
 
-
-<style id="dau-mobile-only-final-adjustments">
-@media (max-width:700px){
-  /* History: all filters fit in two rows; no horizontal scrolling. */
-  #mgHistoryPopupOverlay .mg-history-filter-shell{
-    width:100%!important;max-width:100%!important;overflow-x:hidden!important;overflow-y:visible!important;
-    white-space:normal!important;padding:0 4px!important;box-sizing:border-box!important;
+  /* Meeting Form: Auto-fit full viewport height & width with zero clipping */
+  #adminContent:has(.mg-form-layout),
+  #pantryContent:has(.mg-form-layout) {
+    display: flex !important;
+    flex-direction: column !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+    padding: 0 0 0 8px !important;
   }
-  #mgHistoryPopupOverlay .mg-history-filters{
-    display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;
-    grid-auto-flow:row!important;gap:3px!important;width:100%!important;min-width:0!important;
-    max-width:100%!important;overflow:hidden!important;box-sizing:border-box!important;
+  #adminScreen .mg-form-layout,
+  #pantryScreen .mg-form-layout {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) 295px !important;
+    grid-template-rows: 34px 30px minmax(0, 1fr) !important;
+    flex: 1 1 auto !important;
+    height: calc(100dvh - 96px) !important;
+    max-height: 100% !important;
+    min-height: 0 !important;
+    width: 100% !important;
+    gap: 5px !important;
+    padding: 6px 8px !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
   }
-  #mgHistoryPopupOverlay .mg-history-filters>select,
-  #mgHistoryPopupOverlay .mg-history-filters>input{
-    width:100%!important;min-width:0!important;max-width:100%!important;flex:none!important;
-    height:25px!important;min-height:25px!important;margin:0!important;padding:2px 3px!important;
-    font-size:7px!important;line-height:1!important;box-sizing:border-box!important;
-    overflow:hidden!important;text-overflow:ellipsis!important;
+  #adminContent:has(.mg-form-layout) .mg-form-layout,
+  #pantryContent:has(.mg-form-layout) .mg-form-layout {
+    height: 100% !important;
+    max-height: 100% !important;
   }
-  #mgHistoryPopupOverlay .mg-history-filters>button{
-    width:100%!important;min-width:0!important;max-width:100%!important;min-height:22px!important;
-    height:22px!important;margin:0!important;padding:1px 2px!important;font-size:6px!important;
-    line-height:1!important;white-space:nowrap!important;overflow:hidden!important;
+  /* First Row: Fmt, Imp, Hist, Clr, (Rev if visible), Save */
+  #adminScreen .mg-toolbar-row,
+  #pantryScreen .mg-toolbar-row {
+    grid-column: 1 !important;
+    grid-row: 1 !important;
+    display: flex !important;
+    flex-flow: row nowrap !important;
+    align-items: center !important;
+    gap: 5px !important;
+    height: 34px !important;
+    min-height: 34px !important;
+    padding: 2px 3px !important;
+    margin: 0 !important;
+    overflow: hidden !important;
   }
-  /* Quick Edit: scale the complete compact popup to fit the phone screen.
-     The script recalculates when an item row is added or removed. */
-  #mgQuickEditModal{
-    padding:3px!important;overflow:hidden!important;align-items:center!important;justify-content:center!important;
+  #adminScreen .mg-toolbar-row button,
+  #adminScreen .mg-toolbar-row label,
+  #pantryScreen .mg-toolbar-row button,
+  #pantryScreen .mg-toolbar-row label {
+    flex: 1 1 0 !important;
+    min-width: 0 !important;
+    width: auto !important;
+    height: 28px !important;
+    min-height: 28px !important;
+    padding: 0 4px !important;
+    margin: 0 !important;
+    font-size: 11px !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
   }
-  #mgQuickEditModal .mg-quick-edit-panel{
-    width:96vw!important;max-width:96vw!important;max-height:none!important;height:auto!important;
-    overflow:visible!important;border-radius:5px!important;transform-origin:center center!important;
+  /* Second Row: Cut, Copy, Paste, Undo, Redo, Column, Clear Col, Find */
+  #adminScreen .mg-sheet-tools,
+  #pantryScreen .mg-sheet-tools {
+    grid-column: 1 !important;
+    grid-row: 2 !important;
+    display: grid !important;
+    grid-template-columns: repeat(8, minmax(0, 1fr)) !important;
+    align-items: center !important;
+    gap: 4px !important;
+    height: 30px !important;
+    min-height: 30px !important;
+    padding: 2px 4px !important;
+    overflow: hidden !important;
   }
-  #mgQuickEditModal .mg-quick-edit-head{
-    min-height:22px!important;padding:2px 5px!important;font-size:8px!important;line-height:1!important;
+  #adminScreen .mg-sheet-tools button,
+  #pantryScreen .mg-sheet-tools button {
+    width: 100% !important;
+    min-width: 0 !important;
+    height: 24px !important;
+    min-height: 24px !important;
+    padding: 0 3px !important;
+    margin: 0 !important;
+    font-size: 10px !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
   }
-  #mgQuickEditModal .mg-quick-edit-head button{
-    min-height:17px!important;height:17px!important;padding:0 4px!important;font-size:8px!important;
-  }
-  #mgQuickEditModal .mg-quick-edit-body{
-    padding:2px 3px!important;max-height:none!important;overflow:visible!important;
-  }
-  #mgQuickEditModal .mg-quick-edit-fields,
-  #mgQuickEditModal .mg-quick-items-table{font-size:6.5px!important;line-height:1!important}
-  #mgQuickEditModal .mg-quick-edit-fields th,
-  #mgQuickEditModal .mg-quick-edit-fields td,
-  #mgQuickEditModal .mg-quick-items-table th,
-  #mgQuickEditModal .mg-quick-items-table td{
-    padding:1px 2px!important;font-size:6.5px!important;line-height:1!important;
-  }
-  #mgQuickEditModal .mg-quick-edit-fields th{width:48px!important}
-  #mgQuickEditModal .mg-quick-edit-fields input,
-  #mgQuickEditModal .mg-quick-items-table input{
-    height:16px!important;min-height:16px!important;padding:0 2px!important;
-    font-size:7px!important;line-height:1!important;
-  }
-  #mgQuickEditModal .mg-quick-edit-fields input[type="checkbox"]{
-    width:11px!important;height:11px!important;min-height:11px!important;
-  }
-  #mgQuickEditModal .mg-quick-items-title{
-    margin:2px 0 1px!important;font-size:7px!important;line-height:1!important;
-  }
-  #mgQuickEditModal .mg-quick-items-wrap{width:100%!important;max-width:100%!important;overflow:visible!important}
-  #mgQuickEditModal .mg-quick-items-table{width:100%!important;min-width:0!important;table-layout:fixed!important}
-  #mgQuickEditModal .mg-quick-items-table th{font-size:6px!important;padding:1px!important}
-  #mgQuickEditModal .mg-quick-items-table button{
-    min-height:14px!important;height:14px!important;padding:0 2px!important;font-size:6px!important;
-  }
-  #mgQuickEditModal .mg-quick-edit-footer{
-    padding:2px 3px!important;gap:3px!important;
-  }
-  #mgQuickEditModal .mg-quick-edit-footer button{
-    min-height:18px!important;height:18px!important;padding:1px 5px!important;font-size:7px!important;
-  }
-}
-</style>
-<script id="dau-mobile-quickedit-auto-fit">
-(function(){
-  if(window.__dauMobileQuickEditAutoFitV1)return;
-  window.__dauMobileQuickEditAutoFitV1=true;
-  function fit(){
-    if(!window.matchMedia || !window.matchMedia('(max-width:700px)').matches)return;
-    const modal=document.getElementById('mgQuickEditModal');
-    if(!modal || !modal.isConnected)return;
-    const panel=modal.querySelector('.mg-quick-edit-panel');
-    if(!panel)return;
-    panel.style.transform='none';
-    panel.style.maxHeight='none';
-    const availableW=Math.max(1,window.innerWidth-10);
-    const availableH=Math.max(1,window.innerHeight-10);
-    const rect=panel.getBoundingClientRect();
-    const contentW=Math.max(rect.width,panel.scrollWidth);
-    const contentH=Math.max(rect.height,panel.scrollHeight);
-    const scale=Math.min(1,availableW/contentW,availableH/contentH);
-    panel.style.transform='scale('+Math.max(.35,scale).toFixed(3)+')';
-  }
-  let scheduled=false;
-  function queue(){
-    if(scheduled)return;
-    scheduled=true;
-    requestAnimationFrame(()=>{scheduled=false;fit();});
-  }
-  const observer=new MutationObserver(queue);
-  observer.observe(document.body,{childList:true,subtree:true});
-  window.addEventListener('resize',queue,{passive:true});
-  window.addEventListener('orientationchange',()=>setTimeout(queue,120),{passive:true});
-  document.addEventListener('click',e=>{
-    if(e.target.closest('#mgQuickEditModal'))setTimeout(queue,30);
-  },true);
-  queue();
-})();
-</script>
-
-
-
-<!-- ===== FINAL MEETING FORM FIT-TO-SCREEN FIX (requested UI-only update) ===== -->
-<style id="dau-meeting-form-fit-screen-v1075">
-  /* Remove the extra Department selector; Category remains available in each entry row. */
-  #adminScreen .mg-category-selector-row label[for="mgDepartmentCategory"],
-  #adminScreen #mgDepartmentCategory,
-  #pantryScreen .mg-category-selector-row label[for="mgDepartmentCategory"],
-  #pantryScreen #mgDepartmentCategory { display:none !important; }
+  /* Department & Sub Category selector box (top-right on PC) */
   #adminScreen .mg-category-selector-row,
   #pantryScreen .mg-category-selector-row {
-    display:flex !important; align-items:center !important; flex-wrap:nowrap !important;
-    min-width:0 !important; gap:8px !important; overflow:hidden !important;
+    grid-column: 2 !important;
+    grid-row: 1 / span 2 !important;
+    display: grid !important;
+    grid-template-columns: auto minmax(0, 1fr) !important;
+    align-items: center !important;
+    gap: 4px 6px !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    padding: 4px 8px !important;
+    margin: 0 !important;
+    overflow: hidden !important;
   }
-  #adminScreen .mg-category-selector-row label[for="mgEntryType"],
-  #pantryScreen .mg-category-selector-row label[for="mgEntryType"] {
-    flex:0 0 auto !important; white-space:nowrap !important;
+  #adminScreen .mg-category-selector-row label,
+  #pantryScreen .mg-category-selector-row label {
+    font-size: 10px !important;
+    margin: 0 !important;
+    white-space: nowrap !important;
   }
-  #adminScreen #mgEntryType,#pantryScreen #mgEntryType {
-    flex:0 1 230px !important; width:auto !important; min-width:110px !important; max-width:230px !important;
+  #adminScreen .mg-category-selector-row select,
+  #pantryScreen .mg-category-selector-row select {
+    width: 100% !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    height: 26px !important;
+    min-height: 26px !important;
+    margin: 0 !important;
+    padding: 2px 16px 2px 6px !important;
+    font-size: 11px !important;
   }
-  #adminScreen .mg-category-selector-row span,
-  #pantryScreen .mg-category-selector-row span { white-space:nowrap !important; }
+  #adminScreen .mg-mobile-column-nav,
+  #pantryScreen .mg-mobile-column-nav {
+    display: none !important;
+  }
+  /* Grid Panel auto-fits remaining viewport height */
+  #adminScreen .mg-grid-panel,
+  #pantryScreen .mg-grid-panel {
+    grid-column: 1 / -1 !important;
+    grid-row: 3 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    min-height: 0 !important;
+    height: 100% !important;
+    overflow: hidden !important;
+  }
+  #adminScreen .mg-grid-viewport,
+  #pantryScreen .mg-grid-viewport {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    height: 100% !important;
+    overflow: hidden !important;
+  }
+  #adminScreen #mgTransposedTable,
+  #pantryScreen #mgTransposedTable {
+    width: 100% !important;
+    min-width: 0 !important;
+    height: 100% !important;
+    table-layout: fixed !important;
+    border-collapse: collapse !important;
+  }
+  #adminScreen #mgTransposedTable th.sticky-header,
+  #pantryScreen #mgTransposedTable th.sticky-header {
+    width: 112px !important;
+    min-width: 112px !important;
+    max-width: 112px !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    padding: 1px 6px !important;
+    font-size: clamp(9.5px, 0.78vw, 11px) !important;
+    line-height: 1.05 !important;
+    vertical-align: middle !important;
+  }
+  #adminScreen #mgTransposedTable td,
+  #pantryScreen #mgTransposedTable td {
+    width: auto !important;
+    min-width: 0 !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    padding: 0 2px !important;
+    vertical-align: middle !important;
+  }
+  #adminScreen #mgTransposedTable .mg-cmp-inp,
+  #pantryScreen #mgTransposedTable .mg-cmp-inp {
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 1px 4px !important;
+    font-size: clamp(9.5px, 0.76vw, 11.5px) !important;
+    line-height: 1.1 !important;
+  }
+  #adminScreen #mgTransposedTable td button,
+  #pantryScreen #mgTransposedTable td button {
+    height: 20px !important;
+    min-height: 18px !important;
+    max-height: 22px !important;
+    margin: 1px auto !important;
+    padding: 0 4px !important;
+    font-size: 9px !important;
+  }
+  #adminScreen .mg-grid-panel > div:last-child,
+  #pantryScreen .mg-grid-panel > div:last-child {
+    flex: 0 0 28px !important;
+    height: 28px !important;
+    min-height: 28px !important;
+    padding: 2px 10px !important;
+  }
+}
 
-  /* Keep the complete form inside its available screen area on desktop. */
-  @media (min-width:900px) {
-    #adminScreen .mg-form-layout,#pantryScreen .mg-form-layout {
-      display:flex !important; flex-direction:column !important;
-      width:100% !important; height:calc(100dvh - 116px) !important;
-      max-height:calc(100dvh - 116px) !important; min-height:0 !important;
-      overflow:hidden !important; gap:5px !important; padding:6px !important;
-      box-sizing:border-box !important;
-    }
-    #adminScreen .mg-toolbar-row,#pantryScreen .mg-toolbar-row {
-      flex:0 0 31px !important; height:31px !important; min-height:31px !important;
-      margin:0 !important;
-    }
-    #adminScreen .mg-toolbar-row button,#adminScreen .mg-toolbar-row label,
-    #pantryScreen .mg-toolbar-row button,#pantryScreen .mg-toolbar-row label {
-      height:29px !important; min-height:29px !important; font-size:10px !important;
-    }
-    #adminScreen .mg-sheet-tools,#pantryScreen .mg-sheet-tools {
-      flex:0 0 25px !important; min-height:25px !important; height:25px !important;
-      display:flex !important; flex-wrap:nowrap !important; gap:3px !important;
-      overflow:hidden !important; margin:0 !important; padding:1px 0 !important;
-    }
-    #adminScreen .mg-sheet-tools button,#pantryScreen .mg-sheet-tools button {
-      min-height:22px !important; height:22px !important; padding:2px 6px !important;
-      font-size:9px !important; white-space:nowrap !important;
-    }
-    #adminScreen .mg-category-selector-row,#pantryScreen .mg-category-selector-row {
-      flex:0 0 30px !important; height:30px !important; min-height:30px !important;
-      padding:2px 7px !important; margin:0 !important;
-    }
-    #adminScreen .mg-category-selector-row label,#pantryScreen .mg-category-selector-row label {font-size:10px !important;}
-    #adminScreen .mg-category-selector-row select,#pantryScreen .mg-category-selector-row select {
-      height:25px !important; min-height:25px !important; font-size:10px !important;
-    }
-    #adminScreen .mg-mobile-column-nav,#pantryScreen .mg-mobile-column-nav {display:none !important;}
-    #adminScreen .mg-grid-panel,#pantryScreen .mg-grid-panel {
-      flex:1 1 0 !important; min-height:0 !important; height:auto !important; overflow:hidden !important;
-    }
-    #adminScreen .mg-grid-viewport,#pantryScreen .mg-grid-viewport {
-      flex:1 1 0 !important; min-height:0 !important; height:100% !important;
-      overflow:hidden !important;
-    }
-    #adminScreen #mgTransposedTable th.sticky-header,#pantryScreen #mgTransposedTable th.sticky-header {
-      height:clamp(19px,2.55vh,24px) !important; max-height:24px !important;
-    }
-    #adminScreen #mgTransposedTable td,#pantryScreen #mgTransposedTable td {
-      height:clamp(19px,2.55vh,24px) !important; max-height:24px !important;
-    }
-    #adminScreen .mg-grid-panel>div:last-child,#pantryScreen .mg-grid-panel>div:last-child {
-      flex:0 0 29px !important; height:29px !important; min-height:29px !important;
-    }
+/* ---------- 2, 3, 4 & 5. MOBILE – MEETING FORM (max-width: 899px) ---------- */
+@media (max-width: 899px) {
+  #adminScreen:has(.mg-form-layout),
+  #pantryScreen:has(.mg-form-layout) {
+    overflow: hidden !important;
+  }
+  #adminScreen:has(.mg-form-layout) > .top-header {
+    margin-bottom: 2px !important;
+    min-height: 46px !important;
+    height: 46px !important;
+    flex: 0 0 46px !important;
+    padding: 4px 10px !important;
+  }
+  #adminContentArea:has(.mg-form-layout) {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+    padding: 3px 4px 4px !important;
+  }
+  #pantryScreen #pantryContentArea:has(.mg-form-layout) {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+    padding: 44px 4px 4px !important;
+  }
+  #adminContent:has(.mg-form-layout),
+  #pantryContent:has(.mg-form-layout) {
+    display: flex !important;
+    flex-direction: column !important;
+    flex: 1 1 auto !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+    padding: 0 !important;
+  }
+  #adminScreen .mg-form-layout,
+  #pantryScreen .mg-form-layout {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-rows: 30px 26px 28px minmax(0, 1fr) !important;
+    flex: 1 1 auto !important;
+    height: calc(100dvh - 58px) !important;
+    max-height: 100% !important;
+    min-height: 0 !important;
+    width: 100% !important;
+    gap: 3px !important;
+    padding: 4px !important;
+    margin: 0 !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
+    border-radius: 10px !important;
+  }
+  #adminContent:has(.mg-form-layout) .mg-form-layout,
+  #pantryContent:has(.mg-form-layout) .mg-form-layout {
+    height: 100% !important;
+    max-height: 100% !important;
   }
 
-  /* Mobile: compact controls and show the whole entry grid without page/table scrolling. */
-  @media (max-width:899px) {
-    #adminScreen .mg-form-layout,#pantryScreen .mg-form-layout {
-      display:flex !important; flex-direction:column !important;
-      width:100% !important; height:calc(100dvh - 82px) !important;
-      max-height:calc(100dvh - 82px) !important; min-height:0 !important;
-      overflow:hidden !important; gap:3px !important; padding:4px !important;
-      box-sizing:border-box !important;
-    }
-    #adminScreen .mg-toolbar-row,#pantryScreen .mg-toolbar-row {
-      flex:0 0 29px !important; height:29px !important; min-height:29px !important;
-      gap:2px !important; margin:0 !important;
-    }
-    #adminScreen .mg-toolbar-row button,#adminScreen .mg-toolbar-row label,
-    #pantryScreen .mg-toolbar-row button,#pantryScreen .mg-toolbar-row label {
-      height:27px !important; min-height:27px !important; padding:0 2px !important;
-      font-size:8px !important; line-height:1 !important;
-    }
-    #adminScreen .mg-sheet-tools,#pantryScreen .mg-sheet-tools {
-      display:flex !important; flex:0 0 22px !important; height:22px !important;
-      min-height:22px !important; flex-wrap:nowrap !important; gap:2px !important;
-      overflow:hidden !important; margin:0 !important; padding:0 !important;
-    }
-    #adminScreen .mg-sheet-tools button,#pantryScreen .mg-sheet-tools button {
-      min-width:0 !important; height:21px !important; min-height:21px !important;
-      padding:1px 4px !important; font-size:8px !important; white-space:nowrap !important;
-    }
-    #adminScreen .mg-category-selector-row,#pantryScreen .mg-category-selector-row {
-      flex:0 0 27px !important; height:27px !important; min-height:27px !important;
-      padding:2px 5px !important; margin:0 !important; gap:5px !important;
-    }
-    #adminScreen .mg-category-selector-row label,#pantryScreen .mg-category-selector-row label {font-size:9px !important;}
-    #adminScreen .mg-category-selector-row select,#pantryScreen .mg-category-selector-row select {
-      height:23px !important; min-height:23px !important; max-width:58% !important;
-      font-size:9px !important; padding:1px 4px !important;
-    }
-    #adminScreen .mg-mobile-column-nav,#pantryScreen .mg-mobile-column-nav {display:none !important;}
-    #adminScreen .mg-grid-panel,#pantryScreen .mg-grid-panel {
-      display:flex !important; flex:1 1 0 !important; min-height:0 !important;
-      height:auto !important; overflow:hidden !important;
-    }
-    #adminScreen .mg-grid-viewport,#pantryScreen .mg-grid-viewport {
-      flex:1 1 0 !important; min-height:0 !important; height:100% !important;
-      overflow:hidden !important; overflow-x:hidden !important; overflow-y:hidden !important;
-    }
-    #adminScreen #mgTransposedTable,#pantryScreen #mgTransposedTable {
-      width:100% !important; min-width:100% !important; table-layout:fixed !important;
-    }
-    #adminScreen #mgTransposedTable th.sticky-header,#pantryScreen #mgTransposedTable th.sticky-header {
-      width:66px !important; min-width:66px !important; max-width:66px !important;
-      height:clamp(17px,2.65vh,22px) !important; max-height:22px !important;
-      padding:1px 2px !important; font-size:7px !important; line-height:1 !important;
-      white-space:normal !important; overflow-wrap:anywhere !important;
-    }
-    #adminScreen #mgTransposedTable td,#pantryScreen #mgTransposedTable td {
-      width:auto !important; min-width:0 !important; height:clamp(17px,2.65vh,22px) !important;
-      max-height:22px !important; padding:0 !important; overflow:hidden !important;
-    }
-    #adminScreen #mgTransposedTable .mg-cmp-inp,#pantryScreen #mgTransposedTable .mg-cmp-inp {
-      width:100% !important; min-width:0 !important; height:100% !important;
-      min-height:0 !important; padding:1px !important; font-size:7px !important;
-      line-height:1 !important; text-align:center !important;
-    }
-    #adminScreen .mg-grid-panel>div:last-child,#pantryScreen .mg-grid-panel>div:last-child {
-      flex:0 0 25px !important; height:25px !important; min-height:25px !important;
-      padding:2px 5px !important; font-size:8px !important;
-    }
-    #adminScreen .mg-grid-panel>div:last-child span,#pantryScreen .mg-grid-panel>div:last-child span {font-size:9px !important;}
+  /* First Row: Fmt, Imp, Hist, Clr, Save (No Horizontal Scrolling) */
+  #adminScreen .mg-toolbar-row,
+  #pantryScreen .mg-toolbar-row {
+    grid-column: 1 !important;
+    grid-row: 1 !important;
+    display: flex !important;
+    flex-flow: row nowrap !important;
+    align-items: center !important;
+    gap: 3px !important;
+    height: 30px !important;
+    min-height: 30px !important;
+    padding: 2px !important;
+    margin: 0 !important;
+    overflow: hidden !important;
   }
-  @media (max-width:380px) {
-    #adminScreen #mgTransposedTable th.sticky-header,#pantryScreen #mgTransposedTable th.sticky-header {
-      width:58px !important; min-width:58px !important; max-width:58px !important; font-size:6.5px !important;
-    }
+  #adminScreen .mg-toolbar-row button,
+  #adminScreen .mg-toolbar-row label,
+  #pantryScreen .mg-toolbar-row button,
+  #pantryScreen .mg-toolbar-row label {
+    flex: 1 1 0 !important;
+    min-width: 0 !important;
+    width: auto !important;
+    height: 25px !important;
+    min-height: 25px !important;
+    padding: 0 2px !important;
+    margin: 0 !important;
+    font-size: clamp(8px, 2.3vw, 10px) !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
   }
-</style>
 
+  /* Second Row: Cut, Copy, Paste, Undo, Redo, Column, Clear Col, Find (Zero Horizontal Scroll) */
+  #adminScreen .mg-sheet-tools,
+  #pantryScreen .mg-sheet-tools {
+    grid-column: 1 !important;
+    grid-row: 2 !important;
+    display: grid !important;
+    grid-template-columns: 0.85fr 0.95fr 1fr 0.95fr 0.95fr 1.2fr 1.25fr 0.85fr !important;
+    align-items: center !important;
+    gap: 2px !important;
+    height: 26px !important;
+    min-height: 26px !important;
+    padding: 2px !important;
+    margin: 0 !important;
+    overflow: hidden !important;
+  }
+  #adminScreen .mg-sheet-tools button,
+  #pantryScreen .mg-sheet-tools button {
+    width: 100% !important;
+    min-width: 0 !important;
+    height: 21px !important;
+    min-height: 21px !important;
+    padding: 0 1px !important;
+    margin: 0 !important;
+    font-size: clamp(6.4px, 1.82vw, 8.8px) !important;
+    letter-spacing: -0.25px !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
 
-<!-- ===== MEETING FORM FULL-VIEWPORT + TOOLBAR POLISH v1076 (CSS only) ===== -->
-<style id="dau-meeting-form-fit-screen-v1076">
-@media (min-width:900px) {
-  /* Recover the vertical space lost by the previous viewport offset. */
-  #adminScreen .mg-form-layout,#pantryScreen .mg-form-layout {
-    height:calc(100dvh - 76px) !important;
-    max-height:calc(100dvh - 76px) !important;
-    min-height:0 !important;
-    padding:5px !important;
-    gap:4px !important;
+  /* Third Row: Department & Sub Category */
+  #adminScreen .mg-category-selector-row,
+  #pantryScreen .mg-category-selector-row {
+    grid-column: 1 !important;
+    grid-row: 3 !important;
+    display: grid !important;
+    grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr) !important;
+    align-items: center !important;
+    gap: 4px !important;
+    height: 28px !important;
+    min-height: 28px !important;
+    padding: 2px 5px !important;
+    margin: 0 !important;
+    overflow: hidden !important;
   }
-  /* Compact each table row so all entry fields, including Action, remain visible. */
-  #adminScreen #mgTransposedTable,#pantryScreen #mgTransposedTable {
-    width:100% !important;
-    table-layout:fixed !important;
-    border-collapse:collapse !important;
+  #adminScreen .mg-category-selector-row label,
+  #pantryScreen .mg-category-selector-row label {
+    font-size: clamp(7.8px, 2.15vw, 9.5px) !important;
+    margin: 0 !important;
+    white-space: nowrap !important;
   }
-  #adminScreen #mgTransposedTable th.sticky-header,#pantryScreen #mgTransposedTable th.sticky-header {
-    height:21px !important; min-height:21px !important; max-height:21px !important;
-    padding:1px 5px !important; box-sizing:border-box !important;
-    font-size:9px !important; line-height:1 !important;
+  #adminScreen .mg-category-selector-row select,
+  #pantryScreen .mg-category-selector-row select {
+    width: 100% !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    height: 23px !important;
+    min-height: 23px !important;
+    margin: 0 !important;
+    padding: 1px 14px 1px 4px !important;
+    font-size: clamp(8px, 2.2vw, 10px) !important;
   }
-  #adminScreen #mgTransposedTable td,#pantryScreen #mgTransposedTable td {
-    height:21px !important; min-height:21px !important; max-height:21px !important;
-    padding:0 2px !important; box-sizing:border-box !important;
-    overflow:hidden !important;
+
+  /* Hide Column Pager; Show All Columns Auto-Adjusted in Single Screen (Zero Scroll) */
+  #adminScreen #mgMobileColumnNav,
+  #pantryScreen #mgMobileColumnNav {
+    display: none !important;
+    height: 0 !important;
+    min-height: 0 !important;
   }
-  #adminScreen #mgTransposedTable td input,#adminScreen #mgTransposedTable td select,
-  #adminScreen #mgTransposedTable td textarea,
-  #pantryScreen #mgTransposedTable td input,#pantryScreen #mgTransposedTable td select,
-  #pantryScreen #mgTransposedTable td textarea {
-    height:19px !important; min-height:19px !important; max-height:19px !important;
-    padding:0 3px !important; box-sizing:border-box !important;
-    font-size:9px !important; line-height:1 !important;
+  #adminScreen .mg-mobile-hidden-cell,
+  #pantryScreen .mg-mobile-hidden-cell {
+    display: table-cell !important;
   }
-  #adminScreen #mgTransposedTable td button,#pantryScreen #mgTransposedTable td button {
-    height:18px !important; min-height:18px !important; padding:0 4px !important;
-    font-size:8px !important; margin:0 2px !important;
+  #adminScreen .mg-grid-panel,
+  #pantryScreen .mg-grid-panel {
+    grid-column: 1 !important;
+    grid-row: 4 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    min-height: 0 !important;
+    height: 100% !important;
+    overflow: hidden !important;
   }
-  #adminScreen .mg-grid-panel>div:last-child,#pantryScreen .mg-grid-panel>div:last-child {
-    flex:0 0 25px !important; height:25px !important; min-height:25px !important;
-    padding:2px 8px !important;
+  #adminScreen .mg-grid-viewport,
+  #pantryScreen .mg-grid-viewport {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    height: 100% !important;
+    overflow: hidden !important;
+  }
+  #adminScreen #mgTransposedTable,
+  #pantryScreen #mgTransposedTable {
+    width: 100% !important;
+    min-width: 0 !important;
+    height: 100% !important;
+    table-layout: fixed !important;
+    border-collapse: collapse !important;
+  }
+  #adminScreen #mgTransposedTable th.sticky-header,
+  #pantryScreen #mgTransposedTable th.sticky-header {
+    width: 60px !important;
+    min-width: 60px !important;
+    max-width: 60px !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    padding: 0 3px !important;
+    font-size: clamp(6.8px, 1.9vw, 8.5px) !important;
+    line-height: 1.02 !important;
+    vertical-align: middle !important;
+  }
+  #adminScreen #mgTransposedTable td,
+  #pantryScreen #mgTransposedTable td {
+    width: auto !important;
+    min-width: 0 !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    padding: 0 1px !important;
+    vertical-align: middle !important;
+  }
+  #adminScreen #mgTransposedTable .mg-cmp-inp,
+  #pantryScreen #mgTransposedTable .mg-cmp-inp {
+    width: 100% !important;
+    min-width: 0 !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0 1px !important;
+    font-size: clamp(7.2px, 2vw, 9px) !important;
+    line-height: 1 !important;
+    text-align: center !important;
+  }
+  #adminScreen #mgTransposedTable td button,
+  #pantryScreen #mgTransposedTable td button {
+    width: calc(100% - 2px) !important;
+    height: 16px !important;
+    min-height: 16px !important;
+    max-height: 18px !important;
+    margin: 0 1px !important;
+    padding: 0 1px !important;
+    font-size: 7px !important;
+    line-height: 1 !important;
+  }
+  #adminScreen .mg-grid-panel > div:last-child,
+  #pantryScreen .mg-grid-panel > div:last-child {
+    flex: 0 0 24px !important;
+    height: 24px !important;
+    min-height: 24px !important;
+    padding: 1px 6px !important;
+    font-size: 9px !important;
+  }
+  #adminScreen .mg-grid-panel > div:last-child span,
+  #pantryScreen .mg-grid-panel > div:last-child span {
+    font-size: 11px !important;
   }
 }
-/* Distinct, smaller action buttons in the first toolbar row. */
-#adminScreen .mg-toolbar-row button[onclick*="downloadMgFormat"],
-#pantryScreen .mg-toolbar-row button[onclick*="downloadMgFormat"] {
-  background:#e8f1ff !important; color:#174ea6 !important;
-  border:1px solid #b9d1f5 !important; box-shadow:none !important;
-}
-#adminScreen .mg-toolbar-row label:has(input[type="file"]),
-#pantryScreen .mg-toolbar-row label:has(input[type="file"]) {
-  background:#e8f7ef !important; color:#087443 !important;
-  border:1px solid #b9e4cc !important; box-shadow:none !important;
-}
-#adminScreen .mg-toolbar-row button[onclick*="openMgHistory"],
-#pantryScreen .mg-toolbar-row button[onclick*="openMgHistory"] {
-  background:#fff5df !important; color:#925500 !important;
-  border:1px solid #f0d49a !important; box-shadow:none !important;
-}
-#adminScreen .mg-toolbar-row button[onclick*="submitMgForm"],
-#pantryScreen .mg-toolbar-row button[onclick*="submitMgForm"] {
-  background:#08784f !important; color:#fff !important;
-  border:1px solid #066441 !important; box-shadow:none !important;
-}
-#adminScreen .mg-toolbar-row button,#adminScreen .mg-toolbar-row label,
-#pantryScreen .mg-toolbar-row button,#pantryScreen .mg-toolbar-row label {
-  border-radius:7px !important; font-weight:800 !important;
-}
-#adminScreen .mg-category-selector-row,#pantryScreen .mg-category-selector-row {
-  background:#f1f6ff !important; border-color:#c8d9f2 !important;
-  border-radius:7px !important;
-}
-#adminScreen .mg-category-selector-row label[for="mgEntryType"],
-#pantryScreen .mg-category-selector-row label[for="mgEntryType"] {
-  color:#244c7d !important; font-weight:800 !important;
-}
-#adminScreen #mgEntryType,#pantryScreen #mgEntryType {
-  background:#fff !important; color:#173f70 !important;
-  border:1px solid #a9c3e6 !important; border-radius:6px !important;
-}
-@media (max-width:899px) {
-  #adminScreen .mg-toolbar-row button,#adminScreen .mg-toolbar-row label,
-  #pantryScreen .mg-toolbar-row button,#pantryScreen .mg-toolbar-row label {
-    height:25px !important; min-height:25px !important; font-size:8px !important;
+
+/* ---------- 2, 7 & 8. MOBILE – MEETING & GUEST HISTORY (max-width: 899px) ---------- */
+@media (max-width: 899px) {
+  /* Header with ✕ close button cleanly aligned */
+  #mgHistoryPopupOverlay > div > div:first-child {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 8px !important;
+    padding: 4px 10px !important;
+    min-height: 36px !important;
+    height: 36px !important;
   }
+  #mgHistoryPopupOverlay > div > div:first-child h3 {
+    margin: 0 !important;
+    font-size: 13px !important;
+    line-height: 1.1 !important;
+  }
+  #mgHistoryPopupOverlay > div > div:first-child button {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex: 0 0 28px !important;
+    width: 28px !important;
+    min-width: 28px !important;
+    height: 28px !important;
+    min-height: 28px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border-radius: 6px !important;
+    font-size: 16px !important;
+    line-height: 1 !important;
+  }
+
+  /* Filter wrapper: tight padding, zero horizontal scroll */
+  #mgHistoryPopupOverlay > div > div:nth-child(2) {
+    padding: 5px 5px 6px !important;
+  }
+  #mgHistoryPopupOverlay .mg-history-filter-shell {
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow: hidden !important;
+    white-space: normal !important;
+    padding: 0 !important;
+  }
+
+  /* 20-column Mobile Grid (ONLY for Mobile – EXACTLY 2 CLEAN EVEN LINES):
+     Row 1 (5 equal items, 20% each): Month, Vendors, Category, Locations, Types
+     Row 2 (4 equal items, 25% each): Pantry Boys, Search, Fix Purpose, Fix Location */
+  #mgHistoryPopupOverlay .mg-history-filter-shell .mg-history-filters {
+    display: grid !important;
+    grid-template-columns: repeat(20, minmax(0, 1fr)) !important;
+    gap: 4px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    align-items: center !important;
+    overflow: hidden !important;
+  }
+  /* High-specificity width reset on every filter ID (overrides old 88px/104px/108px/118px rules) */
+  #mgHistoryPopupOverlay .mg-history-filter-shell .mg-history-filters > #mgPopupMonthFilter,
+  #mgHistoryPopupOverlay .mg-history-filter-shell .mg-history-filters > #mgPopupVendorFilter,
+  #mgHistoryPopupOverlay .mg-history-filter-shell .mg-history-filters > #mgPopupHeadFilter,
+  #mgHistoryPopupOverlay .mg-history-filter-shell .mg-history-filters > #mgPopupLocationFilter,
+  #mgHistoryPopupOverlay .mg-history-filter-shell .mg-history-filters > #mgPopupTypeFilter,
+  #mgHistoryPopupOverlay .mg-history-filter-shell .mg-history-filters > #mgPopupPantryFilter,
+  #mgHistoryPopupOverlay .mg-history-filter-shell .mg-history-filters > #mgPopupSearchFilter {
+    display: block !important;
+    flex: none !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    height: 29px !important;
+    min-height: 29px !important;
+    margin: 0 !important;
+    padding: 2px 4px !important;
+    border-radius: 6px !important;
+    font-size: clamp(8px, 2.2vw, 10px) !important;
+    line-height: 1.15 !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    box-sizing: border-box !important;
+  }
+  #mgHistoryPopupOverlay .mg-history-filter-shell .mg-history-filters > #mgPopupMonthFilter,
+  #mgHistoryPopupOverlay .mg-history-filter-shell .mg-history-filters > #mgPopupVendorFilter,
+  #mgHistoryPopupOverlay .mg-history-filter-shell .mg-history-filters > #mgPopupHeadFilter,
+  #mgHistoryPopupOverlay .mg-history-filter-shell .mg-history-filters > #mgPopupLocationFilter,
+  #mgHistoryPopupOverlay .mg-history-filter-shell .mg-history-filters > #mgPopupTypeFilter,
+  #mgHistoryPopupOverlay .mg-history-filter-shell .mg-history-filters > #mgPopupPantryFilter {
+    padding-right: 12px !important;
+    background-position: calc(100% - 6px) 50%, calc(100% - 3px) 50% !important;
+    background-size: 3.5px 3.5px, 3.5px 3.5px !important;
+  }
+
+  /* Row 1: 5 Equal Filters (20% each) */
+  #mgHistoryPopupOverlay .mg-history-filter-shell .mg-history-filters > #mgPopupMonthFilter    { grid-column: 1 / span 4 !important; grid-row: 1 !important; }
+  #mgHistoryPopupOverlay .mg-history-filter-shell .mg-history-filters > #mgPopupVendorFilter   { grid-column: 5 / span 4 !important; grid-row: 1 !important; }
+  #mgHistoryPopupOverlay .mg-history-filter-shell .mg-history-filters > #mgPopupHeadFilter     { grid-column: 9 / span 4 !important; grid-row: 1 !important; }
+  #mgHistoryPopupOverlay .mg-history-filter-shell .mg-history-filters > #mgPopupLocationFilter { grid-column: 13 / span 4 !important; grid-row: 1 !important; }
+  #mgHistoryPopupOverlay .mg-history-filter-shell .mg-history-filters > #mgPopupTypeFilter     { grid-column: 17 / span 4 !important; grid-row: 1 !important; }
+
+  /* Row 2: 4 Equal Controls (25% each) – Pantry Boys, Search, Fix Purpose, Fix Location */
+  #mgHistoryPopupOverlay .mg-history-filter-shell .mg-history-filters > #mgPopupPantryFilter   { grid-column: 1 / span 5 !important; grid-row: 2 !important; }
+  #mgHistoryPopupOverlay .mg-history-filter-shell .mg-history-filters > #mgPopupSearchFilter   { grid-column: 6 / span 5 !important; grid-row: 2 !important; padding: 2px 5px !important; }
+
+  #mgHistoryPopupOverlay .mg-history-filter-shell .mg-history-filters > button.mg-filter-action {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex: none !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    height: 29px !important;
+    min-height: 29px !important;
+    margin: 0 !important;
+    padding: 2px 3px !important;
+    border-radius: 6px !important;
+    font-size: clamp(7.8px, 2.15vw, 9.8px) !important;
+    line-height: 1 !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    box-sizing: border-box !important;
+  }
+  #mgHistoryPopupOverlay .mg-history-filter-shell .mg-history-filters > button.mg-filter-action.fix[onclick*="openBulkReplacePurposeModal"] {
+    grid-column: 11 / span 5 !important;
+    grid-row: 2 !important;
+  }
+  #mgHistoryPopupOverlay .mg-history-filter-shell .mg-history-filters > button.mg-filter-action.fix[onclick*="openBulkFixMeetingLocation"] {
+    grid-column: 16 / span 5 !important;
+    grid-row: 2 !important;
+  }
+  #mgHistoryPopupOverlay .mg-history-filter-shell .mg-history-filters > button.mg-filter-action.pending {
+    grid-column: 1 / -1 !important;
+    grid-row: 3 !important;
+  }
+  #mgHistoryPopupOverlay .mg-history-filter-shell .mg-history-filters > button.mg-filter-action.pending[style*="display:none"],
+  #mgHistoryPopupOverlay .mg-history-filter-shell .mg-history-filters > button.mg-filter-action.pending[style*="display: none"] {
+    display: none !important;
+  }
+
+  /* Mobile History List & Entry Cards */
+  #mgHistoryPopupOverlay #mgHistoryListPopup {
+    padding: 6px 6px 16px !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+  }
+  #mgHistoryPopupOverlay .mg-history-table-wrap {
+    display: none !important;
+  }
+  #mgHistoryPopupOverlay .mg-mobile-cards {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 7px !important;
+    width: 100% !important;
+  }
+  #mgHistoryPopupOverlay .mg-mobile-slip {
+    width: 100% !important;
+    padding: 8px !important;
+    border-radius: 9px !important;
+    overflow: hidden !important;
+  }
+  #mgHistoryPopupOverlay .mg-mobile-slip-top {
+    font-size: 9.5px !important;
+    gap: 5px !important;
+    padding-bottom: 5px !important;
+    margin-bottom: 5px !important;
+  }
+  #mgHistoryPopupOverlay .mg-mobile-purpose {
+    font-size: 11.5px !important;
+    line-height: 1.25 !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere !important;
+    margin: 2px 0 6px !important;
+  }
+  #mgHistoryPopupOverlay .mg-mobile-fields {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 5px 8px !important;
+  }
+  #mgHistoryPopupOverlay .mg-mobile-fields > div {
+    min-width: 0 !important;
+    overflow: visible !important;
+  }
+  #mgHistoryPopupOverlay .mg-mobile-fields small {
+    font-size: 8.5px !important;
+  }
+  #mgHistoryPopupOverlay .mg-mobile-fields strong {
+    font-size: 10px !important;
+    line-height: 1.25 !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere !important;
+  }
+  #mgHistoryPopupOverlay .mg-mobile-fields label {
+    font-size: 9px !important;
+    line-height: 1.2 !important;
+    white-space: normal !important;
+    flex-wrap: nowrap !important;
+  }
+  #mgHistoryPopupOverlay .mg-mobile-item {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) auto auto auto !important;
+    gap: 5px !important;
+    font-size: 9.5px !important;
+    padding: 4px 0 !important;
+  }
+  #mgHistoryPopupOverlay .mg-mobile-item-name {
+    white-space: normal !important;
+    overflow-wrap: anywhere !important;
+  }
+  #mgHistoryPopupOverlay .mg-mobile-total {
+    font-size: 10.5px !important;
+    padding: 5px 0 !important;
+  }
+  /* 5 Action Buttons: Preview, Review, Full Edit, Quick Edit, Delete (Never Cut Off) */
+  #mgHistoryPopupOverlay .mg-mobile-actions {
+    display: grid !important;
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+    gap: 3px !important;
+    width: 100% !important;
+    padding-top: 6px !important;
+    margin-top: 2px !important;
+  }
+  #mgHistoryPopupOverlay .mg-mobile-actions button {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    height: 27px !important;
+    min-height: 27px !important;
+    padding: 2px 1px !important;
+    margin: 0 !important;
+    border-radius: 5px !important;
+    font-size: clamp(7px, 2.05vw, 9.5px) !important;
+    font-weight: 700 !important;
+    line-height: 1 !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+  #mgHistoryPopupOverlay .mg-mobile-actions button:nth-child(1) {
+    background: #fff7df !important; color: #a16207 !important; border: 1px solid #f4d78b !important;
+  }
+  #mgHistoryPopupOverlay .mg-mobile-actions button:nth-child(2) {
+    background: #f4efff !important; color: #6d42b5 !important; border: 1px solid #d9c8ff !important;
+  }
+  #mgHistoryPopupOverlay .mg-mobile-actions button:nth-child(3) {
+    background: #eaf4ff !important; color: #1765a9 !important; border: 1px solid #c5e0fa !important;
+  }
+  #mgHistoryPopupOverlay .mg-mobile-actions button:nth-child(4) {
+    background: #ecfdf5 !important; color: #047857 !important; border: 1px solid #a7f3d0 !important;
+  }
+  #mgHistoryPopupOverlay .mg-mobile-actions button:nth-child(5) {
+    background: #fff0f0 !important; color: #c52b36 !important; border: 1px solid #f5c2c7 !important;
+  }
+}
+
+/* ---------- 9. TOTAL SUMMARY – ALL 9 METRICS FULLY VISIBLE (PC & MOBILE) ---------- */
+#mgHistoryPopupOverlay .mg-history-totalbar {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 5px !important;
+  width: 100% !important;
+  padding: 8px !important;
+  margin-top: 8px !important;
+  margin-bottom: 12px !important;
+  overflow: visible !important;
+  box-sizing: border-box !important;
+}
+#mgHistoryPopupOverlay .mg-history-totalbar span {
+  flex: 1 1 auto !important;
+  min-width: fit-content !important;
+  padding: 4px 7px !important;
+  font-size: clamp(9px, 2.3vw, 11px) !important;
+  line-height: 1.25 !important;
+  white-space: nowrap !important;
+  text-align: center !important;
+}
+
+/* Editable Auto + Manual Rate styling */
+#adminScreen #mgTransposedTable input.rate-inp,
+#pantryScreen #mgTransposedTable input.rate-inp,
+#adminScreen .meeting-entry-compact input.item-rate,
+#pantryScreen .meeting-entry-compact input.item-rate {
+  cursor: text !important;
+  pointer-events: auto !important;
+  background: #eef8f2 !important;
+  color: #087443 !important;
+  font-weight: 800 !important;
+}
+#adminScreen #mgTransposedTable input.rate-inp:focus,
+#pantryScreen #mgTransposedTable input.rate-inp:focus {
+  background: #ffffff !important;
+  outline: 2px solid #087443 !important;
+  outline-offset: -2px !important;
 }
 </style>
 
