@@ -3,7 +3,7 @@
 <head>
 <script>
     // ⚠️ જ્યારે પણ તમે ગિટહબ પર નવો કોડ નાખો, ત્યારે આ વર્ઝન નંબર બદલી નાખવો (દા.ત. 1.0.1 થી 1.0.2)
-    const APP_VERSION = "1.0.81"; 
+    const APP_VERSION = "1.0.85"; 
     const currentAppVersion = localStorage.getItem('dau_pantry_version');
 
     if (currentAppVersion !== APP_VERSION) {
@@ -5175,10 +5175,27 @@
             // ============================================================
             //  WORKERS TEA SUPERVISOR SYSTEM
             // ============================================================
-            function loadWorkersTeaData(month) {
+            let activeWorkersTeaRef = null;
+            let activeWorkersTeaHandler = null;
+            function loadWorkersTeaData(month, onLoaded) {
                 if (!month) return;
+                if (activeWorkersTeaRef && activeWorkersTeaHandler) {
+                    activeWorkersTeaRef.off('value', activeWorkersTeaHandler);
+                }
                 workersTeaMonth = month;
-                db.ref('Workers_Tea/' + month).on('value', snap => { workersTeaData = snap.val() || {}; });
+                activeWorkersTeaRef = db.ref('Workers_Tea/' + month);
+                activeWorkersTeaHandler = snap => {
+                    workersTeaData = snap.val() || {};
+                    if (typeof onLoaded === 'function') {
+                        const cb = onLoaded;
+                        onLoaded = null;
+                        cb(workersTeaData);
+                    }
+                    if (typeof window.refreshWorkersTeaGridFromDb === 'function') {
+                        window.refreshWorkersTeaGridFromDb();
+                    }
+                };
+                activeWorkersTeaRef.on('value', activeWorkersTeaHandler);
             }
 
             function saveAllWorkersTea(month, deptContainer) {
@@ -5558,187 +5575,1000 @@
             }
 
             // ============================================================
-            //  WORKERS TEA ADMIN RENDER
+            //  WORKERS TEA ADMIN — FULL-PAGE PROFESSIONAL BLUE & WHITE UI
             // ============================================================
+            window.wtActiveDept = window.wtActiveDept || 'All';
+            window._wtHasUnsavedEdits = false;
+            window._wtLastGeneratedLinks = window._wtLastGeneratedLinks || {};
+
+            if (typeof window.shareLink !== 'function') {
+                window.shareLink = function(link, dept) {
+                    const msg = `DAU Pantry Service - ${dept} Workers Tea Entry Link (Valid 24 Hours):\n${link}`;
+                    if (navigator.share) {
+                        navigator.share({ title: `${dept} Workers Tea Entry`, text: msg, url: link }).catch(() => {});
+                    } else {
+                        const waUrl = 'https://wa.me/?text=' + encodeURIComponent(msg);
+                        window.open(waUrl, '_blank');
+                    }
+                };
+            }
+
+            window.wtGetCurrentMonth = function() {
+                const picker = document.getElementById('workersTeaMonthPicker');
+                return (picker && picker.value) ? picker.value : (workersTeaMonth || new Date().toISOString().slice(0, 7));
+            };
+
+            window.wtBuildDeptGridMarkup = function(dept, month, dataObj, splitMode) {
+                const [yy, mm] = month.split('-');
+                const daysInMonth = new Date(Number(yy), Number(mm), 0).getDate();
+                const isAll = dept === 'All';
+                const isSec = dept === 'Security';
+                const src = dataObj || workersTeaData || {};
+                const useSplit = (typeof splitMode === 'boolean')
+                    ? splitMode
+                    : window.matchMedia('(min-width: 900px)').matches;
+
+                const buildTable = (startDay, endDay, padRowsTo, showTfoot) => {
+                    let colgroup = '';
+                    let thead = '';
+                    let dataCols = 2;
+                    if (isAll) {
+                        dataCols = 8;
+                        colgroup = useSplit
+                            ? `<colgroup><col style="width:15%"><col style="width:9.8%"><col style="width:9.8%"><col style="width:9.8%"><col style="width:9.8%"><col style="width:9.8%"><col style="width:9.8%"><col style="width:9.8%"><col style="width:9.8%"><col style="width:6.6%"></colgroup>`
+                            : `<colgroup><col style="width:14%"><col style="width:10%"><col style="width:10%"><col style="width:10%"><col style="width:10%"><col style="width:10%"><col style="width:10%"><col style="width:10%"><col style="width:10%"><col style="width:6%"></colgroup>`;
+                        thead = `
+                            <tr>
+                                <th rowspan="2" class="wt-th-date">Date</th>
+                                <th colspan="2" class="wt-th-grp">HK</th>
+                                <th colspan="2" class="wt-th-grp">Garden</th>
+                                <th colspan="2" class="wt-th-grp">Sec (D)</th>
+                                <th colspan="2" class="wt-th-grp">Sec (N)</th>
+                                <th rowspan="2" class="wt-th-clr">✕</th>
+                            </tr>
+                            <tr>
+                                <th class="wt-th-sub">T</th><th class="wt-th-sub">C</th>
+                                <th class="wt-th-sub">T</th><th class="wt-th-sub">C</th>
+                                <th class="wt-th-sub">T</th><th class="wt-th-sub">C</th>
+                                <th class="wt-th-sub">T</th><th class="wt-th-sub">C</th>
+                            </tr>`;
+                    } else if (isSec) {
+                        dataCols = 4;
+                        colgroup = `<colgroup><col style="width:24%"><col style="width:17%"><col style="width:17%"><col style="width:17%"><col style="width:17%"><col style="width:8%"></colgroup>`;
+                        thead = `
+                            <tr>
+                                <th rowspan="2" class="wt-th-date">Date</th>
+                                <th colspan="2" class="wt-th-grp">Security (Day)</th>
+                                <th colspan="2" class="wt-th-grp">Security (Night)</th>
+                                <th rowspan="2" class="wt-th-clr">✕</th>
+                            </tr>
+                            <tr>
+                                <th class="wt-th-sub">Tea</th><th class="wt-th-sub">Coffee</th>
+                                <th class="wt-th-sub">Tea</th><th class="wt-th-sub">Coffee</th>
+                            </tr>`;
+                    } else {
+                        dataCols = 2;
+                        colgroup = `<colgroup><col style="width:32%"><col style="width:29%"><col style="width:29%"><col style="width:10%"></colgroup>`;
+                        thead = `
+                            <tr>
+                                <th class="wt-th-date">Date</th>
+                                <th class="wt-th-grp">${dept} Tea</th>
+                                <th class="wt-th-grp">${dept} Coffee</th>
+                                <th class="wt-th-clr">✕</th>
+                            </tr>`;
+                    }
+
+                    let tbody = '';
+                    let count = 0;
+                    for (let d = startDay; d <= endDay; d++) {
+                        count++;
+                        const dd = String(d).padStart(2, '0');
+                        const dateStr = `${yy}-${mm}-${dd}`;
+                        const dateObj = new Date(Number(yy), Number(mm) - 1, d);
+                        const dow = dateObj.getDay();
+                        const dayShort = dateObj.toLocaleDateString('en-US', { weekday: 'short' });
+                        const dateLabel = isAll
+                            ? `${dd}/${mm} <span class="wt-day-tag">${dayShort}</span>`
+                            : `${dd}/${mm}/${yy.slice(-2)} <span class="wt-day-tag">${dayShort}</span>`;
+                        const rowCls = (dow === 0 || dow === 6) ? ' class="wt-weekend"' : '';
+
+                        tbody += `<tr${rowCls} data-day="${d}"><td class="wt-td-date">${dateLabel}</td>`;
+                        if (isAll) {
+                            const hk = src.Housekeeping?.[dateStr] || {};
+                            const gd = src.Garden?.[dateStr] || {};
+                            const sd = src.Security?.[dateStr]?.Day || {};
+                            const sn = src.Security?.[dateStr]?.Night || {};
+                            tbody += `<td><input type="number" inputmode="numeric" class="wt-input-dept wt-cell-inp" data-dept="Housekeeping" data-date="${dateStr}" data-shift="None" data-drink="tea" value="${hk.tea || ''}" min="0" step="1"></td>`;
+                            tbody += `<td><input type="number" inputmode="numeric" class="wt-input-dept wt-cell-inp" data-dept="Housekeeping" data-date="${dateStr}" data-shift="None" data-drink="coffee" value="${hk.coffee || ''}" min="0" step="1"></td>`;
+                            tbody += `<td><input type="number" inputmode="numeric" class="wt-input-dept wt-cell-inp" data-dept="Garden" data-date="${dateStr}" data-shift="None" data-drink="tea" value="${gd.tea || ''}" min="0" step="1"></td>`;
+                            tbody += `<td><input type="number" inputmode="numeric" class="wt-input-dept wt-cell-inp" data-dept="Garden" data-date="${dateStr}" data-shift="None" data-drink="coffee" value="${gd.coffee || ''}" min="0" step="1"></td>`;
+                            tbody += `<td><input type="number" inputmode="numeric" class="wt-input-dept wt-cell-inp" data-dept="Security" data-date="${dateStr}" data-shift="Day" data-drink="tea" value="${sd.tea || ''}" min="0" step="1"></td>`;
+                            tbody += `<td><input type="number" inputmode="numeric" class="wt-input-dept wt-cell-inp" data-dept="Security" data-date="${dateStr}" data-shift="Day" data-drink="coffee" value="${sd.coffee || ''}" min="0" step="1"></td>`;
+                            tbody += `<td><input type="number" inputmode="numeric" class="wt-input-dept wt-cell-inp" data-dept="Security" data-date="${dateStr}" data-shift="Night" data-drink="tea" value="${sn.tea || ''}" min="0" step="1"></td>`;
+                            tbody += `<td><input type="number" inputmode="numeric" class="wt-input-dept wt-cell-inp" data-dept="Security" data-date="${dateStr}" data-shift="Night" data-drink="coffee" value="${sn.coffee || ''}" min="0" step="1"></td>`;
+                        } else if (isSec) {
+                            const sd = src.Security?.[dateStr]?.Day || {};
+                            const sn = src.Security?.[dateStr]?.Night || {};
+                            tbody += `<td><input type="number" inputmode="numeric" class="wt-input-dept wt-cell-inp" data-dept="Security" data-date="${dateStr}" data-shift="Day" data-drink="tea" value="${sd.tea || ''}" min="0" step="1"></td>`;
+                            tbody += `<td><input type="number" inputmode="numeric" class="wt-input-dept wt-cell-inp" data-dept="Security" data-date="${dateStr}" data-shift="Day" data-drink="coffee" value="${sd.coffee || ''}" min="0" step="1"></td>`;
+                            tbody += `<td><input type="number" inputmode="numeric" class="wt-input-dept wt-cell-inp" data-dept="Security" data-date="${dateStr}" data-shift="Night" data-drink="tea" value="${sn.tea || ''}" min="0" step="1"></td>`;
+                            tbody += `<td><input type="number" inputmode="numeric" class="wt-input-dept wt-cell-inp" data-dept="Security" data-date="${dateStr}" data-shift="Night" data-drink="coffee" value="${sn.coffee || ''}" min="0" step="1"></td>`;
+                        } else {
+                            const row = src[dept]?.[dateStr] || {};
+                            tbody += `<td><input type="number" inputmode="numeric" class="wt-input-dept wt-cell-inp" data-dept="${dept}" data-date="${dateStr}" data-shift="None" data-drink="tea" value="${row.tea || ''}" min="0" step="1"></td>`;
+                            tbody += `<td><input type="number" inputmode="numeric" class="wt-input-dept wt-cell-inp" data-dept="${dept}" data-date="${dateStr}" data-shift="None" data-drink="coffee" value="${row.coffee || ''}" min="0" step="1"></td>`;
+                        }
+                        tbody += `<td class="wt-td-clr"><button type="button" class="wt-row-clear-btn" title="Clear Row" onclick="window.wtClearSingleRow(this)">✕</button></td></tr>`;
+                    }
+                    while (count < padRowsTo) {
+                        count++;
+                        tbody += `<tr class="wt-filler-row"><td class="wt-td-date">—</td>${'<td></td>'.repeat(dataCols)}<td class="wt-td-clr"></td></tr>`;
+                    }
+
+                    let tfoot = '';
+                    if (showTfoot) {
+                        if (isAll) {
+                            tfoot = `<tfoot><tr><td class="wt-tf-lbl">TOTAL</td><td class="wt-tf-val" data-sum="Housekeeping|None|tea">0</td><td class="wt-tf-val" data-sum="Housekeeping|None|coffee">0</td><td class="wt-tf-val" data-sum="Garden|None|tea">0</td><td class="wt-tf-val" data-sum="Garden|None|coffee">0</td><td class="wt-tf-val" data-sum="Security|Day|tea">0</td><td class="wt-tf-val" data-sum="Security|Day|coffee">0</td><td class="wt-tf-val" data-sum="Security|Night|tea">0</td><td class="wt-tf-val" data-sum="Security|Night|coffee">0</td><td class="wt-tf-val"></td></tr></tfoot>`;
+                        } else if (isSec) {
+                            tfoot = `<tfoot><tr><td class="wt-tf-lbl">TOTAL</td><td class="wt-tf-val" data-sum="Security|Day|tea">0</td><td class="wt-tf-val" data-sum="Security|Day|coffee">0</td><td class="wt-tf-val" data-sum="Security|Night|tea">0</td><td class="wt-tf-val" data-sum="Security|Night|coffee">0</td><td class="wt-tf-val"></td></tr></tfoot>`;
+                        } else {
+                            tfoot = `<tfoot><tr><td class="wt-tf-lbl">TOTAL</td><td class="wt-tf-val" data-sum="${dept}|None|tea">0</td><td class="wt-tf-val" data-sum="${dept}|None|coffee">0</td><td class="wt-tf-val"></td></tr></tfoot>`;
+                        }
+                    }
+
+                    return `<table class="wt-pro-table ${isAll ? 'wt-mode-all' : ''} ${useSplit ? 'wt-half-table' : 'wt-single-table'}">${colgroup}<thead>${thead}</thead><tbody>${tbody}</tbody>${tfoot}</table>`;
+                };
+
+                if (useSplit) {
+                    const half = Math.ceil(daysInMonth / 2);
+                    let summaryBar = '';
+                    if (isAll) {
+                        summaryBar = `
+                            <div class="wt-summary-footer">
+                                <span class="wt-sf-title">MONTH TOTAL:</span>
+                                <span class="wt-sf-item">HK Tea <b data-sum="Housekeeping|None|tea">0</b></span>
+                                <span class="wt-sf-item">HK Cof <b data-sum="Housekeeping|None|coffee">0</b></span>
+                                <span class="wt-sf-item">Garden Tea <b data-sum="Garden|None|tea">0</b></span>
+                                <span class="wt-sf-item">Garden Cof <b data-sum="Garden|None|coffee">0</b></span>
+                                <span class="wt-sf-item">Sec(D) Tea <b data-sum="Security|Day|tea">0</b></span>
+                                <span class="wt-sf-item">Sec(D) Cof <b data-sum="Security|Day|coffee">0</b></span>
+                                <span class="wt-sf-item">Sec(N) Tea <b data-sum="Security|Night|tea">0</b></span>
+                                <span class="wt-sf-item">Sec(N) Cof <b data-sum="Security|Night|coffee">0</b></span>
+                            </div>`;
+                    } else if (isSec) {
+                        summaryBar = `
+                            <div class="wt-summary-footer">
+                                <span class="wt-sf-title">SECURITY TOTAL:</span>
+                                <span class="wt-sf-item">Day Tea <b data-sum="Security|Day|tea">0</b></span>
+                                <span class="wt-sf-item">Day Coffee <b data-sum="Security|Day|coffee">0</b></span>
+                                <span class="wt-sf-item">Night Tea <b data-sum="Security|Night|tea">0</b></span>
+                                <span class="wt-sf-item">Night Coffee <b data-sum="Security|Night|coffee">0</b></span>
+                            </div>`;
+                    } else {
+                        summaryBar = `
+                            <div class="wt-summary-footer">
+                                <span class="wt-sf-title">${dept.toUpperCase()} TOTAL:</span>
+                                <span class="wt-sf-item">Tea <b data-sum="${dept}|None|tea">0</b></span>
+                                <span class="wt-sf-item">Coffee <b data-sum="${dept}|None|coffee">0</b></span>
+                            </div>`;
+                    }
+                    return `
+                        <div class="wt-split-wrap">
+                            <div class="wt-split-pane wt-split-left">${buildTable(1, half, half, false)}</div>
+                            <div class="wt-split-pane wt-split-right">${buildTable(half + 1, daysInMonth, half, false)}</div>
+                        </div>
+                        ${summaryBar}
+                    `;
+                }
+
+                return `<div class="wt-single-wrap">${buildTable(1, daysInMonth, daysInMonth, true)}</div>`;
+            };
+
+            window.wtCaptureDomToData = function(scopeEl) {
+                const root = scopeEl || document.getElementById('wtGridContainer');
+                if (!root) return null;
+                const snap = JSON.parse(JSON.stringify(workersTeaData || {}));
+                root.querySelectorAll('input.wt-input-dept').forEach(inp => {
+                    const d = inp.dataset.dept, ds = inp.dataset.date, sh = inp.dataset.shift, dr = inp.dataset.drink;
+                    const v = Number(inp.value) || 0;
+                    if (!snap[d]) snap[d] = {};
+                    if (sh !== 'None') {
+                        if (!snap[d][ds]) snap[d][ds] = {};
+                        if (!snap[d][ds][sh]) snap[d][ds][sh] = {};
+                        snap[d][ds][sh][dr] = v || '';
+                    } else {
+                        if (!snap[d][ds]) snap[d][ds] = {};
+                        snap[d][ds][dr] = v || '';
+                    }
+                });
+                return snap;
+            };
+
+            window.wtUpdateLiveTotals = function(scopeEl) {
+                const root = scopeEl || document.getElementById('wtGridContainer') || document.getElementById('supGridContainer');
+                if (!root) return;
+                const sums = {};
+                let totalTea = 0, totalCoffee = 0;
+                root.querySelectorAll('input.wt-input-dept').forEach(inp => {
+                    const v = Number(inp.value) || 0;
+                    const key = `${inp.dataset.dept}|${inp.dataset.shift}|${inp.dataset.drink}`;
+                    sums[key] = (sums[key] || 0) + v;
+                    if (inp.dataset.drink === 'tea') totalTea += v;
+                    if (inp.dataset.drink === 'coffee') totalCoffee += v;
+                });
+                root.querySelectorAll('[data-sum]').forEach(cell => {
+                    cell.textContent = sums[cell.dataset.sum] || 0;
+                });
+                const kpiTea = document.getElementById('wtKpiTea');
+                const kpiCof = document.getElementById('wtKpiCoffee');
+                const kpiTot = document.getElementById('wtKpiTotal');
+                if (kpiTea) kpiTea.textContent = totalTea;
+                if (kpiCof) kpiCof.textContent = totalCoffee;
+                if (kpiTot) kpiTot.textContent = totalTea + totalCoffee;
+            };
+
+            window.wtClearSingleRow = function(btn) {
+                const tr = btn.closest('tr');
+                if (!tr) return;
+                tr.querySelectorAll('input.wt-input-dept').forEach(inp => {
+                    inp.value = '';
+                    inp.style.backgroundColor = '';
+                });
+                window._wtHasUnsavedEdits = true;
+                window.wtUpdateLiveTotals(btn.closest('#wtGridContainer, #supGridContainer'));
+            };
+
+            window.wtBindGridKeyboard = function(gridBox) {
+                if (!gridBox) return;
+                gridBox.querySelectorAll('input.wt-input-dept').forEach(inp => {
+                    inp.addEventListener('input', () => {
+                        if (gridBox.id === 'wtGridContainer') window._wtHasUnsavedEdits = true;
+                        window.wtUpdateLiveTotals(gridBox);
+                    });
+                    inp.addEventListener('keydown', (e) => {
+                        if (e.key === 'Enter' || e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                            const td = inp.closest('td');
+                            const tr = inp.closest('tr');
+                            if (!td || !tr) return;
+                            const colIdx = Array.from(tr.children).indexOf(td);
+                            const currDay = Number(tr.dataset.day) || 0;
+                            const targetDay = e.key === 'ArrowUp' ? currDay - 1 : currDay + 1;
+                            const targetRow = gridBox.querySelector(`tr[data-day="${targetDay}"]`);
+                            const nextInp = targetRow?.children[colIdx]?.querySelector('input.wt-input-dept');
+                            if (nextInp) {
+                                e.preventDefault();
+                                nextInp.focus();
+                                nextInp.select();
+                            }
+                        }
+                    });
+                });
+            };
+
+            window.wtRenderFullGrid = function(force, customData) {
+                const gridBox = document.getElementById('wtGridContainer');
+                if (!gridBox) return;
+                if (!force && window._wtHasUnsavedEdits) return;
+                const month = window.wtGetCurrentMonth();
+                const dept = window.wtActiveDept || 'All';
+                const isDesktop = window.matchMedia('(min-width: 900px)').matches;
+                window._wtLastIsDesktop = isDesktop;
+                gridBox.innerHTML = window.wtBuildDeptGridMarkup(dept, month, customData || workersTeaData, isDesktop);
+                window.wtUpdateLiveTotals(gridBox);
+                window.wtBindGridKeyboard(gridBox);
+            };
+
+            if (!window._wtResizeBound) {
+                window._wtResizeBound = true;
+                window.addEventListener('resize', () => {
+                    const gridBox = document.getElementById('wtGridContainer');
+                    if (!gridBox) return;
+                    const nowDesktop = window.matchMedia('(min-width: 900px)').matches;
+                    if (window._wtLastIsDesktop !== nowDesktop) {
+                        const liveSnap = window._wtHasUnsavedEdits ? window.wtCaptureDomToData(gridBox) : null;
+                        window.wtRenderFullGrid(true, liveSnap);
+                    }
+                }, { passive: true });
+            }
+
+            window.refreshWorkersTeaGridFromDb = function() {
+                if (document.getElementById('wtGridContainer') && !window._wtHasUnsavedEdits) {
+                    window.wtRenderFullGrid(true);
+                }
+            };
+
+            window.wtSetDepartmentFilter = function(dept) {
+                const allowed = ['All', 'Housekeeping', 'Garden', 'Security'];
+                const nextDept = allowed.includes(dept) ? dept : 'All';
+                const applySwitch = () => {
+                    window.wtActiveDept = nextDept;
+                    window._wtHasUnsavedEdits = false;
+                    document.querySelectorAll('#wtWorkspace .wt-dept-pill').forEach(b => {
+                        b.classList.toggle('active', b.dataset.dept === nextDept);
+                    });
+                    ['wtUploadDeptFilter', 'wtFormatDeptFilter', 'wtDownloadDeptFilter', 'wtShareDeptFilter'].forEach(id => {
+                        const sel = document.getElementById(id);
+                        if (sel) sel.value = nextDept;
+                    });
+                    const activeBadge = document.getElementById('wtActiveDeptBadge');
+                    if (activeBadge) activeBadge.textContent = nextDept === 'All' ? 'All Departments' : nextDept;
+                    window.wtRenderFullGrid(true);
+                };
+                if (window._wtHasUnsavedEdits && window.wtActiveDept !== nextDept) {
+                    appConfirm('Unsaved Entries', 'Switch department without saving current edits?', applySwitch);
+                } else {
+                    applySwitch();
+                }
+            };
+
+            window.wtSaveCurrentEntries = function() {
+                const gridBox = document.getElementById('wtGridContainer');
+                const month = window.wtGetCurrentMonth();
+                const dept = window.wtActiveDept || 'All';
+                if (!gridBox || !month) return appAlert('Error', 'Please select a month first.');
+
+                const inputs = gridBox.querySelectorAll('input.wt-input-dept');
+                if (dept === 'All') {
+                    const grouped = { Housekeeping: {}, Garden: {}, Security: {} };
+                    inputs.forEach(inp => {
+                        const val = Number(inp.value) || 0;
+                        if (val > 0) {
+                            const dName = inp.dataset.dept;
+                            const dateStr = inp.dataset.date;
+                            const shift = inp.dataset.shift;
+                            const drink = inp.dataset.drink;
+                            if (!grouped[dName]) grouped[dName] = {};
+                            if (!grouped[dName][dateStr]) grouped[dName][dateStr] = {};
+                            if (shift !== 'None') {
+                                if (!grouped[dName][dateStr][shift]) grouped[dName][dateStr][shift] = {};
+                                grouped[dName][dateStr][shift][drink] = val;
+                            } else {
+                                grouped[dName][dateStr][drink] = val;
+                            }
+                        }
+                    });
+                    const updates = {};
+                    updates[`Workers_Tea/${month}/Housekeeping`] = grouped.Housekeeping;
+                    updates[`Workers_Tea/${month}/Garden`] = grouped.Garden;
+                    updates[`Workers_Tea/${month}/Security`] = grouped.Security;
+                    db.ref().update(updates).then(() => {
+                        window._wtHasUnsavedEdits = false;
+                        gridBox.querySelectorAll('input.wt-input-dept').forEach(i => i.style.backgroundColor = '');
+                        appAlert('Saved', `All Departments (Housekeeping, Garden, Security) data saved for ${month}!`);
+                    }).catch(err => appAlert('Error', 'Save failed: ' + err.message));
+                } else {
+                    const deptData = {};
+                    inputs.forEach(inp => {
+                        const val = Number(inp.value) || 0;
+                        if (val > 0) {
+                            const dateStr = inp.dataset.date;
+                            const shift = inp.dataset.shift;
+                            const drink = inp.dataset.drink;
+                            if (!deptData[dateStr]) deptData[dateStr] = {};
+                            if (shift !== 'None') {
+                                if (!deptData[dateStr][shift]) deptData[dateStr][shift] = {};
+                                deptData[dateStr][shift][drink] = val;
+                            } else {
+                                deptData[dateStr][drink] = val;
+                            }
+                        }
+                    });
+                    db.ref(`Workers_Tea/${month}/${dept}`).set(deptData).then(() => {
+                        window._wtHasUnsavedEdits = false;
+                        gridBox.querySelectorAll('input.wt-input-dept').forEach(i => i.style.backgroundColor = '');
+                        appAlert('Saved', `${dept} data saved for ${month}!`);
+                    }).catch(err => appAlert('Error', 'Save failed: ' + err.message));
+                }
+            };
+
+            window.wtClearCurrentEntries = function() {
+                const gridBox = document.getElementById('wtGridContainer');
+                if (!gridBox) return;
+                const deptLabel = window.wtActiveDept === 'All' ? 'All Departments' : window.wtActiveDept;
+                appConfirm('Clear Entries', `Clear all visible Tea & Coffee values for ${deptLabel}? (Click Save afterward to apply to database.)`, () => {
+                    gridBox.querySelectorAll('input.wt-input-dept').forEach(i => {
+                        i.value = '';
+                        i.style.backgroundColor = '';
+                    });
+                    window._wtHasUnsavedEdits = true;
+                    window.wtUpdateLiveTotals(gridBox);
+                });
+            };
+
+            window.wtGenerateDirectLink = function(dept) {
+                const targetDept = dept || document.getElementById('wtShareDeptFilter')?.value || window.wtActiveDept || 'All';
+                const expTime = Date.now() + (24 * 60 * 60 * 1000);
+                const linkId = 'slink_' + Date.now() + '_' + Math.floor(Math.random() * 10000);
+                const link = `${BASE_URL}?supervisor=${encodeURIComponent(targetDept)}&exp=${expTime}&link_id=${linkId}`;
+                db.ref('supervisorLinks/' + linkId).set({
+                    id: linkId,
+                    department: targetDept,
+                    created: Date.now(),
+                    expiry: expTime,
+                    link: link,
+                    active: true
+                });
+                window._wtLastGeneratedLinks[targetDept] = { link, expiry: expTime };
+                const out = document.getElementById('wtShareLinkOutput');
+                if (out) {
+                    const expStr = new Date(expTime).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' });
+                    out.style.display = 'flex';
+                    out.innerHTML = `
+                        <div class="wt-link-meta">
+                            <span class="wt-link-badge">${safeStr(targetDept)} · Valid 24h (till ${expStr})</span>
+                            <a href="${link}" target="_blank" class="wt-link-url">${link}</a>
+                        </div>
+                        <div class="wt-link-btns">
+                            <button type="button" class="wt-btn-lite" onclick="navigator.clipboard.writeText('${link}'); appAlert('Copied!', 'Direct link for ${safeStr(targetDept)} copied.');">📋 Copy</button>
+                            <button type="button" class="wt-btn-wa" onclick="window.shareLink('${link}', '${safeStr(targetDept)}')">📤 Share</button>
+                            <button type="button" class="wt-btn-pri" onclick="window.open('${link}', '_blank')">↗ Open</button>
+                        </div>
+                    `;
+                }
+            };
+
+            window.wtTriggerFormatDownload = function() {
+                const month = window.wtGetCurrentMonth();
+                if (!month) return appAlert('Error', 'Select month first.');
+                const dept = document.getElementById('wtFormatDeptFilter')?.value || window.wtActiveDept || 'All';
+                if (dept === 'All') window.downloadCombinedWorkersTeaFormat();
+                else window.downloadWorkersTeaFormat(dept, month);
+            };
+
+            window.wtTriggerExcelUpload = function(event) {
+                const month = window.wtGetCurrentMonth();
+                if (!month) {
+                    if (event.target) event.target.value = '';
+                    return appAlert('Error', 'Select month first.');
+                }
+                const dept = document.getElementById('wtUploadDeptFilter')?.value || window.wtActiveDept || 'All';
+                if (dept === 'All') {
+                    window.masterImportWorkersTea(event);
+                } else {
+                    window.uploadWorkersTeaExcel(event, dept, month);
+                }
+            };
+
+            window.downloadWorkersTeaData = async function(deptParam, monthParam) {
+                const month = monthParam || window.wtGetCurrentMonth();
+                if (!month) return appAlert('Error', 'Select month first.');
+                const dept = deptParam || document.getElementById('wtDownloadDeptFilter')?.value || window.wtActiveDept || 'All';
+                const [yy, mm] = month.split('-');
+                const daysInMonth = new Date(Number(yy), Number(mm), 0).getDate();
+
+                let monthData = workersTeaData || {};
+                try {
+                    const snap = await db.ref('Workers_Tea/' + month).once('value');
+                    if (snap.exists()) monthData = snap.val() || {};
+                } catch (e) {}
+
+                const border = {
+                    top: { style: 'thin', color: { rgb: 'CBD5E1' } },
+                    bottom: { style: 'thin', color: { rgb: 'CBD5E1' } },
+                    left: { style: 'thin', color: { rgb: 'CBD5E1' } },
+                    right: { style: 'thin', color: { rgb: 'CBD5E1' } }
+                };
+                const headStyle = { font: { bold: true, color: { rgb: 'FFFFFF' } }, alignment: { horizontal: 'center', vertical: 'center' }, fill: { fgColor: { rgb: '0A56D0' } }, border };
+                const subHeadStyle = { font: { bold: true, color: { rgb: '17365D' } }, alignment: { horizontal: 'center', vertical: 'center' }, fill: { fgColor: { rgb: 'E8F1FF' } }, border };
+                const cellCenter = { alignment: { horizontal: 'center', vertical: 'center' }, border };
+                const totalStyle = { font: { bold: true, color: { rgb: '0A56D0' } }, alignment: { horizontal: 'center', vertical: 'center' }, fill: { fgColor: { rgb: 'DBEAFE' } }, border };
+
+                const data = [];
+                let merges = [];
+                let cols = [];
+                let fileName = '';
+                let sheetName = '';
+
+                if (dept === 'All') {
+                    data.push(['Date', 'Day', 'Housekeeping Staff', '', 'Garden Staff', '', 'Security (Day)', '', 'Security (Night)', '']);
+                    data.push(['', '', 'Tea', 'Coffee', 'Tea', 'Coffee', 'Tea', 'Coffee', 'Tea', 'Coffee']);
+                    let s = [0, 0, 0, 0, 0, 0, 0, 0];
+                    for (let d = 1; d <= daysInMonth; d++) {
+                        const dd = String(d).padStart(2, '0');
+                        const ds = `${yy}-${mm}-${dd}`;
+                        const dayFull = new Date(Number(yy), Number(mm) - 1, d).toLocaleDateString('en-US', { weekday: 'long' });
+                        const vals = [
+                            Number(monthData.Housekeeping?.[ds]?.tea) || 0,
+                            Number(monthData.Housekeeping?.[ds]?.coffee) || 0,
+                            Number(monthData.Garden?.[ds]?.tea) || 0,
+                            Number(monthData.Garden?.[ds]?.coffee) || 0,
+                            Number(monthData.Security?.[ds]?.Day?.tea) || 0,
+                            Number(monthData.Security?.[ds]?.Day?.coffee) || 0,
+                            Number(monthData.Security?.[ds]?.Night?.tea) || 0,
+                            Number(monthData.Security?.[ds]?.Night?.coffee) || 0
+                        ];
+                        vals.forEach((v, i) => s[i] += v);
+                        data.push([`${dd}/${mm}/${yy}`, dayFull, ...vals.map(v => v || '')]);
+                    }
+                    data.push(['TOTAL', '', ...s]);
+                    merges = [
+                        { s: { r: 0, c: 0 }, e: { r: 1, c: 0 } },
+                        { s: { r: 0, c: 1 }, e: { r: 1, c: 1 } },
+                        { s: { r: 0, c: 2 }, e: { r: 0, c: 3 } },
+                        { s: { r: 0, c: 4 }, e: { r: 0, c: 5 } },
+                        { s: { r: 0, c: 6 }, e: { r: 0, c: 7 } },
+                        { s: { r: 0, c: 8 }, e: { r: 0, c: 9 } },
+                        { s: { r: data.length - 1, c: 0 }, e: { r: data.length - 1, c: 1 } }
+                    ];
+                    cols = [{ wch: 12 }, { wch: 12 }, { wch: 9 }, { wch: 9 }, { wch: 9 }, { wch: 9 }, { wch: 9 }, { wch: 9 }, { wch: 9 }, { wch: 9 }];
+                    fileName = `Workers_Tea_Data_All_${yy}_${mm}.xlsx`;
+                    sheetName = 'All_Departments';
+                } else if (dept === 'Security') {
+                    data.push(['Date', 'Day', 'Security (Day Shift)', '', 'Security (Night Shift)', '']);
+                    data.push(['', '', 'Tea', 'Coffee', 'Tea', 'Coffee']);
+                    let s = [0, 0, 0, 0];
+                    for (let d = 1; d <= daysInMonth; d++) {
+                        const dd = String(d).padStart(2, '0');
+                        const ds = `${yy}-${mm}-${dd}`;
+                        const dayFull = new Date(Number(yy), Number(mm) - 1, d).toLocaleDateString('en-US', { weekday: 'long' });
+                        const vals = [
+                            Number(monthData.Security?.[ds]?.Day?.tea) || 0,
+                            Number(monthData.Security?.[ds]?.Day?.coffee) || 0,
+                            Number(monthData.Security?.[ds]?.Night?.tea) || 0,
+                            Number(monthData.Security?.[ds]?.Night?.coffee) || 0
+                        ];
+                        vals.forEach((v, i) => s[i] += v);
+                        data.push([`${dd}/${mm}/${yy}`, dayFull, ...vals.map(v => v || '')]);
+                    }
+                    data.push(['TOTAL', '', ...s]);
+                    merges = [
+                        { s: { r: 0, c: 0 }, e: { r: 1, c: 0 } },
+                        { s: { r: 0, c: 1 }, e: { r: 1, c: 1 } },
+                        { s: { r: 0, c: 2 }, e: { r: 0, c: 3 } },
+                        { s: { r: 0, c: 4 }, e: { r: 0, c: 5 } },
+                        { s: { r: data.length - 1, c: 0 }, e: { r: data.length - 1, c: 1 } }
+                    ];
+                    cols = [{ wch: 12 }, { wch: 12 }, { wch: 10 }, { wch: 10 }, { wch: 10 }, { wch: 10 }];
+                    fileName = `Workers_Tea_Data_Security_${yy}_${mm}.xlsx`;
+                    sheetName = 'Security';
+                } else {
+                    data.push(['Date', 'Day', dept, '']);
+                    data.push(['', '', 'Tea', 'Coffee']);
+                    let sT = 0, sC = 0;
+                    for (let d = 1; d <= daysInMonth; d++) {
+                        const dd = String(d).padStart(2, '0');
+                        const ds = `${yy}-${mm}-${dd}`;
+                        const dayFull = new Date(Number(yy), Number(mm) - 1, d).toLocaleDateString('en-US', { weekday: 'long' });
+                        const t = Number(monthData[dept]?.[ds]?.tea) || 0;
+                        const c = Number(monthData[dept]?.[ds]?.coffee) || 0;
+                        sT += t; sC += c;
+                        data.push([`${dd}/${mm}/${yy}`, dayFull, t || '', c || '']);
+                    }
+                    data.push(['TOTAL', '', sT, sC]);
+                    merges = [
+                        { s: { r: 0, c: 0 }, e: { r: 1, c: 0 } },
+                        { s: { r: 0, c: 1 }, e: { r: 1, c: 1 } },
+                        { s: { r: 0, c: 2 }, e: { r: 0, c: 3 } },
+                        { s: { r: data.length - 1, c: 0 }, e: { r: data.length - 1, c: 1 } }
+                    ];
+                    cols = [{ wch: 12 }, { wch: 12 }, { wch: 12 }, { wch: 12 }];
+                    fileName = `Workers_Tea_Data_${dept}_${yy}_${mm}.xlsx`;
+                    sheetName = dept;
+                }
+
+                const wb = XLSX.utils.book_new();
+                const ws = XLSX.utils.aoa_to_sheet(data);
+                ws['!merges'] = merges;
+                ws['!cols'] = cols;
+                for (let R = 0; R < data.length; R++) {
+                    for (let C = 0; C < data[R].length; C++) {
+                        const ref = XLSX.utils.encode_cell({ c: C, r: R });
+                        if (!ws[ref]) ws[ref] = { v: '' };
+                        if (R === 0) ws[ref].s = headStyle;
+                        else if (R === 1) ws[ref].s = subHeadStyle;
+                        else if (R === data.length - 1) ws[ref].s = totalStyle;
+                        else ws[ref].s = cellCenter;
+                    }
+                }
+                XLSX.utils.book_append_sheet(wb, ws, sheetName);
+                window.pantryDownloadExcelFile(wb, fileName);
+            };
+
+            window.wtShiftMonth = function(delta) {
+                const picker = document.getElementById('workersTeaMonthPicker');
+                if (!picker || !picker.value) return;
+                const [y, m] = picker.value.split('-').map(Number);
+                const next = new Date(y, m - 1 + delta, 1);
+                const nextStr = `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}`;
+                const applyMonth = () => {
+                    window._wtHasUnsavedEdits = false;
+                    picker.value = nextStr;
+                    loadWorkersTeaData(nextStr, () => window.wtRenderFullGrid(true));
+                };
+                if (window._wtHasUnsavedEdits) {
+                    appConfirm('Unsaved Entries', 'Change month without saving current edits?', applyMonth);
+                } else {
+                    applyMonth();
+                }
+            };
+
+            window.wtToggleDrawer = function(panelId) {
+                ['wtExcelDrawer', 'wtShareDrawer'].forEach(id => {
+                    const el = document.getElementById(id);
+                    if (!el) return;
+                    if (id === panelId) el.classList.toggle('open');
+                    else el.classList.remove('open');
+                });
+                document.getElementById('wtToggleExcelBtn')?.classList.toggle('active', document.getElementById('wtExcelDrawer')?.classList.contains('open'));
+                document.getElementById('wtToggleShareBtn')?.classList.toggle('active', document.getElementById('wtShareDrawer')?.classList.contains('open'));
+            };
+
             window.renderWorkersTeaAdmin = function() {
                 const cont = document.getElementById('adminContent');
                 if (!cont) return;
-                const currentMonth = new Date().toISOString().split('T')[0].slice(0, 7);
+                const currentMonth = workersTeaMonth || new Date().toISOString().split('T')[0].slice(0, 7);
+                const activeDept = window.wtActiveDept || 'All';
+                window._wtHasUnsavedEdits = false;
+
+                const deptOpts = (sel) => ['All', 'Housekeeping', 'Garden', 'Security']
+                    .map(d => `<option value="${d}" ${d === sel ? 'selected' : ''}>${d === 'All' ? 'All Depts' : d}</option>`).join('');
 
                 cont.innerHTML = `
-              <div class="card" style="border:2px solid #0A56D0; background:#F8FAFC; padding:16px; margin-bottom:16px;">
-                <h4 style="color:#0A56D0; margin:0 0 10px 0; font-size:1rem;">📤 Master Excel Upload</h4>
-                <p style="font-size:0.8rem; color:#44474E; margin-bottom:12px;">Upload your combined Excel file here (HK, Garden, Security). System will auto-sort and save.</p>
-                <div style="display:flex; gap:12px; flex-wrap:wrap; align-items:center;">
-                  <div style="flex:1; min-width:140px;">
-                    <label style="font-size:.75rem; color:#44474E; font-weight:600; display:block;">Select Month</label>
-                    <input type="month" id="workersTeaMonthPicker" value="${currentMonth}" style="margin:0; padding:10px 12px; border-radius:8px; border:1px solid #CBD5E1; width:100%; box-sizing:border-box;">
+                <style id="dau-workers-tea-modern-blue-ui">
+                  #adminContent:has(#wtWorkspace) {
+                    display: flex !important; flex-direction: column !important;
+                    height: 100% !important; min-height: 0 !important;
+                    overflow: hidden !important; padding: 0 0 0 8px !important;
+                  }
+                  #wtWorkspace {
+                    --wt-blue: #0A56D0; --wt-blue-dark: #0842A0; --wt-blue-soft: #EEF4FF;
+                    --wt-blue-pale: #F7FAFF; --wt-line: #D4E1F5; --wt-ink: #17365D; --wt-muted: #5B708B;
+                    display: flex; flex-direction: column; gap: 6px;
+                    width: 100%; height: 100%; min-height: 0; overflow: hidden;
+                    background: #F4F8FF; border: 1px solid var(--wt-line); border-radius: 14px;
+                    padding: 8px 10px; box-sizing: border-box; font-family: 'Inter', system-ui, sans-serif;
+                  }
+                  #wtWorkspace * { box-sizing: border-box; }
+                  .wt-top-bar {
+                    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+                    flex-wrap: wrap; flex-shrink: 0; background: #FFFFFF;
+                    border: 1px solid var(--wt-line); border-radius: 11px; padding: 6px 10px;
+                    box-shadow: 0 2px 8px rgba(10, 86, 208, 0.06);
+                  }
+                  .wt-brand-group { display: flex; align-items: center; gap: 8px; min-width: 0; }
+                  .wt-page-title {
+                    margin: 0 !important; font-size: 14px !important; font-weight: 800;
+                    color: var(--wt-ink); display: flex; align-items: center; gap: 6px; white-space: nowrap;
+                  }
+                  .wt-dept-badge {
+                    font-size: 10px; font-weight: 800; color: var(--wt-blue);
+                    background: var(--wt-blue-soft); border: 1px solid #C2D8FF;
+                    padding: 2px 8px; border-radius: 999px; white-space: nowrap;
+                  }
+                  .wt-kpi-strip { display: flex; align-items: center; gap: 5px; flex-wrap: nowrap; }
+                  .wt-kpi-chip {
+                    display: inline-flex; align-items: center; gap: 4px;
+                    background: var(--wt-blue-pale); border: 1px solid var(--wt-line);
+                    border-radius: 8px; padding: 3px 8px; font-size: 10px; font-weight: 700;
+                    color: var(--wt-muted); white-space: nowrap;
+                  }
+                  .wt-kpi-chip b { color: var(--wt-blue); font-size: 11px; font-weight: 800; }
+                  .wt-kpi-chip.grand { background: var(--wt-blue); border-color: var(--wt-blue); color: #DCEBFF; }
+                  .wt-kpi-chip.grand b { color: #FFFFFF; }
+                  .wt-month-box { display: flex; align-items: center; gap: 3px; flex-shrink: 0; }
+                  .wt-month-nav {
+                    width: 26px !important; min-width: 26px !important; height: 28px !important; min-height: 28px !important;
+                    padding: 0 !important; margin: 0 !important; border-radius: 7px !important;
+                    background: var(--wt-blue-soft) !important; color: var(--wt-blue) !important;
+                    border: 1px solid #C2D8FF !important; font-size: 15px !important; font-weight: 800 !important;
+                  }
+                  #wtWorkspace #workersTeaMonthPicker {
+                    width: 128px !important; min-width: 110px !important; height: 28px !important; min-height: 28px !important;
+                    margin: 0 !important; padding: 2px 7px !important; border-radius: 7px !important;
+                    border: 1px solid #B7CEFA !important; background: #FFFFFF !important;
+                    color: var(--wt-ink) !important; font-size: 11px !important; font-weight: 700 !important;
+                  }
+
+                  /* Control Row: Department Filter Pills + Main Action Buttons */
+                  .wt-control-row {
+                    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+                    flex-wrap: wrap; flex-shrink: 0; background: #FFFFFF;
+                    border: 1px solid var(--wt-line); border-radius: 11px; padding: 5px 8px;
+                  }
+                  .wt-dept-pills {
+                    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px;
+                    background: var(--wt-blue-soft); padding: 3px; border-radius: 9px;
+                    border: 1px solid #CCE0FF; flex: 1 1 320px; max-width: 440px;
+                  }
+                  .wt-dept-pill {
+                    height: 28px !important; min-height: 28px !important; padding: 0 8px !important;
+                    margin: 0 !important; border-radius: 7px !important; border: 1px solid transparent !important;
+                    background: transparent !important; color: var(--wt-ink) !important;
+                    font-size: 11px !important; font-weight: 700 !important; white-space: nowrap;
+                    box-shadow: none !important; transition: all .15s ease;
+                  }
+                  .wt-dept-pill.active {
+                    background: var(--wt-blue) !important; color: #FFFFFF !important;
+                    box-shadow: 0 2px 6px rgba(10, 86, 208, 0.28) !important;
+                  }
+                  .wt-action-bar {
+                    display: flex; align-items: center; gap: 5px; flex-wrap: nowrap; flex: 1 1 auto; justify-content: flex-end;
+                  }
+                  .wt-act-btn {
+                    height: 30px !important; min-height: 30px !important; padding: 0 10px !important;
+                    margin: 0 !important; border-radius: 8px !important; font-size: 11px !important;
+                    font-weight: 700 !important; white-space: nowrap; display: inline-flex;
+                    align-items: center; justify-content: center; gap: 4px; cursor: pointer;
+                    border: 1px solid #C5D9FA !important; background: var(--wt-blue-pale) !important;
+                    color: var(--wt-blue) !important; box-shadow: none !important;
+                  }
+                  .wt-act-btn.active, .wt-act-btn:hover { background: #DCEAFF !important; border-color: var(--wt-blue) !important; }
+                  .wt-act-btn.clear { background: #FFF1F2 !important; color: #C81E1E !important; border-color: #FECDD3 !important; }
+                  .wt-act-btn.save {
+                    background: linear-gradient(135deg, #0A56D0, #1D6AE5) !important;
+                    color: #FFFFFF !important; border-color: #0A56D0 !important;
+                    padding: 0 14px !important; box-shadow: 0 2px 8px rgba(10, 86, 208, 0.25) !important;
+                  }
+
+                  /* Collapsible Inline Drawers for Excel Operations & 24h Share Direct Links */
+                  .wt-drawer {
+                    display: none; flex-shrink: 0; background: #FFFFFF;
+                    border: 1px solid #B7CEFA; border-radius: 11px; padding: 7px 10px;
+                    box-shadow: 0 4px 12px rgba(10, 86, 208, 0.08);
+                  }
+                  .wt-drawer.open { display: flex; flex-direction: column; gap: 6px; }
+                  .wt-excel-grid {
+                    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: stretch;
+                  }
+                  .wt-tool-card {
+                    display: flex; align-items: center; gap: 5px; background: var(--wt-blue-pale);
+                    border: 1px solid var(--wt-line); border-radius: 9px; padding: 5px 7px; min-width: 0;
+                  }
+                  .wt-tool-card label.wt-tc-lbl {
+                    font-size: 10px !important; font-weight: 800; color: var(--wt-ink);
+                    white-space: nowrap; margin: 0 !important;
+                  }
+                  .wt-tool-card select {
+                    flex: 1 1 0; min-width: 0; height: 26px !important; min-height: 26px !important;
+                    margin: 0 !important; padding: 2px 14px 2px 5px !important; font-size: 10px !important;
+                    font-weight: 700 !important; border-radius: 6px !important; border: 1px solid #B7CEFA !important;
+                    background: #FFFFFF !important; color: var(--wt-ink) !important;
+                  }
+                  .wt-tool-card button, .wt-tool-card label.wt-upload-trigger {
+                    flex: 0 0 auto; height: 26px !important; min-height: 26px !important;
+                    padding: 0 9px !important; margin: 0 !important; border-radius: 6px !important;
+                    font-size: 10px !important; font-weight: 800 !important; white-space: nowrap;
+                    background: var(--wt-blue) !important; color: #FFFFFF !important; border: 0 !important;
+                    display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+                  }
+                  .wt-tool-card label.wt-upload-trigger { background: #146C43 !important; }
+                  .wt-tool-card button.wt-exp-btn { background: #1E40AF !important; }
+
+                  .wt-share-row {
+                    display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+                  }
+                  .wt-share-title { font-size: 11px; font-weight: 800; color: var(--wt-ink); white-space: nowrap; }
+                  .wt-share-pills { display: flex; gap: 5px; flex-wrap: wrap; flex: 1; }
+                  .wt-share-btn {
+                    height: 27px !important; min-height: 27px !important; padding: 0 10px !important;
+                    margin: 0 !important; border-radius: 7px !important; font-size: 10px !important;
+                    font-weight: 800 !important; background: var(--wt-blue-soft) !important;
+                    color: var(--wt-blue) !important; border: 1px solid #B7CEFA !important;
+                  }
+                  .wt-share-btn:hover { background: var(--wt-blue) !important; color: #FFFFFF !important; }
+                  .wt-link-output {
+                    display: none; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+                    background: var(--wt-blue-pale); border: 1px dashed #60A5FA; border-radius: 8px; padding: 6px 8px;
+                  }
+                  .wt-link-meta { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+                  .wt-link-badge { font-size: 10px; font-weight: 800; color: var(--wt-blue); }
+                  .wt-link-url { font-size: 10px; color: var(--wt-ink); word-break: break-all; text-decoration: underline; }
+                  .wt-link-btns { display: flex; gap: 5px; flex-shrink: 0; }
+                  .wt-link-btns button {
+                    height: 26px !important; min-height: 26px !important; padding: 0 9px !important;
+                    margin: 0 !important; border-radius: 6px !important; font-size: 10px !important; font-weight: 700 !important;
+                  }
+                  .wt-btn-lite { background: #E2E8F0 !important; color: #1E293B !important; }
+                  .wt-btn-wa { background: #16A34A !important; color: #FFFFFF !important; }
+                  .wt-btn-pri { background: var(--wt-blue) !important; color: #FFFFFF !important; }
+
+                  /* Main Full-Page Grid Card */
+                  .wt-grid-card {
+                    flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column;
+                    background: #FFFFFF; border: 1px solid var(--wt-line); border-radius: 12px;
+                    overflow: hidden; box-shadow: 0 4px 14px rgba(10, 86, 208, 0.06);
+                  }
+                  #wtGridContainer {
+                    flex: 1 1 auto; min-height: 0; width: 100%; overflow-y: auto; overflow-x: hidden;
+                    -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+                  }
+                  .wt-pro-table {
+                    width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed;
+                    background: #FFFFFF;
+                  }
+                  .wt-pro-table thead { position: sticky; top: 0; z-index: 6; }
+                  .wt-pro-table thead th {
+                    background: #0A56D0 !important; color: #FFFFFF !important;
+                    font-size: 11px !important; font-weight: 700 !important; text-align: center !important;
+                    padding: 5px 3px !important; border-right: 1px solid rgba(255,255,255,0.22) !important;
+                    border-bottom: 1px solid rgba(255,255,255,0.25) !important; line-height: 1.15;
+                  }
+                  .wt-pro-table thead th.wt-th-sub {
+                    background: #E8F1FF !important; color: #17365D !important;
+                    font-size: 10px !important; border-right: 1px solid #CBDDF7 !important;
+                    border-bottom: 2px solid #0A56D0 !important; padding: 3px 2px !important;
+                  }
+                  .wt-pro-table tbody td {
+                    border-right: 1px solid #E6EEF9 !important; border-bottom: 1px solid #E6EEF9 !important;
+                    padding: 0 !important; text-align: center !important; vertical-align: middle !important;
+                    height: 27px; background: #FFFFFF;
+                  }
+                  .wt-pro-table tbody tr:nth-child(even) td { background: #FAFDFD; }
+                  .wt-pro-table tbody tr.wt-weekend td { background: #F0F6FF; }
+                  .wt-pro-table tbody td.wt-td-date {
+                    font-size: 11px !important; font-weight: 700; color: var(--wt-ink);
+                    padding: 0 4px !important; white-space: nowrap;
+                  }
+                  .wt-pro-table tbody td.wt-td-day {
+                    font-size: 10px !important; font-weight: 600; color: var(--wt-muted);
+                    padding: 0 3px !important; white-space: nowrap;
+                  }
+                  .wt-pro-table tbody td.wt-td-clr { padding: 0 2px !important; }
+                  .wt-pro-table input.wt-cell-inp {
+                    width: 100% !important; height: 26px !important; min-height: 26px !important;
+                    margin: 0 !important; padding: 0 2px !important; border: 0 !important;
+                    border-radius: 0 !important; background: transparent !important;
+                    text-align: center !important; font-size: 12px !important; font-weight: 700 !important;
+                    color: #0A56D0 !important; outline: none !important; box-shadow: none !important;
+                    -moz-appearance: textfield !important; appearance: textfield !important;
+                  }
+                  .wt-pro-table input.wt-cell-inp:focus {
+                    background: #E0EEFF !important; outline: 2px solid #0A56D0 !important; outline-offset: -2px !important;
+                  }
+                  .wt-pro-table input.wt-cell-inp::-webkit-inner-spin-button,
+                  .wt-pro-table input.wt-cell-inp::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+                  .wt-row-clear-btn {
+                    width: 22px !important; min-width: 22px !important; height: 20px !important; min-height: 20px !important;
+                    padding: 0 !important; margin: 0 auto !important; border-radius: 5px !important;
+                    background: #FFF1F2 !important; color: #DC2626 !important; border: 1px solid #FECDD3 !important;
+                    font-size: 9px !important; font-weight: 800 !important; line-height: 1 !important;
+                  }
+                  .wt-pro-table tfoot { position: sticky; bottom: 0; z-index: 6; }
+                  .wt-pro-table tfoot td {
+                    background: #E8F1FF !important; color: #0A56D0 !important;
+                    font-size: 11px !important; font-weight: 800 !important; text-align: center !important;
+                    padding: 5px 2px !important; border-top: 2px solid #0A56D0 !important;
+                    border-right: 1px solid #C5D9FA !important;
+                  }
+                  .wt-pro-table tfoot td.wt-tf-lbl { color: #17365D !important; letter-spacing: 0.4px; }
+
+                  /* Mobile Responsive Single-Screen Optimization */
+                  @media (max-width: 899px) {
+                    #adminScreen:has(#wtWorkspace) { overflow: hidden !important; }
+                    #adminScreen:has(#wtWorkspace) > .top-header {
+                      margin-bottom: 2px !important; min-height: 46px !important; height: 46px !important;
+                      flex: 0 0 46px !important; padding: 4px 10px !important;
+                    }
+                    #adminContentArea:has(#wtWorkspace) {
+                      flex: 1 1 auto !important; min-height: 0 !important; overflow: hidden !important; padding: 3px 4px 4px !important;
+                    }
+                    #adminContent:has(#wtWorkspace) { padding: 0 !important; }
+                    #wtWorkspace { padding: 5px; gap: 4px; border-radius: 10px; }
+                    .wt-top-bar { padding: 5px 6px; gap: 4px; }
+                    .wt-page-title { font-size: 12px !important; }
+                    .wt-dept-badge { display: none; }
+                    .wt-kpi-strip { order: 3; width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+                    .wt-kpi-chip { justify-content: center; padding: 2px 4px; font-size: 9px; }
+                    .wt-kpi-chip b { font-size: 10px; }
+                    #wtWorkspace #workersTeaMonthPicker { width: 108px !important; min-width: 96px !important; height: 26px !important; min-height: 26px !important; font-size: 10px !important; padding: 2px 4px !important; }
+                    .wt-month-nav { width: 24px !important; min-width: 24px !important; height: 26px !important; min-height: 26px !important; }
+                    .wt-control-row { padding: 4px; gap: 4px; }
+                    .wt-dept-pills { max-width: none; width: 100%; flex: 1 1 100%; gap: 2px; padding: 2px; }
+                    .wt-dept-pill { height: 26px !important; min-height: 26px !important; padding: 0 2px !important; font-size: clamp(8.5px, 2.5vw, 10.5px) !important; }
+                    .wt-action-bar { width: 100%; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px; }
+                    .wt-act-btn { height: 27px !important; min-height: 27px !important; padding: 0 2px !important; font-size: clamp(8px, 2.3vw, 10px) !important; width: 100% !important; }
+                    .wt-excel-grid { grid-template-columns: 1fr; gap: 4px; }
+                    .wt-tool-card { padding: 4px 5px; }
+                    .wt-share-pills { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px; width: 100%; }
+                    .wt-share-btn { padding: 0 2px !important; font-size: 8.5px !important; width: 100% !important; }
+                    .wt-pro-table thead th { font-size: 8.5px !important; padding: 4px 1px !important; }
+                    .wt-pro-table thead th.wt-th-sub { font-size: 8px !important; padding: 2px 1px !important; }
+                    .wt-pro-table tbody td { height: 25px; }
+                    .wt-pro-table tbody td.wt-td-date { font-size: 8.5px !important; padding: 0 2px !important; }
+                    .wt-pro-table tbody td.wt-td-day { font-size: 8px !important; padding: 0 1px !important; }
+                    .wt-pro-table input.wt-cell-inp { height: 24px !important; min-height: 24px !important; font-size: 10px !important; padding: 0 !important; }
+                    .wt-pro-table.wt-mode-all thead th { font-size: 7px !important; padding: 3px 1px !important; }
+                    .wt-pro-table.wt-mode-all thead th.wt-th-sub { font-size: 6.8px !important; }
+                    .wt-pro-table.wt-mode-all tbody td.wt-td-date { font-size: 7.2px !important; padding: 0 1px !important; }
+                    .wt-pro-table.wt-mode-all tbody td.wt-td-day { font-size: 6.8px !important; }
+                    .wt-pro-table.wt-mode-all input.wt-cell-inp { font-size: 8.5px !important; }
+                    .wt-row-clear-btn { width: 18px !important; min-width: 18px !important; height: 18px !important; min-height: 18px !important; font-size: 8px !important; }
+                    .wt-pro-table tfoot td { font-size: 8.5px !important; padding: 4px 1px !important; }
+                  }
+                </style>
+
+                <div id="wtWorkspace">
+                  <!-- Top Header Bar: Title + Live KPIs + Month Switcher -->
+                  <div class="wt-top-bar">
+                    <div class="wt-brand-group">
+                      <h3 class="wt-page-title">👷 Workers Tea <span id="wtActiveDeptBadge" class="wt-dept-badge">${activeDept === 'All' ? 'All Departments' : activeDept}</span></h3>
+                    </div>
+                    <div class="wt-kpi-strip">
+                      <span class="wt-kpi-chip">Tea <b id="wtKpiTea">0</b></span>
+                      <span class="wt-kpi-chip">Coffee <b id="wtKpiCoffee">0</b></span>
+                      <span class="wt-kpi-chip grand">Total <b id="wtKpiTotal">0</b></span>
+                    </div>
+                    <div class="wt-month-box">
+                      <button type="button" class="wt-month-nav" onclick="window.wtShiftMonth(-1)" title="Previous Month">‹</button>
+                      <input type="month" id="workersTeaMonthPicker" value="${currentMonth}" aria-label="Select Month">
+                      <button type="button" class="wt-month-nav" onclick="window.wtShiftMonth(1)" title="Next Month">›</button>
+                    </div>
                   </div>
-                  <div style="flex:1; min-width:140px; padding-top:16px; display:flex; gap:8px;">
-                    <button type="button" onclick="window.downloadCombinedWorkersTeaFormat()" class="btn" style="flex:1; background:#0A56D0; margin:0; padding:10px 4px; min-height:42px; border-radius:8px; font-size:.8rem; font-weight:bold;">📥 Format</button>
-                    <label class="btn success" style="flex:1.5; margin:0; padding:10px 4px; min-height:42px; border-radius:8px; cursor:pointer; font-size:.8rem; display:flex; justify-content:center; align-items:center; font-weight:bold;">
-                        📂 Upload
-                        <input type="file" accept="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/vnd.ms-excel, .xlsx, .xls" style="display:none;" onchange="window.masterImportWorkersTea(event)">
-                    </label>
+
+                  <!-- Department Filters (All / Housekeeping / Garden / Security) + Action Buttons -->
+                  <div class="wt-control-row">
+                    <div class="wt-dept-pills" role="tablist" aria-label="Department Filter">
+                      <button type="button" class="wt-dept-pill ${activeDept === 'All' ? 'active' : ''}" data-dept="All" onclick="window.wtSetDepartmentFilter('All')">All</button>
+                      <button type="button" class="wt-dept-pill ${activeDept === 'Housekeeping' ? 'active' : ''}" data-dept="Housekeeping" onclick="window.wtSetDepartmentFilter('Housekeeping')">Housekeeping</button>
+                      <button type="button" class="wt-dept-pill ${activeDept === 'Garden' ? 'active' : ''}" data-dept="Garden" onclick="window.wtSetDepartmentFilter('Garden')">Garden</button>
+                      <button type="button" class="wt-dept-pill ${activeDept === 'Security' ? 'active' : ''}" data-dept="Security" onclick="window.wtSetDepartmentFilter('Security')">Security</button>
+                    </div>
+                    <div class="wt-action-bar">
+                      <button type="button" id="wtToggleExcelBtn" class="wt-act-btn" onclick="window.wtToggleDrawer('wtExcelDrawer')">📊 Excel</button>
+                      <button type="button" id="wtToggleShareBtn" class="wt-act-btn" onclick="window.wtToggleDrawer('wtShareDrawer')">🔗 Share (24h)</button>
+                      <button type="button" class="wt-act-btn clear" onclick="window.wtClearCurrentEntries()">🧹 Clear</button>
+                      <button type="button" class="wt-act-btn save" onclick="window.wtSaveCurrentEntries()">💾 Save</button>
+                    </div>
+                  </div>
+
+                  <!-- Collapsible Excel Tools Drawer (All / Housekeeping / Garden / Security filters on Upload, Format & Data Download) -->
+                  <div id="wtExcelDrawer" class="wt-drawer">
+                    <div class="wt-excel-grid">
+                      <div class="wt-tool-card">
+                        <label class="wt-tc-lbl" for="wtFormatDeptFilter">📥 Format</label>
+                        <select id="wtFormatDeptFilter">${deptOpts(activeDept)}</select>
+                        <button type="button" onclick="window.wtTriggerFormatDownload()">Download</button>
+                      </div>
+                      <div class="wt-tool-card">
+                        <label class="wt-tc-lbl" for="wtUploadDeptFilter">📤 Upload</label>
+                        <select id="wtUploadDeptFilter">${deptOpts(activeDept)}</select>
+                        <label class="wt-upload-trigger">Import
+                          <input type="file" accept="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/vnd.ms-excel, .xlsx, .xls" style="display:none;" onchange="window.wtTriggerExcelUpload(event)">
+                        </label>
+                      </div>
+                      <div class="wt-tool-card">
+                        <label class="wt-tc-lbl" for="wtDownloadDeptFilter">📊 Data</label>
+                        <select id="wtDownloadDeptFilter">${deptOpts(activeDept)}</select>
+                        <button type="button" class="wt-exp-btn" onclick="window.downloadWorkersTeaData()">Export</button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Collapsible Share Direct Links Drawer (24h Validity for All / Housekeeping / Garden / Security) -->
+                  <div id="wtShareDrawer" class="wt-drawer">
+                    <div class="wt-share-row">
+                      <span class="wt-share-title">🔗 Direct Entry Link (Valid 24h):</span>
+                      <div class="wt-share-pills">
+                        <button type="button" class="wt-share-btn" onclick="window.wtGenerateDirectLink('All')">All Depts</button>
+                        <button type="button" class="wt-share-btn" onclick="window.wtGenerateDirectLink('Housekeeping')">Housekeeping</button>
+                        <button type="button" class="wt-share-btn" onclick="window.wtGenerateDirectLink('Garden')">Garden</button>
+                        <button type="button" class="wt-share-btn" onclick="window.wtGenerateDirectLink('Security')">Security</button>
+                      </div>
+                    </div>
+                    <div id="wtShareLinkOutput" class="wt-link-output"></div>
+                  </div>
+
+                  <!-- Full-Page Inline Entry Table -->
+                  <div class="wt-grid-card">
+                    <div id="wtGridContainer"></div>
                   </div>
                 </div>
-              </div>
-              <div class="android-section-title" style="margin-bottom:12px;">👷 Manual Entry by Departments</div>
-              <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px;">
-                <button class="workers-dept-btn" data-dept="Housekeeping" style="background:#DBEAFE; border-color:#3B82F6;">🏠 Housekeeping</button>
-                <button class="workers-dept-btn" data-dept="Garden" style="background:#DCFCE7; border-color:#22C55E;">🌿 Garden</button>
-                <button class="workers-dept-btn" data-dept="Security" style="background:#FEE2E2; border-color:#EF4444;">🔒 Security</button>
-              </div>
-              <div class="android-section-title" style="margin-bottom:12px; margin-top:20px;">🔗 Share Direct Link (Valid for 24h)</div>
-              <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:20px;">
-                <button class="btn" id="genLinkHousekeeping" style="background:#0A56D0; flex:1; font-size:.8rem;">🔗 Housekeeping</button>
-                <button class="btn" id="genLinkGarden" style="background:#0A56D0; flex:1; font-size:.8rem;">🔗 Garden</button>
-                <button class="btn" id="genLinkSecurity" style="background:#0A56D0; flex:1; font-size:.8rem;">🔗 Security</button>
-              </div>
-            `;
+                `;
 
-                document.getElementById('workersTeaMonthPicker').addEventListener('change', function() {
-                    if (this.value) { workersTeaMonth = this.value; loadWorkersTeaData(this.value); }
+                const monthPicker = document.getElementById('workersTeaMonthPicker');
+                monthPicker.addEventListener('change', function() {
+                    if (this.value) {
+                        window._wtHasUnsavedEdits = false;
+                        loadWorkersTeaData(this.value, () => window.wtRenderFullGrid(true));
+                    }
                 });
 
-                document.querySelectorAll('.workers-dept-btn').forEach(btn => {
-                    btn.onclick = function() {
-                        const dept = this.dataset.dept;
-                        const month = document.getElementById('workersTeaMonthPicker').value;
-                        if (!month) return appAlert('Error', 'Select a month first.');
-
-                        const popup = document.getElementById('deptTeaPopup');
-                        const title = document.getElementById('deptTeaPopupTitle');
-                        const container = document.getElementById('deptTeaGridContainer');
-                        title.textContent = `📊 ${dept} - Entry (${month})`;
-                        popup.classList.remove('hidden');
-
-                        const [yy, mm] = month.split('-');
-                        const daysInMonth = new Date(yy, mm, 0).getDate();
-                        const isSecurity = dept === 'Security';
-
-                        let html = `
-                            <style>
-                                .w-cmp-tbl { width: 100%; border-collapse: collapse; table-layout: auto; }
-                                .w-cmp-tbl th, .w-cmp-tbl td { border: 1px solid #CBD5E1; padding: 2px !important; text-align: center; vertical-align: middle; }
-                                .w-cmp-tbl th { background: #F1F5F9; color: #0A56D0; font-size: 11px; font-weight: 700; padding: 4px 2px !important; }
-                                .w-cmp-inp { width: 100%; min-width: 35px; max-width: 55px; height: 38px !important; text-align: center; padding: 0; margin: 0; border: none; border-radius: 4px; font-size: 14px; font-weight: bold; color: #1E293B; background: transparent; outline: none; }
-                                .w-cmp-inp:focus { background: #EFF6FF; border: 1px solid #0A56D0; }
-                                .w-cmp-inp::-webkit-inner-spin-button, .w-cmp-inp::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
-                            </style>
-                            <div style="display:flex; justify-content:space-between; margin-bottom:10px; align-items:center;">
-                                <button type="button" onclick="const inps=document.querySelectorAll('#deptTeaGridContainer input'); inps.forEach(i=>{i.value=''; i.style.backgroundColor='';});" class="danger sm" style="border-radius:6px; font-weight:bold;">🗑 Clear</button>
-                                <div style="display:flex; gap:6px;">
-                                    <button type="button" onclick="window.downloadWorkersTeaFormat('${dept}', '${month}')" class="btn sm" style="background:#0A56D0; padding:6px 10px; font-weight:bold; border-radius:6px;">📥 Format</button>
-                                    <label class="btn sm success" style="margin:0; padding:6px 10px; font-weight:bold; border-radius:6px; cursor:pointer;">
-                                        📤 Import <input type="file" accept="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/vnd.ms-excel, .xlsx, .xls" style="display:none;" onchange="window.uploadWorkersTeaExcel(event, '${dept}', '${month}')">
-                                    </label>
-                                </div>
-                            </div>
-                            <div style="overflow-x:auto; width:100%; padding-bottom:10px;">
-                            <table class="w-cmp-tbl"><thead><tr><th rowspan="${isSecurity ? 3 : 2}" style="width:75px; min-width:75px;">Date</th><th colspan="${isSecurity ? 4 : 2}" style="font-size:12px;">${dept}</th><th rowspan="${isSecurity ? 3 : 2}" style="width:25px;">✕</th></tr>`;
-                        
-                        if (isSecurity) {
-                            html += `<tr><th colspan="2">Day</th><th colspan="2">Night</th></tr>`;
-                            html += `<tr><th style="font-size:10px;">Tea</th><th style="font-size:10px;">Coffee</th><th style="font-size:10px;">Tea</th><th style="font-size:10px;">Coffee</th></tr></thead><tbody>`;
-                        } else {
-                            html += `<tr><th style="font-size:10px;">Tea</th><th style="font-size:10px;">Coffee</th></tr></thead><tbody>`;
-                        }
-
-                        for (let d = 1; d <= daysInMonth; d++) {
-                            const dd = String(d).padStart(2, '0');
-                            const dateStr = `${yy}-${mm}-${dd}`;
-                            const dateObj = new Date(yy, mm - 1, d);
-                            const dayFull = dateObj.toLocaleDateString('en-US', { weekday: 'long' });
-                            const dmyStr = `${dd}/${mm}/${yy}`;
-                            
-                            html += `<tr><th style="white-space:nowrap; padding:4px 2px!important; line-height:1.2; font-size:11px; color:#1E293B;">${dmyStr}<br><span style="font-size:9px; font-weight:normal; color:#64748B;">(${dayFull})</span></th>`;
-                            
-                            if (isSecurity) {
-                                const shifts = ['Day', 'Night'];
-                                shifts.forEach(shift => {
-                                    const data = workersTeaData[dept]?.[dateStr]?.[shift] || {};
-                                    html += `<td><input type="number" class="wt-input-dept w-cmp-inp" data-dept="${dept}" data-date="${dateStr}" data-shift="${shift}" data-drink="tea" value="${data.tea||''}" min="0" step="1"></td>`;
-                                    html += `<td><input type="number" class="wt-input-dept w-cmp-inp" data-dept="${dept}" data-date="${dateStr}" data-shift="${shift}" data-drink="coffee" value="${data.coffee||''}" min="0" step="1"></td>`;
-                                });
-                            } else {
-                                const data = workersTeaData[dept]?.[dateStr] || {};
-                                html += `<td><input type="number" class="wt-input-dept w-cmp-inp" data-dept="${dept}" data-date="${dateStr}" data-shift="None" data-drink="tea" value="${data.tea||''}" min="0" step="1"></td>`;
-                                html += `<td><input type="number" class="wt-input-dept w-cmp-inp" data-dept="${dept}" data-date="${dateStr}" data-shift="None" data-drink="coffee" value="${data.coffee||''}" min="0" step="1"></td>`;
-                            }
-                            html += `<td style="padding:0!important;"><button type="button" onclick="const row=this.closest('tr'); row.querySelectorAll('input').forEach(inp=>inp.value='');" style="background:#fee2e2; color:#dc3545; border:none; width:22px; height:24px; border-radius:4px; font-size:10px; font-weight:bold; cursor:pointer;" title="Clear Row">✕</button></td></tr>`;
-                        }
-                        html += '</tbody></table></div>';
-                        container.innerHTML = html;
-
-                        document.getElementById('saveDeptTeaBtn').onclick = function() {
-                            const inputs = container.querySelectorAll('.wt-input-dept');
-                            const deptData = {}; // આખો ડિપાર્ટમેન્ટ ફ્રેશ બનાવશે
-                            
-                            inputs.forEach(inp => {
-                                const val = Number(inp.value) || 0;
-                                if (val > 0) {
-                                    const dateStr = inp.dataset.date;
-                                    const shift = inp.dataset.shift;
-                                    const drink = inp.dataset.drink;
-                                    
-                                    if (!deptData[dateStr]) deptData[dateStr] = {};
-                                    
-                                    if (shift !== 'None') {
-                                        if (!deptData[dateStr][shift]) deptData[dateStr][shift] = {};
-                                        deptData[dateStr][shift][drink] = val;
-                                    } else {
-                                        deptData[dateStr][drink] = val;
-                                    }
-                                }
-                            });
-
-                            // જૂનો બધો કચરો ડીલીટ કરીને ફક્ત નવો ડેટા જ સેવ કરશે
-                            db.ref(`Workers_Tea/${month}/${dept}`).set(deptData).then(() => {
-                                popup.classList.add('hidden');
-                                appAlert('Saved', `${dept} data properly saved and duplicates removed!`);
-                            }).catch(err => { appAlert('Error', 'Save failed: ' + err.message); });
-                        };
-                    };
-                });
-
-                const genSupervisorLink = (dept) => {
-                    const expTime = Date.now() + (24 * 60 * 60 * 1000);
-                    const linkId = 'slink_' + Date.now() + '_' + Math.floor(Math.random() * 10000);
-                    const link = `${BASE_URL}?supervisor=${encodeURIComponent(dept)}&exp=${expTime}&link_id=${linkId}`;
-                    db.ref('supervisorLinks/' + linkId).set({ id: linkId, department: dept, created: Date.now(), expiry: expTime, link: link, active: true });
-                    const popup = document.createElement('div');
-                    popup.className = 'popup-overlay';
-                    popup.innerHTML = `
-                        <div class="popup-card" style="text-align:center;">
-                            <h3 style="color:#0A56D0; margin-top:0; margin-bottom:12px;">🔗 Direct Link for ${dept}</h3>
-                            <p style="font-size:.85rem; color:#44474E; margin-bottom:16px;">This link is active and will expire in 24 hours.</p>
-                            <div style="word-break:break-all; background:#F1F5F9; padding:12px; border-radius:8px; margin-bottom:12px; font-size:.8rem;">
-                                <a href="${link}" target="_blank" style="color:#0A56D0; text-decoration:underline;">${link}</a>
-                            </div>
-                            <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                                <button onclick="navigator.clipboard.writeText('${link}'); appAlert('Copied!','Link copied to clipboard.');" style="padding:8px 16px; border-radius:8px; background:#E2E8F0; color:#1E293B; border:none; cursor:pointer; font-size:.8rem; flex:1;">📋 Copy Link</button>
-                                <button onclick="window.shareLink('${link}','${dept}')" style="padding:8px 16px; border-radius:8px; background:#25D366; color:#fff; border:none; cursor:pointer; font-size:.8rem; flex:1;">📤 Share</button>
-                                <button onclick="window.open('${link}','_blank')" style="padding:8px 16px; border-radius:8px; background:#0A56D0; color:#fff; border:none; cursor:pointer; font-size:.8rem; flex:1;">🔗 Open</button>
-                            </div>
-                            <button onclick="this.closest('.popup-overlay').remove()" class="danger" style="width:100%; margin-top:16px; min-height:40px;">Close</button>
-                        </div>
-                    `;
-                    document.body.appendChild(popup);
-                };
-
-                document.getElementById('genLinkHousekeeping').onclick = () => genSupervisorLink('Housekeeping');
-                document.getElementById('genLinkGarden').onclick = () => genSupervisorLink('Garden');
-                document.getElementById('genLinkSecurity').onclick = () => genSupervisorLink('Security');
-
-                setTimeout(() => {
-                    const month = document.getElementById('workersTeaMonthPicker').value;
-                    if (month) { workersTeaMonth = month; loadWorkersTeaData(month); }
-                }, 200);
+                window.wtRenderFullGrid(true);
+                loadWorkersTeaData(currentMonth, () => window.wtRenderFullGrid(true));
             };
 
             window.downloadCombinedWorkersTeaFormat = function() {
-                const month = document.getElementById('workersTeaMonthPicker').value;
+                const month = window.wtGetCurrentMonth();
                 if (!month) return appAlert('Error', 'Select month first.');
                 const [yy, mm] = month.split('-');
                 const daysInMonth = new Date(yy, mm, 0).getDate();
@@ -5774,7 +6604,7 @@
             window.masterImportWorkersTea = async function(event) {
                 const file = event.target.files[0];
                 if (!file) return;
-                const targetMonth = document.getElementById('workersTeaMonthPicker').value;
+                const targetMonth = window.wtGetCurrentMonth();
                 if(!targetMonth) return appAlert('Error', 'Please select a month first.');
 
                 appAlert('Reading File', 'Extracting combined data (Housekeeping, Garden, Security)...');
@@ -5838,21 +6668,25 @@
                     
                     if(validRows > 0) {
                         const updates = {};
-                        // આ લાઈનથી આખા મહિનાનો જૂનો ખરાબ ડેટા ડીલીટ થઈને 100% નવો જ ડેટા સેવ થશે!
                         updates[`Workers_Tea/${targetMonth}/Housekeeping`] = newMonthData.Housekeeping;
                         updates[`Workers_Tea/${targetMonth}/Garden`] = newMonthData.Garden;
                         updates[`Workers_Tea/${targetMonth}/Security`] = newMonthData.Security;
                         
                         await db.ref().update(updates);
+                        window._wtHasUnsavedEdits = false;
                         appAlert('Success', `✅ Extracted ${validRows} rows.\nAll old duplicate entries are cleared and new data is saved!`);
-                        loadWorkersTeaData(targetMonth);
+                        loadWorkersTeaData(targetMonth, () => window.wtRenderFullGrid(true));
                     } else {
                         appAlert('Notice', 'No valid numeric dates found matching the selected month ('+targetMonth+').');
                     }
                 } catch (err) { appAlert('Error', err.message); } finally { if (event.target) event.target.value = ''; }
             };
+
             window.downloadWorkersTeaFormat = function(dept, month) {
-                const [yy, mm] = month.split('-');
+                const targetMonth = month || window.wtGetCurrentMonth();
+                if (!targetMonth) return appAlert('Error', 'Select month first.');
+                if (dept === 'All') return window.downloadCombinedWorkersTeaFormat();
+                const [yy, mm] = targetMonth.split('-');
                 const daysInMonth = new Date(yy, mm, 0).getDate();
                 const isSec = dept === 'Security';
                 
@@ -5887,15 +6721,33 @@
             window.uploadWorkersTeaExcel = async function(event, dept, targetMonth) {
                 const file = event.target.files[0];
                 if (!file) return;
-                appAlert('Reading File', 'Extracting data...');
+                const month = targetMonth || window.wtGetCurrentMonth();
+                if (!month) return appAlert('Error', 'Please select a month first.');
+                if (dept === 'All') return window.masterImportWorkersTea(event);
+
+                appAlert('Reading File', `Extracting ${dept} data...`);
                 try {
                     const data = await file.arrayBuffer();
-                    const rows = XLSX.utils.sheet_to_json(XLSX.read(data, { cellDates: true }).Sheets[wb.SheetNames[0]], { header: 1, defval: "" });
+                    const wb = XLSX.read(data, { cellDates: true });
+                    const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: "" });
                     if (rows.length < 3) throw new Error("Invalid format.");
 
-                    const [targetYY, targetMM] = targetMonth.split('-');
+                    // Switch active grid to this department if needed so imported values are immediately visible
+                    if (window.wtActiveDept !== dept && window.wtActiveDept !== 'All') {
+                        window.wtActiveDept = dept;
+                        document.querySelectorAll('#wtWorkspace .wt-dept-pill').forEach(b => {
+                            b.classList.toggle('active', b.dataset.dept === dept);
+                        });
+                        window.wtRenderFullGrid(true);
+                    }
+
+                    const headerRow0 = (rows[0] || []).map(x => String(x || '').toLowerCase());
+                    const isCombinedFile = headerRow0.some(h => h.includes('housekeeping')) && headerRow0.some(h => h.includes('garden'));
+
+                    const [targetYY, targetMM] = month.split('-');
                     let appliedCount = 0;
                     const isSec = dept === 'Security';
+                    const gridRoot = document.getElementById('wtGridContainer') || document;
 
                     for (let r = 2; r < rows.length; r++) {
                         const row = rows[r];
@@ -5907,182 +6759,207 @@
                         
                         if (parts.length === 3 && parts[1] === targetMM && parts[2] === targetYY) {
                             const dateStr = `${parts[2]}-${parts[1]}-${parts[0]}`;
-                            
                             const parseVal = (v) => { const n = parseInt(v, 10); return isNaN(n) ? '' : n; };
                             
                             if (isSec) {
-                                const dT = parseVal(row[2]); const dC = parseVal(row[3]);
-                                const nT = parseVal(row[4]); const nC = parseVal(row[5]);
+                                const cBase = isCombinedFile ? 6 : 2;
+                                const dT = parseVal(row[cBase]); const dC = parseVal(row[cBase + 1]);
+                                const nT = parseVal(row[cBase + 2]); const nC = parseVal(row[cBase + 3]);
                                 
-                                const idT = document.querySelector(`input.wt-input-dept[data-dept="${dept}"][data-date="${dateStr}"][data-shift="Day"][data-drink="tea"]`);
-                                const idC = document.querySelector(`input.wt-input-dept[data-dept="${dept}"][data-date="${dateStr}"][data-shift="Day"][data-drink="coffee"]`);
-                                const inT = document.querySelector(`input.wt-input-dept[data-dept="${dept}"][data-date="${dateStr}"][data-shift="Night"][data-drink="tea"]`);
-                                const inC = document.querySelector(`input.wt-input-dept[data-dept="${dept}"][data-date="${dateStr}"][data-shift="Night"][data-drink="coffee"]`);
+                                const idT = gridRoot.querySelector(`input.wt-input-dept[data-dept="Security"][data-date="${dateStr}"][data-shift="Day"][data-drink="tea"]`);
+                                const idC = gridRoot.querySelector(`input.wt-input-dept[data-dept="Security"][data-date="${dateStr}"][data-shift="Day"][data-drink="coffee"]`);
+                                const inT = gridRoot.querySelector(`input.wt-input-dept[data-dept="Security"][data-date="${dateStr}"][data-shift="Night"][data-drink="tea"]`);
+                                const inC = gridRoot.querySelector(`input.wt-input-dept[data-dept="Security"][data-date="${dateStr}"][data-shift="Night"][data-drink="coffee"]`);
                                 
-                                if(idT && dT!=='') { idT.value = dT; idT.style.background = '#DCFCE7'; appliedCount++; }
-                                if(idC && dC!=='') { idC.value = dC; idC.style.background = '#DCFCE7'; }
-                                if(inT && nT!=='') { inT.value = nT; inT.style.background = '#DCFCE7'; }
-                                if(inC && nC!=='') { inC.value = nC; inC.style.background = '#DCFCE7'; }
+                                if(idT && dT!=='') { idT.value = dT; idT.style.backgroundColor = '#DCFCE7'; appliedCount++; }
+                                if(idC && dC!=='') { idC.value = dC; idC.style.backgroundColor = '#DCFCE7'; appliedCount++; }
+                                if(inT && nT!=='') { inT.value = nT; inT.style.backgroundColor = '#DCFCE7'; appliedCount++; }
+                                if(inC && nC!=='') { inC.value = nC; inC.style.backgroundColor = '#DCFCE7'; appliedCount++; }
                             } else {
-                                const t = parseVal(row[2]); const c = parseVal(row[3]);
-                                const iT = document.querySelector(`input.wt-input-dept[data-dept="${dept}"][data-date="${dateStr}"][data-drink="tea"]`);
-                                const iC = document.querySelector(`input.wt-input-dept[data-dept="${dept}"][data-date="${dateStr}"][data-drink="coffee"]`);
+                                const cBase = isCombinedFile ? (dept === 'Garden' ? 4 : 2) : 2;
+                                const t = parseVal(row[cBase]); const c = parseVal(row[cBase + 1]);
+                                const iT = gridRoot.querySelector(`input.wt-input-dept[data-dept="${dept}"][data-date="${dateStr}"][data-drink="tea"]`);
+                                const iC = gridRoot.querySelector(`input.wt-input-dept[data-dept="${dept}"][data-date="${dateStr}"][data-drink="coffee"]`);
                                 
-                                if(iT && t!=='') { iT.value = t; iT.style.background = '#DCFCE7'; appliedCount++; }
-                                if(iC && c!=='') { iC.value = c; iC.style.background = '#DCFCE7'; }
+                                if(iT && t!=='') { iT.value = t; iT.style.backgroundColor = '#DCFCE7'; appliedCount++; }
+                                if(iC && c!=='') { iC.value = c; iC.style.backgroundColor = '#DCFCE7'; appliedCount++; }
                             }
                         }
                     }
-                    if(appliedCount > 0) appAlert('Import Success', `✅ Extracted ${appliedCount} entries. Click 'Save Entries' to confirm.`);
-                    else appAlert('Notice', 'No valid numeric data found for this month.');
+                    if(appliedCount > 0) {
+                        window._wtHasUnsavedEdits = true;
+                        window.wtUpdateLiveTotals(gridRoot);
+                        appAlert('Import Success', `✅ Extracted ${appliedCount} entries for ${dept}. Click 'Save' to confirm.`);
+                    } else {
+                        appAlert('Notice', 'No valid numeric data found for this month.');
+                    }
                 } catch (err) { appAlert('Error', err.message); } finally { if (event.target) event.target.value = ''; }
             };
 
             // ============================================================
-            //  SUPERVISOR VIEW (Desktop-friendly)
+            //  SUPERVISOR VIEW (24h Direct Link — Supports All, HK, Garden, Security)
             // ============================================================
             function renderSupervisorView(dept) {
                 const appDiv = document.getElementById('app');
                 appDiv.classList.remove('hidden');
                 appDiv.style.maxWidth = '100%';
-                appDiv.style.padding = '4px';
-                appDiv.style.background = '#F8FAFC';
+                appDiv.style.padding = '0';
+                appDiv.style.background = '#F4F8FF';
                 appDiv.style.height = '100vh';
                 appDiv.style.height = '100dvh';
                 appDiv.style.overflow = 'hidden';
 
+                const isAllLink = String(dept || '').toLowerCase() === 'all';
+                let activeSupDept = isAllLink ? 'All' : dept;
                 const todayMonth = new Date().toISOString().slice(0, 7);
+
                 appDiv.innerHTML = `
-              <div style="padding:6px; width:100%; height:100%; background:#F8FAFC; border-radius:inherit; display:flex; flex-direction:column; overflow:hidden; box-sizing:border-box;">
-                
-                <!-- 1. એકદમ કોમ્પેક્ટ હેડર (જગ્યા બચાવવા માટે) -->
-                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px; flex-shrink:0; background:#E2E8F0; padding:4px 8px; border-radius:6px; border:1px solid #CBD5E1;">
-                  <h3 style="color:#0A56D0; font-size:12px; margin:0; font-weight:800;">👷 ${dept} Tea Entry</h3>
-                  <div style="display:flex; gap:4px; align-items:center;">
-                    <input type="month" id="supMonth" value="${todayMonth}" style="margin:0; padding:2px 4px; border-radius:4px; border:1px solid #CBD5E1; font-size:10px; height:24px; font-weight:bold; color:#0A56D0; background:#fff;">
-                    <button onclick="window.location.href='${BASE_URL}'" style="background:#DC3545; color:#fff; border:none; padding:2px 8px; border-radius:4px; font-size:10px; height:24px; font-weight:bold; cursor:pointer;">✕ Exit</button>
+              <style>
+                #supWorkspace {
+                  display:flex; flex-direction:column; gap:6px; width:100%; height:100%;
+                  padding:8px; background:#F4F8FF; box-sizing:border-box; overflow:hidden;
+                  font-family:'Inter', system-ui, sans-serif;
+                }
+                #supWorkspace .sup-head {
+                  display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;
+                  background:#FFFFFF; border:1px solid #D4E1F5; border-radius:10px; padding:6px 10px; flex-shrink:0;
+                }
+                #supWorkspace .sup-head h3 { margin:0; color:#0A56D0; font-size:13px; font-weight:800; }
+                #supWorkspace .sup-ctrl { display:flex; gap:5px; align-items:center; }
+                #supWorkspace #supMonth {
+                  margin:0; padding:3px 6px; border-radius:6px; border:1px solid #B7CEFA;
+                  font-size:11px; height:28px; min-height:28px; font-weight:700; color:#17365D; background:#fff; width:126px;
+                }
+                #supWorkspace .sup-pills {
+                  display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:4px;
+                  background:#EEF4FF; border:1px solid #C2D8FF; border-radius:9px; padding:3px; flex-shrink:0;
+                }
+                #supWorkspace .sup-pill {
+                  height:28px !important; min-height:28px !important; padding:0 4px !important; margin:0 !important;
+                  border-radius:7px !important; border:0 !important; background:transparent !important;
+                  color:#17365D !important; font-size:11px !important; font-weight:700 !important;
+                }
+                #supWorkspace .sup-pill.active { background:#0A56D0 !important; color:#FFFFFF !important; }
+                #supGridContainer {
+                  background:#fff; border-radius:10px; border:1px solid #D4E1F5;
+                  flex:1 1 auto; min-height:0; overflow-y:auto; overflow-x:hidden;
+                }
+                #supGridContainer .wt-pro-table { width:100%; border-collapse:separate; border-spacing:0; table-layout:fixed; }
+                #supGridContainer .wt-pro-table thead { position:sticky; top:0; z-index:5; }
+                #supGridContainer .wt-pro-table thead th { background:#0A56D0; color:#fff; font-size:10px; padding:4px 2px; border-right:1px solid rgba(255,255,255,.22); border-bottom:1px solid rgba(255,255,255,.25); }
+                #supGridContainer .wt-pro-table thead th.wt-th-sub { background:#E8F1FF; color:#17365D; border-bottom:2px solid #0A56D0; }
+                #supGridContainer .wt-pro-table tbody td { border-right:1px solid #E6EEF9; border-bottom:1px solid #E6EEF9; padding:0; height:26px; text-align:center; }
+                #supGridContainer .wt-pro-table tbody td.wt-td-date { font-size:10px; font-weight:700; color:#17365D; }
+                #supGridContainer .wt-pro-table tbody td.wt-td-day { font-size:9px; color:#5B708B; }
+                #supGridContainer .wt-pro-table input.wt-cell-inp { width:100%; height:25px; min-height:25px; border:0; margin:0; padding:0; text-align:center; font-size:11px; font-weight:700; color:#0A56D0; background:transparent; }
+                #supGridContainer .wt-pro-table tfoot { position:sticky; bottom:0; z-index:5; }
+                #supGridContainer .wt-pro-table tfoot td { background:#E8F1FF; color:#0A56D0; font-weight:800; font-size:10px; padding:4px 2px; border-top:2px solid #0A56D0; text-align:center; }
+                #supGridContainer .wt-row-clear-btn { width:20px; min-width:20px; height:18px; min-height:18px; padding:0; border-radius:4px; background:#FFF1F2; color:#DC2626; border:1px solid #FECDD3; font-size:9px; }
+                @media (max-width:600px) {
+                  #supGridContainer .wt-pro-table.wt-mode-all thead th { font-size:7px; padding:3px 1px; }
+                  #supGridContainer .wt-pro-table.wt-mode-all tbody td.wt-td-date { font-size:7.5px; }
+                  #supGridContainer .wt-pro-table.wt-mode-all input.wt-cell-inp { font-size:9px; }
+                }
+              </style>
+              <div id="supWorkspace">
+                <div class="sup-head">
+                  <h3>👷 ${isAllLink ? 'Workers Tea Entry (All)' : dept + ' Tea Entry'}</h3>
+                  <div class="sup-ctrl">
+                    <input type="month" id="supMonth" value="${todayMonth}">
+                    <button type="button" onclick="window.location.href='${BASE_URL}'" style="background:#DC3545; color:#fff; border:none; padding:0 10px; border-radius:6px; font-size:11px; height:28px; min-height:28px; font-weight:700; cursor:pointer;">✕ Exit</button>
                   </div>
                 </div>
-
-                <!-- 2. મુખ્ય ટેબલ કન્ટેનર (૧ થી ૩૧ તારીખ એક જ સ્ક્રીનમાં ફીટ કરવા માટે ઓપ્ટિમાઇઝ્ડ) -->
-                <div id="supGridContainer" style="background:#fff; border-radius:4px; border:1px solid #CBD5E1; flex:1; min-height:0; overflow-y:auto; overflow-x:hidden; position:relative;"></div>
-
-                <!-- 3. સેવ બટન (નાનું અને કોમ્પેક્ટ) -->
-                <button onclick="saveAllWorkersTeaSupervisor(document.getElementById('supMonth').value, document.getElementById('supGridContainer'))" class="success" style="width:100%; margin-top:4px; padding:8px; font-size:12px; border-radius:6px; flex-shrink:0; min-height:34px; font-weight:bold; box-shadow:0 1px 3px rgba(0,0,0,0.1);">💾 Save Data</button>
+                ${isAllLink ? `
+                <div class="sup-pills">
+                  <button type="button" class="sup-pill active" data-dept="All">All</button>
+                  <button type="button" class="sup-pill" data-dept="Housekeeping">Housekeeping</button>
+                  <button type="button" class="sup-pill" data-dept="Garden">Garden</button>
+                  <button type="button" class="sup-pill" data-dept="Security">Security</button>
+                </div>` : ''}
+                <div id="supGridContainer"></div>
+                <button type="button" id="supSaveBtn" style="width:100%; padding:10px; font-size:13px; border-radius:9px; flex-shrink:0; min-height:38px; font-weight:800; background:linear-gradient(135deg,#0A56D0,#1D6AE5); color:#fff; border:0;">💾 Save Data</button>
               </div>
             `;
 
                 window.saveAllWorkersTeaSupervisor = function(month, deptContainer) {
                     const inputs = deptContainer.querySelectorAll('.wt-input-dept');
-                    const deptData = {}; 
-                    let hasData = false;
-                    
-                    inputs.forEach(inp => {
-                        const val = Number(inp.value) || 0;
-                        if (val > 0) {
-                            hasData = true;
-                            const dateStr = inp.dataset.date;
-                            const shift = inp.dataset.shift;
-                            const drink = inp.dataset.drink;
-                            
-                            if (!deptData[dateStr]) deptData[dateStr] = {};
-                            
-                            if (shift !== 'None') {
-                                if (!deptData[dateStr][shift]) deptData[dateStr][shift] = {};
-                                deptData[dateStr][shift][drink] = val;
-                            } else {
-                                deptData[dateStr][drink] = val;
+                    if (activeSupDept === 'All') {
+                        const grouped = { Housekeeping: {}, Garden: {}, Security: {} };
+                        inputs.forEach(inp => {
+                            const val = Number(inp.value) || 0;
+                            if (val > 0) {
+                                const dName = inp.dataset.dept, dateStr = inp.dataset.date, shift = inp.dataset.shift, drink = inp.dataset.drink;
+                                if (!grouped[dName][dateStr]) grouped[dName][dateStr] = {};
+                                if (shift !== 'None') {
+                                    if (!grouped[dName][dateStr][shift]) grouped[dName][dateStr][shift] = {};
+                                    grouped[dName][dateStr][shift][drink] = val;
+                                } else {
+                                    grouped[dName][dateStr][drink] = val;
+                                }
                             }
-                        }
-                    });
-
-                    // આખો ડેટા ઓવરરાઈટ કરશે (ડુપ્લીકેટ બચાવવા)
-                    db.ref(`Workers_Tea/${month}/${dept}`).set(deptData).then(() => {
-                        appAlert('Saved', `${dept} data properly saved and duplicates removed!`);
-                        window.loadSupervisorGrid(dept);
-                    }).catch(err => { appAlert('Error', 'Save failed: ' + err.message); });
+                        });
+                        const updates = {};
+                        updates[`Workers_Tea/${month}/Housekeeping`] = grouped.Housekeeping;
+                        updates[`Workers_Tea/${month}/Garden`] = grouped.Garden;
+                        updates[`Workers_Tea/${month}/Security`] = grouped.Security;
+                        db.ref().update(updates).then(() => {
+                            appAlert('Saved', `All Departments data saved for ${month}!`);
+                            window.loadSupervisorGrid(activeSupDept);
+                        }).catch(err => appAlert('Error', 'Save failed: ' + err.message));
+                    } else {
+                        const deptData = {};
+                        inputs.forEach(inp => {
+                            const val = Number(inp.value) || 0;
+                            if (val > 0) {
+                                const dateStr = inp.dataset.date, shift = inp.dataset.shift, drink = inp.dataset.drink;
+                                if (!deptData[dateStr]) deptData[dateStr] = {};
+                                if (shift !== 'None') {
+                                    if (!deptData[dateStr][shift]) deptData[dateStr][shift] = {};
+                                    deptData[dateStr][shift][drink] = val;
+                                } else {
+                                    deptData[dateStr][drink] = val;
+                                }
+                            }
+                        });
+                        db.ref(`Workers_Tea/${month}/${activeSupDept}`).set(deptData).then(() => {
+                            appAlert('Saved', `${activeSupDept} data saved for ${month}!`);
+                            window.loadSupervisorGrid(activeSupDept);
+                        }).catch(err => appAlert('Error', 'Save failed: ' + err.message));
+                    }
                 };
 
                 window.loadSupervisorGrid = function(dpt) {
-                    const month = document.getElementById('supMonth').value;
+                    const month = document.getElementById('supMonth')?.value;
                     if (!month) return;
                     workersTeaMonth = month;
                     db.ref('Workers_Tea/' + month).once('value', snap => {
                         workersTeaData = snap.val() || {};
                         const container = document.getElementById('supGridContainer');
-                        const [yy, mm] = month.split('-');
-                        const daysInMonth = new Date(yy, mm, 0).getDate();
-                        const isSecurity = dpt === 'Security';
-
-                        let html = `
-                            <style>
-                                .sup-cmp-tbl { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 8.5px; }
-                                .sup-cmp-tbl th, .sup-cmp-tbl td { border: 1px solid #CBD5E1; padding: 0 !important; text-align: center; vertical-align: middle; }
-                                .sup-cmp-tbl th { background: #F1F5F9; color: #0A56D0; font-weight: 700; height: 16px; }
-                                .sup-cmp-inp { width: 100%; height: 20px !important; min-height: 20px !important; text-align: center; padding: 0; margin: 0; border: none; border-radius: 0; font-size: 10px; font-weight: bold; color: #1E293B; background: transparent; outline: none; }
-                                .sup-cmp-inp:focus { background: #EFF6FF; }
-                                .sup-cmp-inp::-webkit-inner-spin-button, .sup-cmp-inp::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
-                            </style>
-                            <table class="sup-cmp-tbl">
-                            <thead style="position:sticky; top:0; z-index:5; background:#F1F5F9;">
-                            <tr>
-                                <th rowspan="${isSecurity ? 3 : 2}" style="width:34px; font-size:8px;">Dt</th>
-                                <th colspan="${isSecurity ? 4 : 2}" style="font-size:9px;">${dpt}</th>
-                                <th rowspan="${isSecurity ? 3 : 2}" style="width:14px; font-size:9px;">✕</th>
-                            </tr>`;
-                        
-                        if (isSecurity) {
-                            html += `<tr><th colspan="2">Day</th><th colspan="2">Night</th></tr>`;
-                            html += `<tr><th style="font-size:10px;">Tea</th><th style="font-size:10px;">Coffee</th><th style="font-size:10px;">Tea</th><th style="font-size:10px;">Coffee</th></tr></thead><tbody>`;
-                        } else {
-                            html += `<tr><th style="font-size:10px;">Tea</th><th style="font-size:10px;">Coffee</th></tr></thead><tbody>`;
-                        }
-
-                        for (let d = 1; d <= daysInMonth; d++) {
-                            const dd = String(d).padStart(2, '0');
-                            const dateStr = `${yy}-${mm}-${dd}`;
-                            const dateObj = new Date(yy, mm - 1, d);
-                            const dayFull = dateObj.toLocaleDateString('en-US', { weekday: 'short' }); 
-                            const dmyStr = `${dd}/${mm}/${yy}`;
-                            
-                            html += `<tr><th style="white-space:nowrap; padding:4px 2px!important; line-height:1.2; font-size:11px; color:#1E293B;">${dmyStr}<br><span style="font-size:9px; font-weight:normal; color:#64748B;">(${dayFull})</span></th>`;
-                            
-                            if (isSecurity) {
-                                const shifts = ['Day', 'Night'];
-                                shifts.forEach(shift => {
-                                    const data = workersTeaData[dpt]?.[dateStr]?.[shift] || {};
-                                    html += `<td><input type="number" class="wt-input-dept w-cmp-inp" data-dept="${dpt}" data-date="${dateStr}" data-shift="${shift}" data-drink="tea" value="${data.tea||''}" min="0" step="1"></td>`;
-                                    html += `<td><input type="number" class="wt-input-dept w-cmp-inp" data-dept="${dpt}" data-date="${dateStr}" data-shift="${shift}" data-drink="coffee" value="${data.coffee||''}" min="0" step="1"></td>`;
-                                });
-                            } else {
-                                const data = workersTeaData[dpt]?.[dateStr] || {};
-                                html += `<td><input type="number" class="wt-input-dept w-cmp-inp" data-dept="${dpt}" data-date="${dateStr}" data-shift="None" data-drink="tea" value="${data.tea||''}" min="0" step="1"></td>`;
-                                html += `<td><input type="number" class="wt-input-dept w-cmp-inp" data-dept="${dpt}" data-date="${dateStr}" data-shift="None" data-drink="coffee" value="${data.coffee||''}" min="0" step="1"></td>`;
-                            }
-                            html += `<td style="padding:0!important;"><button type="button" onclick="const row=this.closest('tr'); row.querySelectorAll('input').forEach(inp=>inp.value='');" style="background:#fee2e2; color:#dc3545; border:none; width:22px; height:24px; border-radius:4px; font-size:10px; font-weight:bold; cursor:pointer;" title="Clear Row">✕</button></td></tr>`;
-                        }
-                        html += '</tbody></table></div>';
-                        container.innerHTML = html;
+                        if (!container) return;
+                        const isDesktop = window.matchMedia('(min-width: 900px)').matches;
+                        container.innerHTML = window.wtBuildDeptGridMarkup(dpt, month, workersTeaData, isDesktop);
+                        window.wtUpdateLiveTotals(container);
+                        window.wtBindGridKeyboard(container);
                     });
                 };
 
-                document.getElementById('supMonth').addEventListener('change', function() {
-                    const month = this.value;
-                    if (month) {
-                        workersTeaMonth = month;
-                        loadWorkersTeaData(month);
-                        setTimeout(() => { window.loadSupervisorGrid(dept); }, 400);
-                    }
+                document.getElementById('supSaveBtn').onclick = () => {
+                    window.saveAllWorkersTeaSupervisor(document.getElementById('supMonth').value, document.getElementById('supGridContainer'));
+                };
+
+                document.querySelectorAll('#supWorkspace .sup-pill').forEach(pill => {
+                    pill.onclick = () => {
+                        activeSupDept = pill.dataset.dept;
+                        document.querySelectorAll('#supWorkspace .sup-pill').forEach(p => p.classList.toggle('active', p === pill));
+                        window.loadSupervisorGrid(activeSupDept);
+                    };
                 });
 
-                setTimeout(() => {
-                    const month = document.getElementById('supMonth')?.value;
-                    if (month) {
-                        workersTeaMonth = month;
-                        loadWorkersTeaData(month);
-                        setTimeout(() => { window.loadSupervisorGrid(dept); }, 400);
-                    }
-                }, 300);
+                document.getElementById('supMonth').addEventListener('change', function() {
+                    if (this.value) window.loadSupervisorGrid(activeSupDept);
+                });
+
+                window.loadSupervisorGrid(activeSupDept);
             }
 
             // ============================================================
@@ -9035,10 +9912,7 @@
                     }
                   </style>
                   <div id="vendorWorkspace">
-                    <div class="vw-banner">
-                      <div><div class="vw-eyebrow">Administration / Partners</div><h2>Vendor Workspace</h2><p>Manage approved vendors, item pricing and statements</p></div>
-                      <div class="vw-banner-icon">🏬</div>
-                    </div>
+                    <h2 style="margin:0 0 8px 2px;font-size:16px;font-weight:800;color:#173b46;line-height:1.2;">Vendors</h2>
                     <section class="vw-panel">
                       <div class="vw-panel-head"><h4 class="vw-title">＋ Register a Vendor</h4><span class="vw-hint">New Partner</span></div>
                       <div class="vw-add-row">
@@ -9133,7 +10007,9 @@
                         break;
 
                     case 'meeting_guests':
-                        window.renderMeetingsGuestsUI('adminContent', 'admin');
+                        if (!document.querySelector('#adminContent #mgTransposedTable')) {
+                            window.renderMeetingsGuestsUI('adminContent', 'admin');
+                        }
                         break;
                     case 'plain_events':
                         window.renderPlainEventsAdmin();
@@ -13875,7 +14751,7 @@ window.adminExportMonthlyGrid = function(format, overrideMonth, overrideSupply, 
                                 if(typeof window.renderPantryPlainEvents === 'function') window.renderPantryPlainEvents();
                                 break;
                             case 'meeting_guests':
-                                if(typeof window.renderMeetingsGuestsUI === 'function') window.renderMeetingsGuestsUI('pantryContent', 'pantry');
+                                if(typeof window.renderMeetingsGuestsUI === 'function' && !document.querySelector('#pantryContent #mgTransposedTable')) window.renderMeetingsGuestsUI('pantryContent', 'pantry');
                                 break;
                             case 'logs':
                                 if(typeof renderLogsHistory === 'function') renderLogsHistory();
@@ -14370,7 +15246,7 @@ db.ref('dauPurchaseBeverages').on('value', snap => {
 });
 db.ref('weekendDuties').on('value', snap => { weekendDutiesData = snap.val() || {}; renderIfNeeded(); });
 db.ref('publicHolidays').on('value', snap => { publicHolidaysData = snap.val() || {}; renderIfNeeded(); });
-db.ref('dauPurchaseAccess').on('value', snap => { dauPurchaseAccessData = snap.val() || {}; render            });
+db.ref('dauPurchaseAccess').on('value', snap => { dauPurchaseAccessData = snap.val() || {}; renderIfNeeded(); });
 
             // ============================================================
             //  RENDER COORDINATOR
@@ -14442,10 +15318,9 @@ db.ref('dauPurchaseAccess').on('value', snap => { dauPurchaseAccessData = snap.v
                                         renderVendorItemsList();
                                         break;
 										case 'meeting_guests':
-                        // Keep the active Meeting Entry form mounted.
-                        // Firebase value listeners call renderIfNeeded(); rebuilding this
-                        // section on every update clears any values the user is typing.
-                        if (!document.getElementById('adminMeetingOrderedBy')) {
+                        // Keep the active Meeting Entry form mounted so Firebase live listeners
+                        // never refresh or clear a filled form.
+                        if (!document.querySelector('#adminContent #mgTransposedTable')) {
                             window.renderMeetingsGuestsUI('adminContent', 'admin');
                         }
                         break;
@@ -14483,6 +15358,7 @@ db.ref('dauPurchaseAccess').on('value', snap => { dauPurchaseAccessData = snap.v
                                        break;
 
                                     case 'meeting':
+                                    case 'meeting_guests':
                                         break;
                                     case 'logs':
                                         window.loadMyRecordsData?.();
@@ -16066,8 +16942,122 @@ window.renderMeetingsGuestsUI = function(containerId, currentRole) {
                         window.mgMobileColumnIndex = Math.max(0, (window.mgMobileColumnIndex || 0) + step);
                         window.mgApplyMobileColumnView();
                     };
+                    // 🔄 Meeting Form Draft Auto-Save & Restore (prevents data loss on tab switch / re-mount)
+                    window.saveMgFormDraft = function() {
+                        try {
+                            const tbl = document.getElementById('mgTransposedTable');
+                            if (!tbl) return;
+                            const dateCells = Array.from(tbl.querySelectorAll('#tr_date td.drag-wrap'));
+                            if (!dateCells.length) return;
+                            const valOf = (trId, colId, sel = 'input') => {
+                                const el = tbl.querySelector(`#${trId} .col-cell-${colId} ${sel}`);
+                                return el ? el.value : '';
+                            };
+                            const cols = dateCells.map(td => {
+                                const colId = td.dataset.col;
+                                return {
+                                    saved: td.dataset.saved === 'true',
+                                    RawDate: valOf('tr_date', colId),
+                                    Time: valOf('tr_time', colId),
+                                    ReqName: valOf('tr_req', colId),
+                                    BossName: valOf('tr_boss', colId),
+                                    BossDepartment: valOf('tr_bossdept', colId),
+                                    Purpose: valOf('tr_purp', colId),
+                                    ServedBy: valOf('tr_srv', colId),
+                                    Location: valOf('tr_venue', colId),
+                                    RoomName: valOf('tr_room', colId),
+                                    Vendor: valOf('tr_ven', colId),
+                                    Item: valOf('tr_item', colId),
+                                    ItemDetails: valOf('tr_itemdetails', colId),
+                                    Qty: valOf('tr_qty', colId),
+                                    Rate: valOf('tr_rate', colId),
+                                    Amount: valOf('tr_amt', colId, '.amt-disp')
+                                };
+                            });
+                            const hasAnyInput = cols.some(c =>
+                                c.Time || c.ReqName || c.BossName || c.BossDepartment || c.Purpose ||
+                                c.Location || c.RoomName || c.Vendor || c.Item || c.ItemDetails || c.Qty || c.Rate
+                            );
+                            const draft = {
+                                role: window.mgCurrentRole || '',
+                                dept: document.getElementById('mgDepartmentCategory')?.value || 'Office',
+                                entryType: document.getElementById('mgEntryType')?.value || 'Meeting',
+                                editIds: document.getElementById('mgEditModeSlipIds')?.value || '',
+                                cols: cols
+                            };
+                            if (hasAnyInput || draft.editIds) {
+                                window.__dauMgSheetDraft = draft;
+                                try { sessionStorage.setItem('dau_mg_sheet_draft_v1', JSON.stringify(draft)); } catch(e) {}
+                            } else {
+                                window.__dauMgSheetDraft = null;
+                                try { sessionStorage.removeItem('dau_mg_sheet_draft_v1'); } catch(e) {}
+                            }
+                        } catch (e) { console.error('saveMgFormDraft error:', e); }
+                    };
+
+                    window.clearMgFormDraft = function() {
+                        window.__dauMgSheetDraft = null;
+                        try { sessionStorage.removeItem('dau_mg_sheet_draft_v1'); } catch(e) {}
+                    };
+
+                    window.loadMgFormDraft = function() {
+                        if (window.__dauMgSheetDraft && Array.isArray(window.__dauMgSheetDraft.cols) && window.__dauMgSheetDraft.cols.length) {
+                            return window.__dauMgSheetDraft;
+                        }
+                        try {
+                            const raw = sessionStorage.getItem('dau_mg_sheet_draft_v1');
+                            if (raw) {
+                                const parsed = JSON.parse(raw);
+                                if (parsed && Array.isArray(parsed.cols) && parsed.cols.length) {
+                                    window.__dauMgSheetDraft = parsed;
+                                    return parsed;
+                                }
+                            }
+                        } catch(e) {}
+                        return null;
+                    };
+
                     const initialMgColumns = window.innerWidth >= 900 ? 8 : 4;
-                    for(let i=0; i<initialMgColumns; i++) { window.addMgRow(); }
+                    const savedMgDraft = window.loadMgFormDraft();
+                    const draftHasData = savedMgDraft && (!savedMgDraft.role || savedMgDraft.role === currentRole) && (
+                        savedMgDraft.editIds || savedMgDraft.cols.some(c =>
+                            c.Time || c.ReqName || c.BossName || c.BossDepartment || c.Purpose ||
+                            c.Location || c.RoomName || c.Vendor || c.Item || c.ItemDetails || c.Qty || c.Rate
+                        )
+                    );
+                    if (draftHasData) {
+                        const deptEl = document.getElementById('mgDepartmentCategory');
+                        const typeEl = document.getElementById('mgEntryType');
+                        const editEl = document.getElementById('mgEditModeSlipIds');
+                        if (deptEl && savedMgDraft.dept) deptEl.value = savedMgDraft.dept;
+                        if (typeEl && savedMgDraft.entryType) typeEl.value = savedMgDraft.entryType;
+                        if (editEl && savedMgDraft.editIds) editEl.value = savedMgDraft.editIds;
+                        const totalColsToRender = Math.max(initialMgColumns, savedMgDraft.cols.length);
+                        for (let i = 0; i < totalColsToRender; i++) {
+                            const colData = savedMgDraft.cols[i] || {};
+                            window.addMgRow(colData);
+                            if (colData.saved) {
+                                const dateRow = document.getElementById('tr_date');
+                                const lastTd = dateRow?.lastElementChild;
+                                const cid = lastTd?.dataset?.col;
+                                if (cid) {
+                                    document.querySelectorAll('.col-cell-' + cid).forEach(td => { td.dataset.saved = 'true'; });
+                                    const dInp = document.querySelector(`#tr_date .col-cell-${cid} input`);
+                                    if (dInp) { dInp.style.backgroundColor = '#ECFDF5'; dInp.style.color = '#059669'; }
+                                }
+                            }
+                        }
+                        if (window.calcMgGrandTotal) window.calcMgGrandTotal();
+                    } else {
+                        for(let i=0; i<initialMgColumns; i++) { window.addMgRow(); }
+                    }
+                    const mgLayoutEl = container.querySelector('.mg-form-layout');
+                    if (mgLayoutEl && !mgLayoutEl.dataset.draftBound) {
+                        mgLayoutEl.dataset.draftBound = '1';
+                        mgLayoutEl.addEventListener('input', () => window.saveMgFormDraft());
+                        mgLayoutEl.addEventListener('change', () => window.saveMgFormDraft());
+                    }
+                    if (typeof window.mgBindSpreadsheetTools === 'function') window.mgBindSpreadsheetTools();
                     window.mgApplyMobileColumnView();
                     if (window._mgMobileColumnResizeHandler) window.removeEventListener('resize', window._mgMobileColumnResizeHandler);
                     window._mgMobileColumnResizeHandler = () => window.mgApplyMobileColumnView();
@@ -16784,6 +17774,7 @@ window.submitMgForm = function() {
             });
 
             if(editIdsInput) editIdsInput.value = ""; // એડિટ મોડ બંધ
+            if (typeof window.saveMgFormDraft === 'function') window.saveMgFormDraft();
 
             window.renderMgHistoryTable();
             if(typeof window.renderMgReviewSection === 'function') window.renderMgReviewSection();
@@ -16962,6 +17953,7 @@ window.submitMgForm = function() {
                     }
                 });
                 window.calcMgRowAmt(colId);
+                if (typeof window.saveMgFormDraft === 'function') window.saveMgFormDraft();
             };
 
             // 🚨 બધી કોલમ એકસાથે ખાલી કરવા માટે
@@ -16973,6 +17965,7 @@ window.submitMgForm = function() {
                 const editInp = document.getElementById('mgEditModeSlipIds');
                 if(editInp) editInp.value = ""; // એડિટ મોડ કેન્સલ કરવા
                 window.calcMgGrandTotal();
+                if (typeof window.clearMgFormDraft === 'function') window.clearMgFormDraft();
             };
 
             // ============================================================
@@ -17644,30 +18637,39 @@ window.renderMgHistoryTable = function() {
                     const p=x.split(/[\/-]/); if(p.length===3 && p[2].length===4) return `${p[2]}-${p[1].padStart(2,'0')}-${p[0].padStart(2,'0')}`;
                     return '';
                 };
-                const esc = v => safeStr(v == null ? '' : String(v));
-                const venueOptions = (typeof venueList!=='undefined' ? venueList : []).map(v=>`<option value="${esc(v.name)}"></option>`).join('');
-                const itemRows = (slip.items||[]).map((it,i)=>`
+                const escAttr = v => String(v == null ? '' : v)
+                    .replace(/&/g, '&amp;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;');
+                const firstRec = (slip.items && slip.items[0]) || {};
+                const initBossName = slip.BossName || firstRec.BossName || '';
+                const initBossDept = slip.BossDepartment || firstRec.BossDepartment || '';
+                const initRoomName = slip.RoomName || firstRec.RoomName || '';
+                const initItemDetails = slip.ItemDetails || firstRec.ItemDetails || '';
+                const venueOptions = (typeof venueList!=='undefined' ? venueList : []).map(v=>`<option value="${escAttr(v.name)}"></option>`).join('');
+                const itemRowsHtml = (slip.items||[]).map((it,i)=>`
                     <tr class="qmg-table-item" data-index="${i}">
                       <td class="qmg-row-no">${i+1}</td>
-                      <td><input class="q-item" value="${esc(it.Item||it.name)}" aria-label="Item"></td>
-                      <td><input class="q-qty" type="number" min="0" step="1" value="${esc(it.Qty??it.qty)}" aria-label="Qty"></td>
-                      <td><input class="q-rate" type="number" min="0" step="0.01" value="${esc(it.Rate??it.rate)}" aria-label="Rate"></td>
-                      <td><input class="q-vendor" value="${esc(it.Vendor||it.vendor||slip.Vendor)}" aria-label="Vendor"></td>
+                      <td><input class="q-item" value="${escAttr(it.Item||it.name)}" aria-label="Item"></td>
+                      <td><input class="q-qty" type="number" min="0" step="1" value="${escAttr(it.Qty??it.qty)}" aria-label="Qty"></td>
+                      <td><input class="q-rate" type="number" min="0" step="0.01" value="${escAttr(it.Rate??it.rate)}" aria-label="Rate"></td>
+                      <td><input class="q-vendor" value="${escAttr(it.Vendor||it.vendor||slip.Vendor)}" aria-label="Vendor"></td>
                       <td><button type="button" class="qmg-delete-item danger sm" aria-label="Delete item">Delete</button></td>
                     </tr>`).join('');
                 modal.innerHTML = `<div class="mg-quick-edit-panel">
                   <div class="mg-quick-edit-head"><strong>✏️ Quick Edit – Meeting Details</strong><button type="button" class="danger sm" id="qmg-close">✕</button></div>
                   <div class="mg-quick-edit-body">
                     <table class="mg-quick-edit-fields"><tbody>
-                      <tr><th>Date</th><td><input id="qmg-date" type="date" value="${ymd(slip.RawDateForSort||slip.DateFormatted)}"></td><th>Time</th><td><input id="qmg-time" type="time" value="${esc((slip.Time||'').split(',')[0].trim())}"></td></tr>
-                      <tr><th>Req By / PA</th><td><input id="qmg-req" value="${esc(slip.ReqName)}"></td><th>Boss / Senior</th><td><input id="qmg-boss" value="${esc(slip.BossName||'')}"></td></tr>
-                      <tr><th>Boss Dept.</th><td><input id="qmg-bossdept" value="${esc(slip.BossDepartment||'')}"></td><th>Purpose</th><td><input id="qmg-purpose" value="${esc(slip.Purpose)}"></td></tr>
-                      <tr><th>Served By</th><td><input id="qmg-served" value="${esc(slip.ServedBy)}"></td><th>Building</th><td><input id="qmg-venue" list="qmg-venues" value="${esc(slip.Location)}"><datalist id="qmg-venues">${venueOptions}</datalist></td></tr>
-                      <tr><th>Room No.</th><td><input id="qmg-room" value="${esc(slip.RoomName||'')}"></td><th>Item Details</th><td><input id="qmg-itemdetails" value="${esc(slip.ItemDetails||'')}"></td></tr>
+                      <tr><th>Date</th><td><input id="qmg-date" type="date" value="${ymd(slip.RawDateForSort||slip.DateFormatted)}"></td><th>Time</th><td><input id="qmg-time" type="time" value="${escAttr((slip.Time||'').split(',')[0].trim())}"></td></tr>
+                      <tr><th>Req By / PA</th><td><input id="qmg-req" value="${escAttr(slip.ReqName)}"></td><th>Boss / Senior</th><td><input id="qmg-boss" value="${escAttr(initBossName)}"></td></tr>
+                      <tr><th>Boss Dept.</th><td><input id="qmg-bossdept" value="${escAttr(initBossDept)}"></td><th>Purpose</th><td><input id="qmg-purpose" value="${escAttr(slip.Purpose)}"></td></tr>
+                      <tr><th>Served By</th><td><input id="qmg-served" value="${escAttr(slip.ServedBy)}"></td><th>Building</th><td><input id="qmg-venue" list="qmg-venues" value="${escAttr(slip.Location)}"><datalist id="qmg-venues">${venueOptions}</datalist></td></tr>
+                      <tr><th>Room No.</th><td><input id="qmg-room" value="${escAttr(initRoomName)}"></td><th>Item Details</th><td><input id="qmg-itemdetails" value="${escAttr(initItemDetails)}"></td></tr>
                       <tr><th>Physical Slip</th><td colspan="3"><label style="display:flex;align-items:center;gap:8px;font-weight:700;color:#047857"><input id="qmg-physical-checked" type="checkbox" ${((slip.items||[]).length && slip.items.every(it=>it.PhysicalSlipChecked===true||it.physicalSlipChecked===true))?'checked':''} style="width:18px;height:18px"> Physical Slip Checked</label></td></tr>
                     </tbody></table>
                     <div class="mg-quick-items-title" style="display:flex;align-items:center;justify-content:space-between;gap:10px">Items & Vendor Details <button type="button" id="qmg-add-item" class="sm" style="background:#0A56D0;color:#fff;border:0;white-space:nowrap">＋ Add New Item</button></div>
-                    <div class="mg-quick-items-wrap"><table class="mg-quick-items-table"><thead><tr><th>Sr.</th><th>Item</th><th>Qty</th><th>Rate (₹)</th><th>Vendor</th><th>Action</th></tr></thead><tbody id="qmg-items">${itemRows}</tbody></table></div>
+                    <div class="mg-quick-items-wrap"><table class="mg-quick-items-table"><thead><tr><th>Sr.</th><th>Item</th><th>Qty</th><th>Rate (₹)</th><th>Vendor</th><th>Action</th></tr></thead><tbody id="qmg-items">${itemRowsHtml}</tbody></table></div>
                   </div>
                   <div class="mg-quick-edit-footer"><button type="button" class="danger" id="qmg-cancel">Cancel</button><button type="button" class="success" id="qmg-save">💾 Save Changes</button></div>
                 </div>`;
@@ -17696,7 +18698,7 @@ window.renderMgHistoryTable = function() {
                       <td><input class="q-item" placeholder="New item name" aria-label="Item"></td>
                       <td><input class="q-qty" type="number" min="0" step="1" value="1" aria-label="Qty"></td>
                       <td><input class="q-rate" type="number" min="0" step="0.01" value="0" aria-label="Rate"></td>
-                      <td><input class="q-vendor" value="${esc(slip.Vendor||'')}" aria-label="Vendor"></td>
+                      <td><input class="q-vendor" value="${escAttr(slip.Vendor||'')}" aria-label="Vendor"></td>
                       <td><button type="button" class="qmg-delete-item danger sm" aria-label="Delete item">Delete</button></td>`;
                     tbody.appendChild(tr);
                     tr.querySelector('.q-item').focus();
@@ -17708,7 +18710,9 @@ window.renderMgHistoryTable = function() {
                     const bossName=modal.querySelector('#qmg-boss')?.value.trim()||'', bossDepartment=modal.querySelector('#qmg-bossdept')?.value.trim()||'';
                     const roomName=modal.querySelector('#qmg-room')?.value.trim()||'', itemDetails=modal.querySelector('#qmg-itemdetails')?.value.trim()||'';
                     if(!dateVal||!req||!purpose) return appAlert('Missing Details','Date, Req By and Purpose are required.');
-                    const common={RawDate:dateVal,DateFormatted:convertYMDtoDMY(dateVal),Time:modal.querySelector('#qmg-time').value,ReqName:req,BossName:bossName,BossDepartment:bossDepartment,Purpose:purpose,ServedBy:served,Location:venue,RoomName:roomName,ItemDetails:itemDetails};
+                    const dateFormatted = convertYMDtoDMY(dateVal);
+                    const dayStr = typeof getDayOfWeek === 'function' ? getDayOfWeek(dateFormatted) : '';
+                    const common={RawDate:dateVal,DateFormatted:dateFormatted,Day:dayStr,Time:modal.querySelector('#qmg-time').value,ReqName:req,BossName:bossName,BossDepartment:bossDepartment,Purpose:purpose,ServedBy:served,Location:venue,RoomName:roomName,ItemDetails:itemDetails};
                     const itemRows=Array.from(modal.querySelectorAll('#qmg-items .qmg-table-item')).map(row=>({
                         old:row.dataset.index==='new' ? null : (slip.items[Number(row.dataset.index)]||null),
                         Item:row.querySelector('.q-item').value.trim(), Qty:Number(row.querySelector('.q-qty').value)||0,
@@ -17717,40 +18721,63 @@ window.renderMgHistoryTable = function() {
                     if(!itemRows.length) return appAlert('Missing Items','Please keep at least one item.');
                     const updates={};
                     const physicalChecked=!!modal.querySelector('#qmg-physical-checked')?.checked;
+
+                    // Correctly identify legacy eventLogs items vs meetingsGuestsRecords items (mgrec_* IDs contain '_', so never check .includes('_')!)
+                    const isLegacyEventItem = (it) => !!(it && (it.isOldEvent === true || it.isOld === true || Boolean(it.originalId) || String(it.id || '').startsWith('event_')));
+
                     const eventParents=new Set();
                     (slip.items||[]).forEach(oldItem=>{
-                        if(oldItem && (oldItem.isOldEvent || oldItem.originalId || String(oldItem.id||'').includes('_'))){
+                        if(isLegacyEventItem(oldItem)){
                             const parentId=oldItem.originalId || String(oldItem.id||'').replace(/_\d+$/,'');
                             if(parentId) eventParents.add(parentId);
                         }
                     });
-                    const retainedRecordIds=new Set(itemRows.map(r=>r.old && r.old.id).filter(Boolean));
+                    const retainedRecordIds=new Set(itemRows.map(r=>r.old && !isLegacyEventItem(r.old) && r.old.id).filter(Boolean));
                     (slip.idsToDelete||[]).forEach(oldRec=>{
-                        if(oldRec && !oldRec.isOldEvent && !oldRec.isOld && oldRec.id && !retainedRecordIds.has(oldRec.id)) updates['meetingsGuestsRecords/'+oldRec.id]=null;
+                        if(oldRec && !isLegacyEventItem(oldRec) && oldRec.id && !retainedRecordIds.has(oldRec.id)) {
+                            updates['meetingsGuestsRecords/'+oldRec.id]=null;
+                        }
                     });
+                    const slipCategory = slip.Type || slip.Category || firstRec.Type || firstRec.Category || 'Meeting';
+                    const slipDeptCat = slip.DepartmentCategory || firstRec.DepartmentCategory || 'Office';
+                    const slipNoVal = firstRec.SlipNo || slip.slipNo || '';
+
                     itemRows.forEach(r=>{
-                        const old=r.old||{}, amount=r.Qty*r.Rate;
-                        if(old.isOldEvent || old.originalId || String(old.id||'').includes('_')) {
+                        const old=r.old||null, amount=r.Qty*r.Rate;
+                        if(old && isLegacyEventItem(old)) {
                             const parentId=old.originalId || String(old.id||'').replace(/_\d+$/,'');
                             if(parentId) eventParents.add(parentId);
-                        } else if(old.id) {
+                        } else if(old && old.id) {
                             const base='meetingsGuestsRecords/'+old.id+'/';
-                            updates[base+'RawDate']=dateVal; updates[base+'DateFormatted']=common.DateFormatted;
-                            updates[base+'Time']=common.Time; updates[base+'ReqName']=req; updates[base+'BossName']=bossName;
-                            updates[base+'BossDepartment']=bossDepartment; updates[base+'Purpose']=purpose;
-                            updates[base+'ServedBy']=served; updates[base+'Location']=venue;
-                            updates[base+'RoomName']=roomName; updates[base+'ItemDetails']=itemDetails;
-                            updates[base+'Item']=r.Item; updates[base+'Qty']=r.Qty; updates[base+'Rate']=r.Rate;
-                            updates[base+'Amount']=amount; updates[base+'Vendor']=r.Vendor; updates[base+'PhysicalSlipChecked']=physicalChecked;
-                        } else {
-                            // Newly added row: create a new meeting refreshment record.
-                            const newId=db.ref('meetingsGuestsRecords').push().key;
+                            updates[base+'RawDate']=dateVal;
+                            updates[base+'DateFormatted']=common.DateFormatted;
+                            updates[base+'Day']=common.Day;
+                            updates[base+'Time']=common.Time;
+                            updates[base+'ReqName']=req;
+                            updates[base+'BossName']=bossName;
+                            updates[base+'BossDepartment']=bossDepartment;
+                            updates[base+'Purpose']=purpose;
+                            updates[base+'ServedBy']=served;
+                            updates[base+'Location']=venue;
+                            updates[base+'RoomName']=roomName;
+                            updates[base+'ItemDetails']=itemDetails;
+                            updates[base+'Item']=r.Item;
+                            updates[base+'Qty']=r.Qty;
+                            updates[base+'Rate']=r.Rate;
+                            updates[base+'Amount']=amount;
+                            updates[base+'Vendor']=r.Vendor;
+                            updates[base+'PhysicalSlipChecked']=physicalChecked;
+                        } else if(eventParents.size === 0) {
+                            // Newly added row on a meetingsGuestsRecords slip
+                            const newId='mgrec_'+Date.now()+'_'+Math.random().toString(36).slice(2,7);
                             updates['meetingsGuestsRecords/'+newId]={
-                                RawDate:dateVal, DateFormatted:common.DateFormatted, Time:common.Time,
+                                id:newId, RawDate:dateVal, DateFormatted:common.DateFormatted, Day:common.Day, Time:common.Time,
                                 ReqName:req, BossName:bossName, BossDepartment:bossDepartment,
-                                Purpose:purpose, ServedBy:served, Location:venue, RoomName:roomName, ItemDetails:itemDetails,
-                                Item:r.Item, Qty:r.Qty, Rate:r.Rate, Amount:amount, Vendor:r.Vendor, PhysicalSlipChecked:physicalChecked,
-                                Type:slip.Type||'Meeting'
+                                Purpose:purpose, DepartmentCategory:slipDeptCat, ServedBy:served, Location:venue, RoomName:roomName, ItemDetails:itemDetails,
+                                Item:r.Item, Qty:r.Qty, Rate:r.Rate, Amount:amount, Unit:'Nos', Vendor:r.Vendor,
+                                PhysicalSlipChecked:physicalChecked, Status:'Approved', Timestamp:Date.now(),
+                                isEvent:slipCategory==='Event', Type:slipCategory, Category:slipCategory,
+                                SlipNo:slipNoVal
                             };
                         }
                     });
@@ -17760,7 +18787,7 @@ window.renderMgHistoryTable = function() {
                             const rowsForParent=itemRows.filter(r=>{
                                 if(!r.old) return parentId===Array.from(eventParents)[0];
                                 const old=r.old;
-                                const oldParent=old.originalId || ((old.isOldEvent || String(old.id||'').includes('_')) ? String(old.id||'').replace(/_\d+$/,'') : '');
+                                const oldParent=old.originalId || (isLegacyEventItem(old) ? String(old.id||'').replace(/_\d+$/,'') : '');
                                 return String(oldParent)===String(parentId);
                             });
                             const newEventItems=rowsForParent.map(r=>({...(r.old||{}),name:r.Item,qty:r.Qty,rate:r.Rate,amount:r.Qty*r.Rate,vendor:r.Vendor,PhysicalSlipChecked:physicalChecked,itemSpecificDate:common.DateFormatted,locationNode:venue,servedBy:served}));
@@ -17781,13 +18808,13 @@ window.renderMgHistoryTable = function() {
                     if(venue && typeof venueList!=='undefined' && !venueList.some(v=>String(v.name||'').trim().toLowerCase()===venue.toLowerCase())){
                         const vid='vnu_'+Date.now(); updates['venues/'+vid]={id:vid,name:venue};
                     }
+                    if(!Object.keys(updates).length) return appAlert('Notice','No changes detected to save.');
                     db.ref().update(updates).then(()=>{
                         close(); appAlert('Saved','Meeting slip updated successfully.');
                         if(typeof window.renderMgHistoryTable==='function') window.renderMgHistoryTable();
                     }).catch(err=>appAlert('Save Error',err.message));
                 };
             };
-
             window.toggleMgLocationSlipSelection = function(index, checked) {
                 if(!window.mgSelectedLocationSlipIndexes) window.mgSelectedLocationSlipIndexes=new Set();
                 if(checked) window.mgSelectedLocationSlipIndexes.add(Number(index));
@@ -17847,39 +18874,111 @@ window.renderMgHistoryTable = function() {
                 };
             };
 
-            // બલ્ક પર્પઝ રિપ્લેસ કરવાના ફંક્શન્સ 
+            // બલ્ક પર્પઝ રિપ્લેસ કરવાના ફંક્શન્સ (Live Search Option સાથે)
             window.openBulkReplacePurposeModal = function() {
-                const uniquePurposes = [...new Set(mgRecordsData.map(r => r.Purpose))].filter(Boolean).sort();
-                if(typeof eventLogsData !== 'undefined') {
-                    eventLogsData.forEach(ev => { if(ev.eventName && !uniquePurposes.includes(ev.eventName)) uniquePurposes.push(ev.eventName); });
+                document.getElementById('bulkReplacePurposeModal')?.remove();
+                const purposeCounts = new Map();
+                (mgRecordsData || []).forEach(r => {
+                    const p = String(r.Purpose || '');
+                    if (p) purposeCounts.set(p, (purposeCounts.get(p) || 0) + 1);
+                });
+                if (typeof eventLogsData !== 'undefined' && Array.isArray(eventLogsData)) {
+                    eventLogsData.forEach(ev => {
+                        const p = String(ev.eventName || '');
+                        if (p) purposeCounts.set(p, (purposeCounts.get(p) || 0) + 1);
+                    });
                 }
-                uniquePurposes.sort();
-                
+                const uniquePurposes = Array.from(purposeCounts.keys()).sort((a, b) => a.localeCompare(b));
+                const escHtml = (s) => String(s == null ? '' : s)
+                    .replace(/&/g, '&amp;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;');
+
                 const modal = document.createElement('div');
                 modal.className = 'popup-overlay';
                 modal.id = 'bulkReplacePurposeModal';
                 modal.style.zIndex = '9999999';
                 modal.innerHTML = `
-                    <div class="popup-card" style="max-width:400px; padding:20px;">
-                        <h3 style="color:#0A56D0; margin-top:0;">🔄 Bulk Replace Purpose</h3>
-                        <p style="font-size:12px; color:#64748B;">Fix spelling mistakes by replacing an old purpose name with a new one across all records.</p>
+                    <div class="popup-card" style="max-width:440px; padding:20px;">
+                        <h3 style="color:#0A56D0; margin-top:0; margin-bottom:6px;">🔄 Bulk Replace Purpose</h3>
+                        <p style="font-size:12px; color:#64748B; margin-bottom:12px;">Fix spelling mistakes by replacing an old purpose name with a new one across all records.</p>
                         
-                        <label style="font-size:11px; font-weight:bold;">Find Purpose (Wrong Spelling):</label>
-                        <select id="replaceFindPurpose" style="width:100%; padding:10px; margin-bottom:12px; border-radius:6px; border:1px solid #cbd5e1;">
+                        <label style="font-size:11px; font-weight:bold; display:block; margin-bottom:4px;">Find Purpose (Wrong Spelling):</label>
+                        <input type="search" id="replaceFindPurposeSearch" placeholder="🔍 Search purpose..." autocomplete="off" style="width:100%; padding:9px 10px; margin:0 0 6px 0; border-radius:6px; border:1px solid #93C5FD; background:#F8FAFC; font-size:12px; box-sizing:border-box;">
+                        <div id="replaceFindPurposeList" style="max-height:145px; overflow-y:auto; border:1px solid #CBD5E1; border-radius:6px; margin-bottom:8px; background:#FFFFFF;"></div>
+                        <select id="replaceFindPurpose" style="width:100%; padding:9px 10px; margin:0 0 12px 0; border-radius:6px; border:1px solid #cbd5e1; font-size:12px;">
                             <option value="">-- Select Purpose --</option>
-                            ${uniquePurposes.map(p => `<option value="${safeStr(p)}">${safeStr(p)}</option>`).join('')}
+                            ${uniquePurposes.map(p => `<option value="${escHtml(p)}">${escHtml(p)} (${purposeCounts.get(p)})</option>`).join('')}
                         </select>
                         
-                        <label style="font-size:11px; font-weight:bold;">Replace With (Correct Spelling):</label>
-                        <input type="text" id="replaceWithPurpose" placeholder="Type correct purpose..." style="width:100%; padding:10px; margin-bottom:16px; border-radius:6px; border:1px solid #cbd5e1; box-sizing:border-box;">
+                        <label style="font-size:11px; font-weight:bold; display:block; margin-bottom:4px;">Replace With (Correct Spelling):</label>
+                        <input type="text" id="replaceWithPurpose" placeholder="Type correct purpose..." style="width:100%; padding:10px; margin:0 0 16px 0; border-radius:6px; border:1px solid #cbd5e1; box-sizing:border-box;">
                         
                         <div style="display:flex; gap:10px;">
-                            <button onclick="document.getElementById('bulkReplacePurposeModal').remove()" class="danger" style="flex:1; padding:10px; border-radius:6px;">Cancel</button>
-                            <button onclick="window.executeBulkReplacePurpose()" class="success" style="flex:1; padding:10px; border-radius:6px;">Replace All</button>
+                            <button type="button" onclick="document.getElementById('bulkReplacePurposeModal').remove()" class="danger" style="flex:1; padding:10px; border-radius:6px;">Cancel</button>
+                            <button type="button" onclick="window.executeBulkReplacePurpose()" class="success" style="flex:1; padding:10px; border-radius:6px;">Replace All</button>
                         </div>
                     </div>
                 `;
                 document.body.appendChild(modal);
+
+                const searchInp = modal.querySelector('#replaceFindPurposeSearch');
+                const listBox = modal.querySelector('#replaceFindPurposeList');
+                const selectEl = modal.querySelector('#replaceFindPurpose');
+                const replaceInp = modal.querySelector('#replaceWithPurpose');
+
+                const renderPurposeOptions = (query) => {
+                    const q = String(query || '').trim().toLowerCase();
+                    const prevVal = selectEl.value;
+                    const matches = q
+                        ? uniquePurposes.filter(p => p.toLowerCase().includes(q))
+                        : uniquePurposes;
+
+                    // Sync dropdown options with search
+                    selectEl.innerHTML = `<option value="">-- Select Purpose (${matches.length}) --</option>` +
+                        matches.map(p => `<option value="${escHtml(p)}">${escHtml(p)} (${purposeCounts.get(p)})</option>`).join('');
+                    if (prevVal && matches.includes(prevVal)) {
+                        selectEl.value = prevVal;
+                    } else if (q && matches.length === 1) {
+                        selectEl.value = matches[0];
+                    }
+
+                    // Render clickable filtered list
+                    if (!matches.length) {
+                        listBox.innerHTML = `<div style="padding:10px; text-align:center; font-size:11px; color:#94A3B8;">No matching purpose found.</div>`;
+                        return;
+                    }
+                    listBox.innerHTML = matches.map((p, idx) => {
+                        const isSel = selectEl.value === p;
+                        return `<div class="brp-opt" data-idx="${idx}" style="padding:7px 10px; font-size:12px; cursor:pointer; display:flex; justify-content:space-between; align-items:center; gap:8px; border-bottom:1px solid #F1F5F9; background:${isSel ? '#DBEAFE' : '#FFFFFF'}; color:${isSel ? '#0A56D0' : '#1E293B'}; font-weight:${isSel ? '700' : '500'};">
+                            <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escHtml(p)}</span>
+                            <span style="flex:0 0 auto; font-size:10px; background:#EFF6FF; color:#0A56D0; padding:1px 6px; border-radius:999px; font-weight:700;">${purposeCounts.get(p)}</span>
+                        </div>`;
+                    }).join('');
+
+                    listBox.querySelectorAll('.brp-opt').forEach(el => {
+                        el.onclick = () => {
+                            const chosen = matches[Number(el.dataset.idx)];
+                            if (chosen !== undefined) {
+                                selectEl.value = chosen;
+                                if (!replaceInp.value.trim()) replaceInp.value = chosen;
+                                renderPurposeOptions(searchInp.value);
+                                replaceInp.focus();
+                            }
+                        };
+                    });
+                };
+
+                searchInp.addEventListener('input', () => renderPurposeOptions(searchInp.value));
+                selectEl.addEventListener('change', () => {
+                    if (selectEl.value && !replaceInp.value.trim()) replaceInp.value = selectEl.value;
+                    renderPurposeOptions(searchInp.value);
+                });
+                modal.onclick = (e) => { if (e.target === modal) modal.remove(); };
+
+                renderPurposeOptions('');
+                setTimeout(() => searchInp.focus(), 50);
             };
 
             window.executeBulkReplacePurpose = function() {
@@ -18335,6 +19434,7 @@ window.saveInlineSlip = function() {
                 const historyModal = document.getElementById('mgHistoryPopupOverlay');
                 if(historyModal) historyModal.remove();
 
+                if (typeof window.clearMgFormDraft === 'function') window.clearMgFormDraft();
                 // મીટિંગ ટેબ પર જાઓ (જો ના હોય તો)
                 const dashBtn = document.querySelector('.dash-btn[data-tab="meeting_guests"]');
                 if (dashBtn) dashBtn.click();
@@ -18401,6 +19501,7 @@ window.saveInlineSlip = function() {
                     if(categorySelect) categorySelect.value = window.dauGetMeetingCategory(slip.Type || slip.Category || slip.items?.[0]?.Type || 'Meeting');
                     const deptSelect = document.getElementById('mgDepartmentCategory');
                     if(deptSelect) deptSelect.value = slip.DepartmentCategory || slip.DeptCategory || slip.items?.[0]?.DepartmentCategory || 'Office';
+                    if (typeof window.saveMgFormDraft === 'function') window.saveMgFormDraft();
                     
                     appAlert("Edit Mode", "Data loaded into the main grid. Make changes and click 'Save' to update.");
                 }, 100);
@@ -18878,7 +19979,7 @@ window.openDuplicateReviewModal = function() {
                             case 'serve': if(typeof renderServeEntry === 'function') renderServeEntry(); break;
                             case 'meeting': if(typeof window.renderMeetingRefreshmentSection === 'function') window.renderMeetingRefreshmentSection('pantryContent', 'pntMeet_'); break;
                             case 'view_plain_events': if(typeof window.renderPantryPlainEvents === 'function') window.renderPantryPlainEvents(); break;
-                            case 'meeting_guests': if(typeof window.renderMeetingsGuestsUI === 'function') window.renderMeetingsGuestsUI('pantryContent', 'pantry'); break;
+                            case 'meeting_guests': if(typeof window.renderMeetingsGuestsUI === 'function' && !document.querySelector('#pantryContent #mgTransposedTable')) window.renderMeetingsGuestsUI('pantryContent', 'pantry'); break;
                             case 'logs': if(typeof renderLogsHistory === 'function') renderLogsHistory(); break;
                             case 'extra_tea': if(typeof renderExtraTeaView === 'function') renderExtraTeaView(); break;
                             case 'messenger': if(typeof window.renderDauCommonMessenger === 'function') window.renderDauCommonMessenger('pantryContent', 'pantry'); break;
@@ -21446,7 +22547,7 @@ select.dau-custom-select-source{
   async function paste(){const td=selected();if(!td)return;const txt=await readClipboard();if(txt==null||txt==='')return;saveUndo();const {r,c}=cellCoords(td);const matrix=txt.replace(/\r/g,'').split('\n').map(line=>line.split('\t'));matrix.forEach((line,ri)=>line.forEach((v,ci)=>{const target=getDataCell(r+ri,c+ci);if(target)setCell(target,v);}));if(window.calcMgGrandTotal)window.calcMgGrandTotal();}
   function movePage(step){const ids=colIds();if(!ids.length)return;const start=Math.max(0,Math.min(ids.length-4,(window.mgMobileColumnIndex||0)+step*4));window.mgMobileColumnIndex=start;applyColumns();}
   function applyColumns(){const t=table();if(!t)return;const ids=colIds();const mobile=isMobile();const maxStart=Math.max(0,Math.ceil(ids.length/4-1)*4);const start=Math.max(0,Math.min(maxStart,Math.floor((window.mgMobileColumnIndex||0)/4)*4));window.mgMobileColumnIndex=mobile?start:0;const visible=new Set(mobile?ids.slice(start,start+4):ids);t.querySelectorAll('td[data-col]').forEach(td=>{td.classList.toggle('mg-mobile-hidden-cell',mobile&&!visible.has(td.dataset.col));});const nav=document.getElementById('mgMobileColumnNav');if(nav){nav.style.display=mobile?'flex':'none';}const label=document.getElementById('mgMobileColumnLabel');if(label)label.textContent=mobile?`Entries ${ids.length?start+1:0}–${Math.min(start+4,ids.length)} of ${ids.length}`:`${ids.length} entries`;const prev=document.getElementById('mgMobilePrevCol'),next=document.getElementById('mgMobileNextCol');if(prev)prev.disabled=!mobile||start<=0;if(next)next.disabled=!mobile||start+4>=ids.length;}
-  window.mgMoveMobileColumn=movePage;window.mgApplyMobileColumnView=applyColumns;
+  window.mgMoveMobileColumn=movePage;window.mgApplyMobileColumnView=applyColumns;window.mgBindSpreadsheetTools=bind;
   window.mgSheetAction=async function(action){const td=selected();if(action==='copy')return copy(false);if(action==='cut')return copy(true);if(action==='paste')return paste();if(action==='undo'){if(!undoStack.length)return;redoStack.push(capture());restore(undoStack.pop());return;}if(action==='redo'){if(!redoStack.length)return;undoStack.push(capture());restore(redoStack.pop());return;}if(action==='add'){saveUndo();if(window.addMgRow)window.addMgRow();applyColumns();return;}if(action==='delete'){if(!td)return;const id=td.dataset.col;if(!id)return;if(colIds().length<=1)return;saveUndo();document.querySelectorAll('.col-cell-'+id).forEach(x=>x.remove());activeCell=null;applyColumns();if(window.calcMgGrandTotal)window.calcMgGrandTotal();return;}if(action==='find'){const q=prompt('Find text in Meetings & Guests:');if(!q)return;const found=Array.from(table()?.querySelectorAll('.mg-cmp-inp')||[]).find(el=>String(el.value).toLowerCase().includes(q.toLowerCase()));if(found){setActive(found.closest('td'));found.focus({preventScroll:true});found.scrollIntoView({block:'nearest',inline:'nearest'});}else if(window.appAlert)appAlert('Find','No matching entry found.');else alert('No matching entry found.');}};
   function bind(){const t=table();if(!t||t===lastBoundTable)return;lastBoundTable=t;undoStack=[];redoStack=[];t.addEventListener('focusin',e=>{const td=e.target.closest('td[data-col]');if(td){activeCell=td;focusSnapshot=capture();setActive(td);}});t.addEventListener('pointerdown',e=>{const td=e.target.closest('td[data-col]');if(td){activeCell=td;setActive(td);}});t.addEventListener('input',e=>{if(e.target.matches('.mg-cmp-inp')){if(!t.dataset.undoPending){if(focusSnapshot)undoStack.push(focusSnapshot);else saveUndo();if(undoStack.length>60)undoStack.shift();redoStack=[];t.dataset.undoPending='1';setTimeout(()=>{t.dataset.undoPending='';focusSnapshot=capture();},350);}}});t.addEventListener('keydown',async e=>{if(!(e.ctrlKey||e.metaKey))return;const k=e.key.toLowerCase();if(k==='c'){e.preventDefault();await copy(false);}else if(k==='x'){e.preventDefault();await copy(true);}else if(k==='v'){e.preventDefault();await paste();}else if(k==='z'){e.preventDefault();window.mgSheetAction('undo');}else if(k==='y'){e.preventDefault();window.mgSheetAction('redo');}});applyColumns();}
   // Bind directly to the existing table. Avoid a document-wide MutationObserver:
@@ -22322,6 +23423,383 @@ select.dau-custom-select-source{
   background: #ffffff !important;
   outline: 2px solid #087443 !important;
   outline-offset: -2px !important;
+}
+</style>
+
+<style id="dau-workers-tea-onepage-v1084">
+/* =====================================================================
+   WORKERS TEA – ONE-PAGE ZERO-SCROLL LAYOUT (PC 2-COL + MOBILE FULL FIT)
+   High specificity overrides global #adminScreen input/table/button rules
+   ===================================================================== */
+#adminScreen #adminContent:has(#wtWorkspace) {
+  display: flex !important;
+  flex-direction: column !important;
+  height: 100% !important;
+  max-height: 100% !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+  padding: 0 0 0 8px !important;
+}
+#adminScreen #wtWorkspace {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 5px !important;
+  width: 100% !important;
+  height: 100% !important;
+  max-height: 100% !important;
+  min-height: 0 !important;
+  padding: 6px 8px !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+}
+#adminScreen #wtWorkspace .wt-top-bar {
+  flex: 0 0 auto !important;
+  padding: 4px 8px !important;
+  gap: 6px !important;
+  border-radius: 9px !important;
+}
+#adminScreen #wtWorkspace .wt-control-row {
+  flex: 0 0 auto !important;
+  padding: 4px 6px !important;
+  gap: 6px !important;
+  border-radius: 9px !important;
+}
+#adminScreen #wtWorkspace .wt-drawer.open {
+  flex: 0 0 auto !important;
+  padding: 5px 8px !important;
+  gap: 4px !important;
+}
+#adminScreen #wtWorkspace .wt-month-nav,
+#adminScreen #wtWorkspace .wt-dept-pill,
+#adminScreen #wtWorkspace .wt-act-btn {
+  min-height: 25px !important;
+  height: 25px !important;
+  margin: 0 !important;
+}
+#adminScreen #wtWorkspace #workersTeaMonthPicker {
+  min-height: 25px !important;
+  height: 25px !important;
+  margin: 0 !important;
+  padding: 1px 6px !important;
+}
+
+/* Grid Card & Zero-Scroll Container */
+#adminScreen #wtWorkspace .wt-grid-card,
+#supWorkspace #supGridContainer {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  height: 100% !important;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+}
+#adminScreen #wtWorkspace #wtGridContainer {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  height: 100% !important;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+}
+
+/* PC 2-Column Side-by-Side Split Layout (Days 1-16 Left | Days 17-31 Right) */
+#adminScreen #wtWorkspace .wt-split-wrap,
+#supWorkspace .wt-split-wrap {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  height: 100% !important;
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 6px !important;
+  padding: 4px !important;
+  background: #EAF1FC !important;
+  overflow: hidden !important;
+}
+#adminScreen #wtWorkspace .wt-split-pane,
+#supWorkspace .wt-split-pane {
+  min-width: 0 !important;
+  min-height: 0 !important;
+  height: 100% !important;
+  background: #FFFFFF !important;
+  border: 1px solid #C8DAF5 !important;
+  border-radius: 8px !important;
+  overflow: hidden !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+
+/* Single-Column Wrapper (Mobile) */
+#adminScreen #wtWorkspace .wt-single-wrap,
+#supWorkspace .wt-single-wrap {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  height: 100% !important;
+  width: 100% !important;
+  overflow: hidden !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+
+/* Full-Height Auto-Fit Table (ZERO Scrollbars!) */
+#adminScreen #wtWorkspace table.wt-pro-table,
+#supWorkspace table.wt-pro-table {
+  width: 100% !important;
+  height: 100% !important;
+  table-layout: fixed !important;
+  border-collapse: collapse !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+#adminScreen #wtWorkspace table.wt-pro-table thead th,
+#supWorkspace table.wt-pro-table thead th {
+  height: 17px !important;
+  padding: 1px 2px !important;
+  font-size: 10px !important;
+  line-height: 1.05 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+#adminScreen #wtWorkspace table.wt-pro-table thead th.wt-th-sub,
+#supWorkspace table.wt-pro-table thead th.wt-th-sub {
+  height: 15px !important;
+  padding: 1px !important;
+  font-size: 9.5px !important;
+}
+#adminScreen #wtWorkspace table.wt-pro-table tbody td,
+#supWorkspace table.wt-pro-table tbody td {
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  line-height: 1 !important;
+  vertical-align: middle !important;
+  overflow: hidden !important;
+}
+#adminScreen #wtWorkspace table.wt-pro-table tbody td.wt-td-date,
+#supWorkspace table.wt-pro-table tbody td.wt-td-date {
+  padding: 0 3px !important;
+  font-size: 10px !important;
+  font-weight: 700 !important;
+  white-space: nowrap !important;
+}
+#adminScreen #wtWorkspace table.wt-pro-table .wt-day-tag,
+#supWorkspace table.wt-pro-table .wt-day-tag {
+  color: #5B708B !important;
+  font-weight: 600 !important;
+  font-size: 9px !important;
+  margin-left: 2px !important;
+}
+#adminScreen #wtWorkspace table.wt-pro-table input.wt-cell-inp,
+#supWorkspace table.wt-pro-table input.wt-cell-inp {
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  margin: 0 !important;
+  padding: 0 2px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  line-height: 1 !important;
+  text-align: center !important;
+  color: #0A56D0 !important;
+  box-shadow: none !important;
+}
+#adminScreen #wtWorkspace table.wt-pro-table input.wt-cell-inp:focus,
+#supWorkspace table.wt-pro-table input.wt-cell-inp:focus {
+  background: #DCEBFF !important;
+  outline: 1.5px solid #0A56D0 !important;
+  outline-offset: -1.5px !important;
+}
+#adminScreen #wtWorkspace table.wt-pro-table button.wt-row-clear-btn,
+#supWorkspace table.wt-pro-table button.wt-row-clear-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 18px !important;
+  min-width: 18px !important;
+  height: 16px !important;
+  min-height: 16px !important;
+  padding: 0 !important;
+  margin: 0 auto !important;
+  font-size: 9px !important;
+  line-height: 1 !important;
+  border-radius: 4px !important;
+}
+#adminScreen #wtWorkspace table.wt-pro-table tr.wt-filler-row td,
+#supWorkspace table.wt-pro-table tr.wt-filler-row td {
+  background: #F8FBFF !important;
+  color: #CBD5E1 !important;
+}
+
+/* Unified PC Bottom Summary Totals Bar */
+#adminScreen #wtWorkspace .wt-summary-footer,
+#supWorkspace .wt-summary-footer {
+  flex: 0 0 auto !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  flex-wrap: wrap !important;
+  gap: 4px !important;
+  padding: 4px 8px !important;
+  background: #E8F1FF !important;
+  border-top: 2px solid #0A56D0 !important;
+}
+#adminScreen #wtWorkspace .wt-sf-title,
+#supWorkspace .wt-sf-title {
+  font-size: 10px !important;
+  font-weight: 800 !important;
+  color: #17365D !important;
+  letter-spacing: 0.3px;
+}
+#adminScreen #wtWorkspace .wt-sf-item,
+#supWorkspace .wt-sf-item {
+  font-size: 10px !important;
+  font-weight: 700 !important;
+  color: #334E68 !important;
+  background: #FFFFFF !important;
+  border: 1px solid #C2D8FF !important;
+  border-radius: 6px !important;
+  padding: 2px 7px !important;
+  white-space: nowrap !important;
+}
+#adminScreen #wtWorkspace .wt-sf-item b,
+#supWorkspace .wt-sf-item b {
+  color: #0A56D0 !important;
+  font-weight: 800 !important;
+  margin-left: 3px !important;
+}
+
+/* MOBILE ONE-PAGE ZERO-SCROLL FIT (max-width: 899px) */
+@media (max-width: 899px) {
+  #adminScreen:has(#wtWorkspace) {
+    overflow: hidden !important;
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+  }
+  #adminScreen:has(#wtWorkspace) > .top-header {
+    height: 42px !important;
+    min-height: 42px !important;
+    flex: 0 0 42px !important;
+    margin: 0 !important;
+    padding: 3px 8px !important;
+  }
+  #adminScreen #adminContentArea:has(#wtWorkspace) {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    height: calc(100dvh - 42px) !important;
+    padding: 3px !important;
+    overflow: hidden !important;
+  }
+  #adminScreen #adminContent:has(#wtWorkspace) {
+    padding: 0 !important;
+    overflow: hidden !important;
+  }
+  #adminScreen #wtWorkspace {
+    padding: 4px !important;
+    gap: 3px !important;
+    border-radius: 8px !important;
+  }
+  #adminScreen #wtWorkspace .wt-top-bar {
+    padding: 3px 5px !important;
+    gap: 3px !important;
+    flex-wrap: nowrap !important;
+  }
+  #adminScreen #wtWorkspace .wt-page-title {
+    font-size: 11px !important;
+  }
+  #adminScreen #wtWorkspace .wt-kpi-strip {
+    order: 0 !important;
+    width: auto !important;
+    display: flex !important;
+    gap: 2px !important;
+    flex: 0 1 auto !important;
+  }
+  #adminScreen #wtWorkspace .wt-kpi-chip {
+    padding: 1px 4px !important;
+    font-size: 8px !important;
+    gap: 2px !important;
+    border-radius: 5px !important;
+  }
+  #adminScreen #wtWorkspace .wt-kpi-chip b {
+    font-size: 8.5px !important;
+  }
+  #adminScreen #wtWorkspace #workersTeaMonthPicker {
+    width: 92px !important;
+    min-width: 84px !important;
+    height: 23px !important;
+    min-height: 23px !important;
+    font-size: 9px !important;
+    padding: 1px 3px !important;
+  }
+  #adminScreen #wtWorkspace .wt-month-nav {
+    width: 20px !important;
+    min-width: 20px !important;
+    height: 23px !important;
+    min-height: 23px !important;
+    font-size: 13px !important;
+  }
+  #adminScreen #wtWorkspace .wt-control-row {
+    padding: 3px !important;
+    gap: 3px !important;
+  }
+  #adminScreen #wtWorkspace .wt-dept-pill {
+    height: 23px !important;
+    min-height: 23px !important;
+    font-size: clamp(8px, 2.3vw, 10px) !important;
+  }
+  #adminScreen #wtWorkspace .wt-act-btn {
+    height: 23px !important;
+    min-height: 23px !important;
+    font-size: clamp(7.8px, 2.2vw, 9.5px) !important;
+  }
+  #adminScreen #wtWorkspace table.wt-pro-table thead th,
+  #supWorkspace table.wt-pro-table thead th {
+    height: 14px !important;
+    padding: 1px !important;
+    font-size: 7.5px !important;
+  }
+  #adminScreen #wtWorkspace table.wt-pro-table thead th.wt-th-sub,
+  #supWorkspace table.wt-pro-table thead th.wt-th-sub {
+    height: 12px !important;
+    font-size: 7px !important;
+  }
+  #adminScreen #wtWorkspace table.wt-pro-table tbody td.wt-td-date,
+  #supWorkspace table.wt-pro-table tbody td.wt-td-date {
+    padding: 0 2px !important;
+    font-size: clamp(6.8px, 2vw, 8.5px) !important;
+    line-height: 1 !important;
+  }
+  #adminScreen #wtWorkspace table.wt-pro-table .wt-day-tag,
+  #supWorkspace table.wt-pro-table .wt-day-tag {
+    font-size: clamp(6px, 1.7vw, 7.5px) !important;
+    margin-left: 1px !important;
+  }
+  #adminScreen #wtWorkspace table.wt-pro-table input.wt-cell-inp,
+  #supWorkspace table.wt-pro-table input.wt-cell-inp {
+    font-size: clamp(7.5px, 2.2vw, 9.5px) !important;
+    padding: 0 !important;
+  }
+  #adminScreen #wtWorkspace table.wt-pro-table button.wt-row-clear-btn,
+  #supWorkspace table.wt-pro-table button.wt-row-clear-btn {
+    width: 14px !important;
+    min-width: 14px !important;
+    height: 12px !important;
+    min-height: 12px !important;
+    font-size: 7px !important;
+    border-radius: 3px !important;
+  }
+  #adminScreen #wtWorkspace table.wt-pro-table tfoot td,
+  #supWorkspace table.wt-pro-table tfoot td {
+    height: 18px !important;
+    padding: 1px !important;
+    font-size: 8px !important;
+  }
 }
 </style>
 
