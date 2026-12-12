@@ -3,7 +3,7 @@
 <head>
 <script>
     // ⚠️ જ્યારે પણ તમે ગિટહબ પર નવો કોડ નાખો, ત્યારે આ વર્ઝન નંબર બદલી નાખવો (દા.ત. 1.0.1 થી 1.0.2)
-    const APP_VERSION = "1.0.95"; 
+    const APP_VERSION = "1.0.96"; 
     const currentAppVersion = localStorage.getItem('dau_pantry_version');
 
     if (currentAppVersion !== APP_VERSION) {
@@ -3892,6 +3892,19 @@
                 const topBev = Object.keys(bevCounts).length
                     ? Object.keys(bevCounts).reduce((a, b) => bevCounts[a] >= bevCounts[b] ? a : b)
                     : '—';
+
+                const monthVal = document.getElementById('pbr4Month')?.value || window._myReportsMonth || new Date().toISOString().slice(0, 7);
+                const fromVal = document.getElementById('pbr4FromDate')?.value || '';
+                const toVal = document.getElementById('pbr4ToDate')?.value || '';
+                const periodLabel = (fromVal || toVal)
+                    ? `${fromVal ? convertYMDtoDMY(fromVal) : 'Start'}–${toVal ? convertYMDtoDMY(toVal) : 'End'}`
+                    : new Date(monthVal + '-01').toLocaleString('en-US', { month: 'long', year: 'numeric' }).toUpperCase();
+
+                const subEl = document.getElementById('pbr4SubTitle');
+                if (subEl) {
+                    subEl.textContent = `Month: ${periodLabel} | Pantry Boy: ${safeStr(currentUser?.name || '')} | Rec: ${records.length} | Cups: ${totalQty}`;
+                }
+
                 const kpiRec = document.getElementById('pbr4KpiRecords');
                 const kpiCups = document.getElementById('pbr4KpiCups');
                 const kpiTop = document.getElementById('pbr4KpiTop');
@@ -3899,10 +3912,48 @@
                 if (kpiCups) kpiCups.textContent = String(totalQty);
                 if (kpiTop) kpiTop.textContent = topBev;
 
+                const isInlinePbr = !!container.closest('#pbrStage');
                 if (!records.length) {
-                    container.innerHTML = `<p style="padding:24px; text-align:center; color:#64748B; font-size:12px; font-weight:600; margin:0;">No extra tea records found for the selected filter.</p>`;
+                    container.innerHTML = `<div style="display:flex;align-items:center;justify-content:center;height:100%;padding:16px;text-align:center;color:#64748B;font-size:11px;font-weight:700;">No extra tea records found for the selected filter.</div>`;
+                    if (isInlinePbr && typeof window.pbAutoFitReportStage === 'function') window.pbAutoFitReportStage();
                     return;
                 }
+
+                if (isInlinePbr) {
+                    let html = `<table class="pbr-delivery-tbl pbr-extra-fit-tbl">
+                        <colgroup>
+                          <col style="width:6%">
+                          <col style="width:17%">
+                          <col style="width:23%">
+                          <col style="width:11%">
+                          <col style="width:14%">
+                          <col style="width:7%">
+                          <col style="width:11%">
+                          <col style="width:11%">
+                        </colgroup>
+                        <thead><tr><th>#</th><th>Date</th><th>Employee</th><th>Src</th><th>Item</th><th>Qty</th><th>Note</th><th>Act</th></tr></thead><tbody>`;
+                    records.forEach((r, idx) => {
+                        const srcShort = r.supplySource === 'DAU Direct Purchase' ? 'DAU' : 'IA';
+                        const srcColor = r.supplySource === 'DAU Direct Purchase' ? '#059669' : '#0A56D0';
+                        const dtShort = safeStr(r.date).replace(/\/20(\d{2})$/, '/$1');
+                        html += `<tr>
+                            <td>${idx + 1}</td>
+                            <td class="pbr-dt-cell">${dtShort}</td>
+                            <td class="pbr-txt-left" title="${safeStr(r.employeeName)}">${safeStr(r.employeeName)}</td>
+                            <td style="color:${srcColor};font-weight:800;">${srcShort}</td>
+                            <td title="${safeStr(r.beverage)}"><b>${safeStr(r.beverage)}</b></td>
+                            <td style="font-weight:800;color:#0A56D0;">${r.qty || 1}</td>
+                            <td class="pbr-txt-left" title="${safeStr(r.reason)}">${safeStr(r.reason)}</td>
+                            <td class="pbr-act-cell"><button type="button" class="pbr-mini-ed" onclick="window.openExtraTeaForm(window.getCombinedExtraTea().find(e=>e.id==='${r.id}'))">✏️</button><button type="button" class="pbr-mini-dl" onclick="window.deleteExtraTeaRecord('${r.id}', ${!!r.isOldLog})">🗑</button></td>
+                        </tr>`;
+                    });
+                    html += `<tr class="pbr-total-row"><td colspan="5">TOTAL (${records.length} Records)</td><td>${totalQty}</td><td colspan="2">${safeStr(topBev)}</td></tr>`;
+                    html += `</tbody></table>`;
+                    container.innerHTML = html;
+                    if (typeof window.pbAutoFitReportStage === 'function') window.pbAutoFitReportStage();
+                    return;
+                }
+
                 let html = `<table class="extra-tea-table" style="min-width:680px; font-size:11px;"><thead><tr><th>#</th><th>Date</th><th>Time</th><th>Employee</th><th>Supply</th><th>Beverage</th><th>Qty</th><th>Reason</th><th>Actions</th></tr></thead><tbody>`;
                 records.forEach((r, idx) => {
                     html += `<tr><td>${idx+1}</td><td style="white-space:nowrap;">${safeStr(r.date)}</td><td>${safeStr(r.time)}</td><td style="font-weight:700;">${safeStr(r.employeeName)}</td><td><span style="font-size:10px; padding:2px 6px; border-radius:4px; background:${r.supplySource==='DAU Direct Purchase' ? '#ECFDF5' : '#EFF6FF'}; color:${r.supplySource==='DAU Direct Purchase' ? '#059669' : '#0A56D0'}; font-weight:700; white-space:nowrap;">${safeStr(r.supplySource||'Contractor')}</span></td><td><strong>${safeStr(r.beverage)}</strong></td><td style="font-weight:800; color:#0A56D0;">${r.qty||1}</td><td>${safeStr(r.reason)}</td><td style="white-space:nowrap;"><button class="edit-btn" style="padding:3px 7px; min-height:24px; font-size:10px; border-radius:5px;" onclick="window.openExtraTeaForm(window.getCombinedExtraTea().find(e=>e.id==='${r.id}'))">✏️</button> <button class="del-btn" style="padding:3px 7px; min-height:24px; font-size:10px; border-radius:5px;" onclick="window.deleteExtraTeaRecord('${r.id}', ${!!r.isOldLog})">🗑</button></td></tr>`;
@@ -8904,38 +8955,46 @@
                 const extraBevOptions = extraBevList.map(b => `<option value="${safeStr(b)}">${safeStr(b)}</option>`).join('');
 
                 container.innerHTML = `
-                  <style id="dau-pantry-records-inline-v1093">
-                    #pantryContent:has(#pbRecordsShell){display:flex!important;flex-direction:column!important;height:100%!important;min-height:0!important;overflow:hidden!important;padding-bottom:2px!important}
-                    #pbRecordsShell{display:flex;flex-direction:column;gap:5px;width:100%;height:100%;min-height:0;overflow:hidden;font-family:'Inter',system-ui,sans-serif;color:#17365d}
+                  <style id="dau-pantry-records-single-screen-v1096">
+                    /* ===== ZERO-SCROLL SINGLE-SCREEN REPORT WORKSPACE (MOBILE & PC) ===== */
+                    #pantryContent:has(#pbRecordsShell){display:flex!important;flex-direction:column!important;height:100%!important;min-height:0!important;overflow:hidden!important;padding:0!important}
+                    #pbRecordsShell{display:flex;flex-direction:column;gap:3px;width:100%;height:100%;min-height:0;overflow:hidden;font-family:'Inter',system-ui,sans-serif;color:#17365d}
                     #pbRecordsShell *{box-sizing:border-box}
 
-                    /* Optional 4-card Quick Menu View */
-                    #pbRecordsMenuView{display:none;flex-direction:column;gap:8px;overflow:auto;padding-bottom:8px}
+                    /* Quick 4-Card Menu View */
+                    #pbRecordsMenuView{display:none;flex-direction:column;gap:6px;overflow:auto;padding:4px}
                     #pbRecordsMenuView.open{display:flex}
-                    .pbr-menu-head{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#fff;border:1px solid #d4e1f5;border-radius:10px;padding:8px 12px;box-shadow:0 2px 8px rgba(10,86,208,.05)}
-                    .pbr-menu-head h4{margin:0;font-size:13.5px;font-weight:800;color:#17365d}
-                    .pbr-menu-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-                    .pbr-menu-card{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:#fff!important;color:#17365d!important;border:1px solid #d4e1f5!important;border-radius:11px!important;padding:11px 12px!important;min-height:60px!important;margin:0!important;cursor:pointer;box-shadow:0 2px 8px rgba(15,23,42,.04);transition:transform .12s ease,border-color .15s ease,box-shadow .15s ease}
-                    .pbr-menu-card:hover{border-color:#0a56d0!important;box-shadow:0 5px 14px rgba(10,86,208,.12);transform:translateY(-1px)}
-                    .pbr-menu-icon{width:36px;height:36px;flex:0 0 36px;border-radius:9px;display:grid;place-items:center;font-size:17px;font-weight:800}
+                    .pbr-menu-head{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#fff;border:1px solid #d4e1f5;border-radius:9px;padding:7px 10px}
+                    .pbr-menu-head h4{margin:0;font-size:13px;font-weight:800;color:#17365d}
+                    .pbr-menu-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+                    .pbr-menu-card{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:#fff!important;color:#17365d!important;border:1px solid #d4e1f5!important;border-radius:10px!important;padding:9px 10px!important;min-height:52px!important;margin:0!important;cursor:pointer}
+                    .pbr-menu-card:hover{border-color:#0a56d0!important}
+                    .pbr-menu-icon{width:32px;height:32px;flex:0 0 32px;border-radius:8px;display:grid;place-items:center;font-size:15px}
                     .pbr-menu-info{flex:1;min-width:0}
-                    .pbr-menu-title{display:block;font-size:12.5px;font-weight:800;color:#17365d;line-height:1.25}
-                    .pbr-menu-desc{display:block;font-size:10px;font-weight:500;color:#64748b;margin-top:2px;line-height:1.2}
-                    .pbr-menu-arrow{font-size:17px;font-weight:800;color:#94a3b8;flex:0 0 auto}
+                    .pbr-menu-title{display:block;font-size:12px;font-weight:800;color:#17365d;line-height:1.2}
+                    .pbr-menu-desc{display:block;font-size:9.5px;font-weight:500;color:#64748b;margin-top:2px;line-height:1.15}
+                    .pbr-menu-arrow{font-size:16px;font-weight:800;color:#94a3b8;flex:0 0 auto}
 
-                    /* Full-Height Direct Inline Report Workspace */
-                    #pbRecordDetailView{display:flex;flex-direction:column;gap:5px;width:100%;height:100%;min-height:0;overflow:hidden}
+                    /* Main Single-Screen Report Detail View */
+                    #pbRecordDetailView{display:flex;flex-direction:column;gap:3px;width:100%;height:100%;min-height:0;overflow:hidden}
                     #pbRecordDetailView.hidden-view{display:none}
 
-                    /* Top Switcher Bar (1 to 4 with < > & Dropdown + Actions) */
-                    .pbr-topbar{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:nowrap;flex-shrink:0;background:#fff;border:1px solid #d4e1f5;border-radius:9px;padding:4px 7px;box-shadow:0 2px 6px rgba(10,86,208,.05)}
-                    .pbr-nav-group{display:flex;align-items:center;gap:4px;min-width:0;flex:1 1 auto}
-                    .pbr-menu-btn{height:27px!important;min-height:27px!important;padding:0 8px!important;margin:0!important;border-radius:6px!important;background:#eef4ff!important;color:#0a56d0!important;border:1px solid #c2d8ff!important;font-size:10.5px!important;font-weight:800!important;white-space:nowrap;flex:0 0 auto}
-                    .pbr-rep-step{width:26px!important;min-width:26px!important;height:27px!important;min-height:27px!important;padding:0!important;margin:0!important;border-radius:6px!important;background:#0a56d0!important;color:#fff!important;border:0!important;font-size:14px!important;font-weight:800!important;flex:0 0 26px!important;line-height:1!important}
+                    /* ===== UNIFIED COMPACT CONTROL BAR: PC = 1 SINGLE ROW, MOBILE = 2 ROWS ===== */
+                    .pbr-unified-bar{
+                      display:flex;flex-direction:row;flex-wrap:nowrap;align-items:center;gap:4px;
+                      flex-shrink:0;width:100%;background:#fff;border:1px solid #d4e1f5;
+                      border-radius:8px;padding:3px 5px;box-shadow:0 1px 4px rgba(10,86,208,.06);overflow:hidden;
+                    }
+                    .pbr-bar-nav{display:contents}
+                    .pbr-nav-group{order:1;display:flex;align-items:center;gap:3px;flex:0 1 auto;min-width:0}
+                    .pbr-bar-filters{order:2;display:flex;flex-wrap:nowrap;align-items:center;gap:3px;flex:1 1 auto;min-width:0}
+                    .pbr-top-actions{order:3;display:flex;align-items:center;gap:3px;flex:0 0 auto;margin-left:auto}
+
+                    .pbr-menu-btn{height:24px!important;min-height:24px!important;padding:0 6px!important;margin:0!important;border-radius:5px!important;background:#eef4ff!important;color:#0a56d0!important;border:1px solid #c2d8ff!important;font-size:10px!important;font-weight:800!important;white-space:nowrap;flex:0 0 auto;line-height:1!important}
+                    .pbr-rep-step{width:20px!important;min-width:20px!important;height:24px!important;min-height:24px!important;padding:0!important;margin:0!important;border-radius:5px!important;background:#0a56d0!important;color:#fff!important;border:0!important;font-size:13px!important;font-weight:800!important;flex:0 0 20px!important;line-height:1!important}
                     .pbr-rep-step:hover{background:#0842a0!important}
-                    .pbr-rep-select{flex:1 1 160px!important;max-width:300px!important;min-width:110px!important;height:27px!important;min-height:27px!important;margin:0!important;padding:1px 22px 1px 7px!important;border-radius:6px!important;border:1px solid #b7cefa!important;background:#f4f8ff!important;color:#17365d!important;font-size:11.5px!important;font-weight:800!important}
-                    .pbr-top-actions{display:flex;align-items:center;gap:4px;flex-wrap:nowrap;flex:0 0 auto}
-                    .pbr-btn{height:27px!important;min-height:27px!important;padding:0 10px!important;margin:0!important;border-radius:6px!important;border:0!important;font-size:10.5px!important;font-weight:800!important;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:3px;white-space:nowrap}
+                    .pbr-rep-select{flex:0 1 185px!important;width:185px!important;min-width:110px!important;height:24px!important;min-height:24px!important;margin:0!important;padding:0 16px 0 5px!important;border-radius:5px!important;border:1px solid #b7cefa!important;background:#f4f8ff!important;color:#17365d!important;font-size:10.5px!important;font-weight:800!important;line-height:1!important}
+                    .pbr-btn{height:24px!important;min-height:24px!important;padding:0 8px!important;margin:0!important;border-radius:5px!important;border:0!important;font-size:10px!important;font-weight:800!important;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:2px;white-space:nowrap;line-height:1!important}
                     .pbr-btn.blue{background:#0a56d0!important;color:#fff!important}
                     .pbr-btn.purple{background:#7c3aed!important;color:#fff!important}
                     .pbr-btn.green{background:#059669!important;color:#fff!important}
@@ -8943,51 +9002,140 @@
                     .pbr-btn.orange{background:#d97706!important;color:#fff!important}
                     .pbr-btn.dark-orange{background:#b45309!important;color:#fff!important}
 
-                    /* Compact Top Filter Strip: 1 SINGLE LINE on PC, 2 COMPACT LINES on Mobile */
-                    .pbr-filter-bar{flex-shrink:0;background:#fff;border:1px solid #d4e1f5;border-radius:9px;padding:5px 7px;box-shadow:0 1px 5px rgba(15,23,42,.04)}
-                    .pbr-filter-grid{display:grid;gap:5px;align-items:end}
-                    .pbr-filter-grid.cols-3{grid-template-columns:1.4fr 1fr 1fr}
-                    .pbr-filter-grid.cols-4{grid-template-columns:1.35fr 1fr 1fr 1.05fr}
-                    .pbr-filter-grid.cols-5-extra{grid-template-columns:1.25fr 1.25fr 1.25fr .9fr 1fr}
-                    .pbr-field{min-width:0}
-                    .pbr-field label{display:block;font-size:9px;font-weight:800;color:#475569;margin:0 0 2px;line-height:1;white-space:nowrap}
-                    .pbr-field input,.pbr-field select{width:100%!important;min-width:0!important;height:26px!important;min-height:26px!important;margin:0!important;padding:1px 5px!important;border:1px solid #cbd5e1!important;border-radius:6px!important;background:#f8fafc!important;color:#17365d!important;font-size:10.5px!important;font-weight:600!important}
-                    .pbr-step-wrap{display:flex;align-items:center;gap:2px;width:100%}
+                    .pbr-field{min-width:0;flex:1 1 0;display:flex;align-items:center}
+                    .pbr-field.f-month{flex:1.25 1 115px;min-width:104px}
+                    .pbr-field.f-date{flex:1.15 1 102px;min-width:92px}
+                    .pbr-field.f-select{flex:1 1 88px;min-width:74px}
+                    .pbr-field.f-search{flex:1 1 84px;min-width:64px}
+                    .pbr-field input,.pbr-field select{width:100%!important;min-width:0!important;height:24px!important;min-height:24px!important;margin:0!important;padding:0 4px!important;border:1px solid #cbd5e1!important;border-radius:5px!important;background:#f8fafc!important;color:#17365d!important;font-size:10px!important;font-weight:700!important;line-height:1!important}
+                    .pbr-field select{padding-right:16px!important}
+                    .pbr-step-wrap{display:flex;align-items:center;gap:1px;width:100%;min-width:0}
                     .pbr-step-wrap input{flex:1 1 0;min-width:0}
-                    .pbr-step-btn{width:20px!important;min-width:20px!important;height:26px!important;min-height:26px!important;padding:0!important;margin:0!important;border-radius:5px!important;border:1px solid #c2d8ff!important;background:#eef4ff!important;color:#0a56d0!important;font-size:12px!important;font-weight:800!important;flex:0 0 20px!important;line-height:1!important}
+                    .pbr-step-btn{width:17px!important;min-width:17px!important;height:24px!important;min-height:24px!important;padding:0!important;margin:0!important;border-radius:4px!important;border:1px solid #c2d8ff!important;background:#eef4ff!important;color:#0a56d0!important;font-size:11px!important;font-weight:800!important;flex:0 0 17px!important;line-height:1!important}
                     .pbr-step-btn:hover{background:#dbeafe!important}
 
-                    /* Direct Inline Live Content Stage (1 to 31 Dates / Extra Tea Table) */
-                    .pbr-stage{flex:1 1 auto;min-height:0;background:#fff;border:1px solid #d4e1f5;border-radius:9px;padding:7px;overflow:auto;-webkit-overflow-scrolling:touch}
-                    .pbr-extra-kpi{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:7px;padding:5px 8px;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;font-size:11px;font-weight:700;color:#92400e}
-                    .pbr-extra-kpi span{background:#fff;border:1px solid #fcd34d;border-radius:6px;padding:2px 8px;white-space:nowrap}
-                    .pbr-extra-kpi b{color:#b45309;font-weight:800}
+                    /* ===== REPORT STAGE (SINGLE-SCREEN FIT: NO HORIZONTAL & VERTICAL SCROLL) ===== */
+                    .pbr-stage{
+                      flex:1 1 auto;min-height:0;width:100%;background:#fff;border:1px solid #d4e1f5;
+                      border-radius:8px;padding:3px 4px;display:flex;flex-direction:column;overflow:hidden;
+                    }
+                    .pbr-stage.pbr-stage-scroll{overflow:auto;-webkit-overflow-scrolling:touch}
 
+                    .pbr-delivery-wrap{
+                      display:flex;flex-direction:column;width:100%;height:100%;min-height:0;overflow:hidden;
+                      font-family:'Inter',Arial,sans-serif;padding:0!important;margin:0!important;
+                    }
+                    .pbr-rep-title{
+                      flex:0 0 auto;text-align:center;color:#0A56D0;font-weight:800;
+                      white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+                      font-size:clamp(9px, 2.65vw, 13px);line-height:1.15;margin:0 0 1px 0!important;padding:0 2px;
+                    }
+                    .pbr-rep-sub{
+                      flex:0 0 auto;text-align:center;color:#1E293B;font-weight:700;
+                      white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+                      font-size:clamp(8px, 2.25vw, 11px);line-height:1.15;margin:0 0 3px 0!important;padding:0 2px;
+                    }
+                    .pbr-tbl-fit-wrap{
+                      flex:1 1 auto;min-height:0;width:100%;overflow:hidden;display:flex;flex-direction:column;
+                    }
+                    table.pbr-delivery-tbl{
+                      width:100%!important;min-width:0!important;height:100%;
+                      border-collapse:collapse!important;table-layout:fixed!important;margin:0!important;
+                    }
+                    table.pbr-delivery-tbl thead tr{background:#0A56D0;color:#fff;height:var(--pbr-th-h, 22px)}
+                    table.pbr-delivery-tbl th{
+                      border:1px solid #93B4E8!important;padding:1px 1px!important;text-align:center!important;
+                      vertical-align:middle!important;font-size:var(--pbr-th-fs, 9.5px)!important;
+                      font-weight:800!important;line-height:1.05!important;color:#fff!important;
+                      background:#0A56D0!important;word-break:break-word;overflow-wrap:break-word;
+                    }
+                    table.pbr-delivery-tbl tbody tr{height:var(--pbr-row-h, 16px)}
+                    table.pbr-delivery-tbl tbody tr:nth-child(even){background:#F8FAFC}
+                    table.pbr-delivery-tbl td{
+                      border:1px solid #CBD5E1!important;padding:0 1px!important;text-align:center!important;
+                      vertical-align:middle!important;font-size:var(--pbr-cell-fs, 9.5px)!important;
+                      line-height:1!important;white-space:nowrap!important;overflow:hidden!important;
+                      text-overflow:ellipsis!important;height:var(--pbr-row-h, 16px)!important;
+                    }
+                    table.pbr-delivery-tbl td.pbr-dt-cell{font-weight:800;color:#17365D}
+                    table.pbr-delivery-tbl td.pbr-txt-left{text-align:left!important;padding-left:3px!important}
+                    table.pbr-delivery-tbl tr.pbr-total-row{background:#EFF6FF!important;height:var(--pbr-tot-h, 19px)}
+                    table.pbr-delivery-tbl tr.pbr-total-row td{
+                      border:1px solid #0A56D0!important;color:#0A56D0!important;font-weight:900!important;
+                      font-size:var(--pbr-tot-fs, 9.5px)!important;height:var(--pbr-tot-h, 19px)!important;
+                    }
+                    table.pbr-delivery-tbl .pbr-act-cell{padding:0!important}
+                    .pbr-mini-ed,.pbr-mini-dl{
+                      min-height:15px!important;height:15px!important;padding:0 3px!important;margin:0 1px!important;
+                      border-radius:3px!important;font-size:8px!important;line-height:1!important;border:0!important;
+                    }
+                    .pbr-mini-ed{background:#0A56D0!important;color:#fff!important}
+                    .pbr-mini-dl{background:#DC3545!important;color:#fff!important}
+
+                    /* Mobile Single-Screen Overrides (max-width: 899px) */
                     @media(max-width:899px){
-                      .pbr-menu-grid{grid-template-columns:1fr;gap:6px}
-                      .pbr-menu-card{padding:9px 10px!important;min-height:52px!important}
-                      .pbr-topbar{flex-wrap:wrap;padding:4px 5px;gap:4px}
-                      .pbr-nav-group{width:100%;flex:1 1 100%}
-                      .pbr-rep-select{max-width:none!important;font-size:10.5px!important}
-                      .pbr-top-actions{width:100%;justify-content:flex-end}
-                      .pbr-btn{flex:1 1 0;height:25px!important;min-height:25px!important;padding:0 5px!important;font-size:9.5px!important}
-                      .pbr-filter-bar{padding:4px 5px}
-                      .pbr-field label{font-size:8px}
-                      .pbr-field input,.pbr-field select{height:24px!important;min-height:24px!important;font-size:9.5px!important;padding:1px 3px!important}
-                      .pbr-step-btn{width:17px!important;min-width:17px!important;flex-basis:17px!important;height:24px!important;min-height:24px!important;font-size:11px!important}
-                      /* Exactly 2 compact lines on mobile for 3-filter reports (Row 1: Month | Row 2: Source + Category/Head) */
-                      .pbr-filter-grid.cols-3{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
-                      .pbr-filter-grid.cols-3 .pbr-field:nth-child(1){grid-column:span 2}
-                      /* Exactly 2 compact lines on mobile for 4-filter reports (2x2 grid) */
-                      .pbr-filter-grid.cols-4{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
-                      /* Exactly 2 compact lines on mobile for 5-filter Extra Tea (Row 1: FromDate + ToDate | Row 2: Month + Beverage + Search) */
-                      .pbr-filter-grid.cols-5-extra{grid-template-columns:repeat(12,minmax(0,1fr));gap:4px}
-                      .pbr-filter-grid.cols-5-extra .pbr-field:nth-child(1){order:3;grid-column:span 5}
-                      .pbr-filter-grid.cols-5-extra .pbr-field:nth-child(2){order:1;grid-column:span 6}
-                      .pbr-filter-grid.cols-5-extra .pbr-field:nth-child(3){order:2;grid-column:span 6}
-                      .pbr-filter-grid.cols-5-extra .pbr-field:nth-child(4){order:4;grid-column:span 4}
-                      .pbr-filter-grid.cols-5-extra .pbr-field:nth-child(5){order:5;grid-column:span 3}
-                      .pbr-stage{padding:5px}
+                      #pantryScreen:has(#pbRecordsShell){padding:0!important;overflow:hidden!important}
+                      #pantryScreen:has(#pbRecordsShell) #pantryContentArea{padding:28px 3px 2px!important;overflow:hidden!important}
+                      #pantryScreen:has(#pbRecordsShell) #pantryGlobalMenuToggle{
+                        top:2px!important;left:4px!important;width:28px!important;min-width:28px!important;
+                        height:24px!important;min-height:24px!important;font-size:14px!important;border-radius:6px!important;
+                      }
+                      #pantryScreen:has(#pbRecordsShell) #pantryGlobalBackButton{
+                        top:2px!important;left:35px!important;width:28px!important;min-width:28px!important;
+                        height:24px!important;min-height:24px!important;font-size:14px!important;border-radius:6px!important;
+                      }
+                      #pantryScreen:has(#pbRecordsShell) #pantryContentBackBtn{
+                        top:2px!important;right:4px!important;height:24px!important;min-height:24px!important;
+                        padding:0 7px!important;font-size:9.5px!important;border-radius:6px!important;
+                      }
+
+                      .pbr-menu-grid{grid-template-columns:1fr;gap:5px}
+                      /* STRICTLY 2 ROWS ON MOBILE */
+                      .pbr-unified-bar{flex-direction:column;align-items:stretch;gap:3px;padding:3px 4px;border-radius:7px}
+                      .pbr-bar-nav{display:flex!important;flex-wrap:nowrap!important;align-items:center!important;gap:3px!important;width:100%!important;order:1}
+                      .pbr-nav-group{flex:1 1 auto;min-width:0;gap:2px}
+                      .pbr-top-actions{flex:0 0 auto;margin-left:0;gap:2px}
+                      .pbr-bar-filters{display:flex!important;flex-wrap:nowrap!important;align-items:center!important;gap:3px!important;width:100%!important;order:2}
+
+                      .pbr-menu-btn{height:23px!important;min-height:23px!important;padding:0 5px!important;font-size:9px!important}
+                      .pbr-rep-step{width:18px!important;min-width:18px!important;flex-basis:18px!important;height:23px!important;min-height:23px!important;font-size:12px!important}
+                      .pbr-rep-select{flex:1 1 0!important;width:auto!important;min-width:0!important;max-width:none!important;height:23px!important;min-height:23px!important;font-size:9.5px!important;padding:0 14px 0 4px!important}
+                      .pbr-btn{height:23px!important;min-height:23px!important;padding:0 6px!important;font-size:9px!important}
+
+                      .pbr-field{min-width:0!important}
+                      .pbr-field.f-month{flex:1.25 1 0!important}
+                      .pbr-field.f-date{flex:1.05 1 0!important}
+                      .pbr-field.f-select{flex:1 1 0!important}
+                      .pbr-field.f-search{flex:0.95 1 0!important}
+                      .pbr-field input,.pbr-field select{height:22px!important;min-height:22px!important;font-size:9px!important;padding:0 2px!important}
+                      .pbr-field select{padding-right:12px!important}
+                      .pbr-step-btn{width:15px!important;min-width:15px!important;flex-basis:15px!important;height:22px!important;min-height:22px!important;font-size:10px!important}
+
+                      /* Extra-compact 5-item Row 2 for Report #4 Extra Tea on mobile */
+                      .pbr-bar-filters.pbr-filters-extra{gap:2px!important}
+                      .pbr-bar-filters.pbr-filters-extra .pbr-field input,
+                      .pbr-bar-filters.pbr-filters-extra .pbr-field select{font-size:7.5px!important;padding:0 1px!important}
+                      .pbr-bar-filters.pbr-filters-extra .pbr-step-btn{width:12px!important;min-width:12px!important;flex-basis:12px!important;font-size:9px!important}
+                      .pbr-stage{padding:2px 2px;border-radius:7px}
+                    }
+
+                    /* PC Single-Row Polish (min-width: 900px) */
+                    @media(min-width:900px){
+                      .pbr-bar-filters.pbr-filters-extra .pbr-field.f-month{flex:1.1 1 100px;min-width:94px}
+                      .pbr-bar-filters.pbr-filters-extra .pbr-field.f-date{flex:1 1 92px;min-width:86px}
+                      .pbr-bar-filters.pbr-filters-extra .pbr-field.f-select{flex:0.85 1 76px;min-width:68px}
+                      .pbr-bar-filters.pbr-filters-extra .pbr-field.f-search{flex:0.9 1 76px;min-width:66px}
+                    }
+
+                    /* Print Restore: full readable A4 typography when printing */
+                    @media print{
+                      .pbr-delivery-wrap,.pbr-tbl-fit-wrap{height:auto!important;overflow:visible!important}
+                      .pbr-rep-title{font-size:15px!important;white-space:normal!important}
+                      .pbr-rep-sub{font-size:12px!important;white-space:normal!important;margin-bottom:8px!important}
+                      table.pbr-delivery-tbl{height:auto!important}
+                      table.pbr-delivery-tbl th,table.pbr-delivery-tbl td{
+                        height:auto!important;padding:5px 4px!important;font-size:11px!important;line-height:1.25!important;
+                      }
                     }
                   </style>
 
@@ -9008,11 +9156,11 @@
                   </div>
 
                   <div id="pbRecordsShell">
-                    <!-- Optional 4-Card Menu View (accessible via ← Menu button) -->
+                    <!-- Optional 4-Card Menu View (accessible via Menu button) -->
                     <div id="pbRecordsMenuView">
                       <div class="pbr-menu-head">
                         <h4>📋 My Reports &amp; Records</h4>
-                        <button type="button" class="pbr-btn blue" onclick="window.openPantryReportPage(window._pbActiveReportKey || 'delivery_regular')">↩ Return to Report</button>
+                        <button type="button" class="pbr-btn blue" onclick="window.openPantryReportPage(window._pbActiveReportKey || 'delivery_regular')">↩ Return</button>
                       </div>
                       <div class="pbr-menu-grid">
                         <button type="button" class="pbr-menu-card" onclick="window.openPantryReportPage('delivery_regular')">
@@ -9038,7 +9186,7 @@
                       </div>
                     </div>
 
-                    <!-- Direct Inline Report Workspace (Loaded immediately on opening My Records) -->
+                    <!-- Direct Inline Single-Screen Report Workspace -->
                     <div id="pbRecordDetailView"></div>
                   </div>
                 `;
@@ -9064,38 +9212,126 @@
                     }
                 };
 
-                const buildPbTopbar = (activeKey, actionsHtml) => `
-                    <div class="pbr-topbar">
-                      <div class="pbr-nav-group">
-                        <button type="button" class="pbr-menu-btn" onclick="window.openPantryReportsMenu()" title="All 4 Reports Menu">☰ Menu</button>
-                        <button type="button" class="pbr-rep-step" onclick="window.switchPantryReportByStep(-1)" title="Previous Report (1–4)">‹</button>
-                        <select class="pbr-rep-select" aria-label="Switch Report (1 to 4)" onchange="window.openPantryReportPage(this.value)">
-                          ${PB_REPORTS_LIST.map(r => `<option value="${r.key}" ${r.key === activeKey ? 'selected' : ''}>${r.icon} ${r.label}</option>`).join('')}
-                        </select>
-                        <button type="button" class="pbr-rep-step" onclick="window.switchPantryReportByStep(1)" title="Next Report (1–4)">›</button>
+                const buildPbUnifiedBar = (activeKey, actionsHtml, filtersHtml, filtersExtraClass = '') => `
+                    <div class="pbr-unified-bar">
+                      <div class="pbr-bar-nav">
+                        <div class="pbr-nav-group">
+                          <button type="button" class="pbr-menu-btn" onclick="window.openPantryReportsMenu()" title="All 4 Reports Menu">☰ Menu</button>
+                          <button type="button" class="pbr-rep-step" onclick="window.switchPantryReportByStep(-1)" title="Previous Report (1–4)">‹</button>
+                          <select class="pbr-rep-select" aria-label="Switch Report (1 to 4)" onchange="window.openPantryReportPage(this.value)">
+                            ${PB_REPORTS_LIST.map(r => `<option value="${r.key}" ${r.key === activeKey ? 'selected' : ''}>${r.icon} ${r.label}</option>`).join('')}
+                          </select>
+                          <button type="button" class="pbr-rep-step" onclick="window.switchPantryReportByStep(1)" title="Next Report (1–4)">›</button>
+                        </div>
+                        <div class="pbr-top-actions">${actionsHtml}</div>
                       </div>
-                      <div class="pbr-top-actions">${actionsHtml}</div>
+                      <div class="pbr-bar-filters ${filtersExtraClass}">${filtersHtml}</div>
                     </div>`;
 
-                const pbMonthStepperHtml = (id, val, label = 'Month') => `
-                    <div class="pbr-field">
-                      <label>${label}</label>
+                const pbMonthStepperHtml = (id, val, title = 'Month') => `
+                    <div class="pbr-field f-month">
                       <div class="pbr-step-wrap">
-                        <button type="button" class="pbr-step-btn" onclick="window.ardShiftInput('${id}',-1)" title="Previous Month">‹</button>
-                        <input type="month" id="${id}" value="${val}">
-                        <button type="button" class="pbr-step-btn" onclick="window.ardShiftInput('${id}',1)" title="Next Month">›</button>
+                        <button type="button" class="pbr-step-btn" onclick="window.ardShiftInput('${id}',-1)" title="Previous ${title}">‹</button>
+                        <input type="month" id="${id}" value="${val}" title="${title}" aria-label="${title}">
+                        <button type="button" class="pbr-step-btn" onclick="window.ardShiftInput('${id}',1)" title="Next ${title}">›</button>
                       </div>
                     </div>`;
 
-                const pbDateStepperHtml = (id, val, label = 'Date') => `
-                    <div class="pbr-field">
-                      <label>${label}</label>
+                const pbDateStepperHtml = (id, val, title = 'Date') => `
+                    <div class="pbr-field f-date">
                       <div class="pbr-step-wrap">
-                        <button type="button" class="pbr-step-btn" onclick="window.ardShiftInput('${id}',-1)" title="Previous Day">‹</button>
-                        <input type="date" id="${id}" value="${val || ''}">
-                        <button type="button" class="pbr-step-btn" onclick="window.ardShiftInput('${id}',1)" title="Next Day">›</button>
+                        <button type="button" class="pbr-step-btn" onclick="window.ardShiftInput('${id}',-1)" title="Previous ${title}">‹</button>
+                        <input type="date" id="${id}" value="${val || ''}" title="${title}" aria-label="${title}">
+                        <button type="button" class="pbr-step-btn" onclick="window.ardShiftInput('${id}',1)" title="Next ${title}">›</button>
                       </div>
                     </div>`;
+
+                // Dynamic Single-Screen Auto-Fit Engine for Reports (No Vertical / Horizontal Scroll)
+                window.pbAutoFitReportStage = function(scopeRoot) {
+                    const fitNow = () => {
+                        const stages = scopeRoot
+                            ? [scopeRoot]
+                            : Array.from(document.querySelectorAll('#pbrStage, #r3DeliveryStage, #r4MeetingDeliveryStage'));
+                        stages.forEach(stage => {
+                            if (!stage || !stage.offsetParent) return;
+                            const wrap = stage.querySelector('.pbr-delivery-wrap');
+                            if (!wrap) return;
+
+                            // 1. Fit main title & sub-title strictly onto 1 single line without clipping
+                            const isMob = window.innerWidth < 900;
+                            const titleEl = wrap.querySelector('.pbr-rep-title');
+                            const subEl = wrap.querySelector('.pbr-rep-sub');
+                            [
+                                { el: titleEl, max: isMob ? 12 : 14, min: 7.2 },
+                                { el: subEl, max: isMob ? 10 : 11.5, min: 6.8 }
+                            ].forEach(({ el, max, min }) => {
+                                if (!el) return;
+                                let fs = max;
+                                el.style.fontSize = fs + 'px';
+                                while (el.scrollWidth > el.clientWidth + 1 && fs > min) {
+                                    fs = Math.round((fs - 0.35) * 100) / 100;
+                                    el.style.fontSize = fs + 'px';
+                                }
+                            });
+
+                            // 2. Measure exact available height for table so ALL 1–31 rows + Total fit with ZERO vertical scroll
+                            const fitWrap = wrap.querySelector('.pbr-tbl-fit-wrap');
+                            const tbl = fitWrap?.querySelector('table.pbr-delivery-tbl');
+                            if (!fitWrap || !tbl) return;
+
+                            const vh = (window.visualViewport && window.visualViewport.height) ? window.visualViewport.height : window.innerHeight;
+                            const rect = fitWrap.getBoundingClientRect();
+                            const availByVp = Math.floor(vh - rect.top - (isMob ? 5 : 10));
+                            const availByBox = Math.floor(fitWrap.clientHeight || 0);
+                            const availH = Math.max(200, availByBox > 80 ? Math.min(availByBox, availByVp > 80 ? availByVp : availByBox) : availByVp);
+
+                            const bodyRows = tbl.querySelectorAll('tbody tr').length;
+                            if (!bodyRows) return;
+
+                            const isExtraTbl = tbl.classList.contains('pbr-extra-fit-tbl');
+                            const thH = isMob ? (isExtraTbl ? 19 : 22) : 25;
+                            const hasTotalRow = !!tbl.querySelector('tbody tr.pbr-total-row');
+                            const dataRowCount = hasTotalRow ? Math.max(1, bodyRows - 1) : bodyRows;
+                            const totH = hasTotalRow ? (isMob ? 17 : 21) : 0;
+
+                            const remForData = Math.max(120, availH - thH - totH - 2);
+                            const rawRowH = remForData / dataRowCount;
+                            const maxRowH = isExtraTbl ? (isMob ? 26 : 30) : (isMob ? 22 : 26);
+                            const minRowH = isMob ? 10.5 : 13;
+                            const rowH = Math.max(minRowH, Math.min(maxRowH, Math.floor(rawRowH * 10) / 10));
+
+                            const cellFs = Math.max(isMob ? 7.2 : 9, Math.min(isMob ? 10.5 : 12, Math.round(rowH * 0.62 * 10) / 10));
+                            const thFs = Math.max(isMob ? 7.2 : 9.5, Math.min(isMob ? 9.5 : 11.5, Math.round((cellFs + 0.3) * 10) / 10));
+                            const totFs = Math.max(isMob ? 7.2 : 9.5, Math.min(isMob ? 9.5 : 11.5, cellFs));
+
+                            // Only allow fallback vertical scroll on Extra Tea if there are exceptionally many records (>38)
+                            const totalNeededH = thH + totH + (dataRowCount * rowH);
+                            if (isExtraTbl && totalNeededH > availH + 4) {
+                                fitWrap.style.overflowY = 'auto';
+                                tbl.style.height = 'auto';
+                            } else {
+                                fitWrap.style.overflowY = 'hidden';
+                                tbl.style.height = isExtraTbl ? 'auto' : '100%';
+                            }
+
+                            wrap.style.setProperty('--pbr-th-h', thH + 'px');
+                            wrap.style.setProperty('--pbr-row-h', rowH + 'px');
+                            wrap.style.setProperty('--pbr-tot-h', totH + 'px');
+                            wrap.style.setProperty('--pbr-th-fs', thFs + 'px');
+                            wrap.style.setProperty('--pbr-cell-fs', cellFs + 'px');
+                            wrap.style.setProperty('--pbr-tot-fs', totFs + 'px');
+                        });
+                    };
+                    requestAnimationFrame(fitNow);
+                    setTimeout(fitNow, 90);
+                };
+
+                if (!window._pbrAutoFitResizeBound) {
+                    window._pbrAutoFitResizeBound = true;
+                    const onPbrResize = () => { if (typeof window.pbAutoFitReportStage === 'function') window.pbAutoFitReportStage(); };
+                    window.addEventListener('resize', onPbrResize, { passive: true });
+                    if (window.visualViewport) window.visualViewport.addEventListener('resize', onPbrResize, { passive: true });
+                }
 
                 window.openPantryReportsMenu = function() {
                     const menu = document.getElementById('pbRecordsMenuView');
@@ -9132,19 +9368,16 @@
 
                     if (reportKey === 'daily_entry') {
                         detail.innerHTML = `
-                            ${buildPbTopbar('daily_entry', `
+                            ${buildPbUnifiedBar('daily_entry', `
                                 <button type="button" id="pbr1PrintBtn" class="pbr-btn purple">🖨️ Print</button>
                                 <button type="button" id="pbr1ExcelBtn" class="pbr-btn dark-green">📊 Excel</button>
-                            `)}
-                            <div class="pbr-filter-bar">
-                              <div class="pbr-filter-grid cols-4">
+                            `, `
                                 ${pbMonthStepperHtml('pbr1Month', curMonth, 'Month')}
-                                <div class="pbr-field"><label>Supply Source</label><select id="pbr1Source"><option value="Contractor" ${curSource==='Contractor'?'selected':''}>☕ IA Caterers</option><option value="DAU Direct Purchase" ${curSource==='DAU Direct Purchase'?'selected':''}>🛒 DAU Purchase</option></select></div>
-                                <div class="pbr-field"><label>Category</label><select id="pbr1Category"><option value="All" ${curCat==='All'?'selected':''}>All Categories</option><option value="Faculty" ${curCat==='Faculty'?'selected':''}>Faculty</option><option value="Staff" ${curCat==='Staff'?'selected':''}>Staff</option><option value="Law" ${curCat==='Law'?'selected':''}>Law</option><option value="Outsourced" ${curCat==='Outsourced'?'selected':''}>Outsourced</option></select></div>
-                                <div class="pbr-field"><label>Search Employee</label><input type="search" id="pbr1Search" placeholder="🔍 Name..." autocomplete="off"></div>
-                              </div>
-                            </div>
-                            <div id="pbrStage" class="pbr-stage"></div>
+                                <div class="pbr-field f-select"><select id="pbr1Source" aria-label="Supply Source"><option value="Contractor" ${curSource==='Contractor'?'selected':''}>☕ IA Caterers</option><option value="DAU Direct Purchase" ${curSource==='DAU Direct Purchase'?'selected':''}>🛒 DAU Purchase</option></select></div>
+                                <div class="pbr-field f-select"><select id="pbr1Category" aria-label="Category"><option value="All" ${curCat==='All'?'selected':''}>All Cat.</option><option value="Faculty" ${curCat==='Faculty'?'selected':''}>Faculty</option><option value="Staff" ${curCat==='Staff'?'selected':''}>Staff</option><option value="Law" ${curCat==='Law'?'selected':''}>Law</option><option value="Outsourced" ${curCat==='Outsourced'?'selected':''}>Outsourced</option></select></div>
+                                <div class="pbr-field f-search"><input type="search" id="pbr1Search" placeholder="🔍 Name..." autocomplete="off" aria-label="Search Employee"></div>
+                            `)}
+                            <div id="pbrStage" class="pbr-stage pbr-stage-scroll"></div>
                         `;
                         const syncPbr1Cat = () => {
                             const m = document.getElementById('pbr1Month')?.value || defaultMonthYMD;
@@ -9183,17 +9416,14 @@
 
                     } else if (reportKey === 'delivery_regular') {
                         detail.innerHTML = `
-                            ${buildPbTopbar('delivery_regular', `
+                            ${buildPbUnifiedBar('delivery_regular', `
                                 <button type="button" id="pbr2PrintBtn" class="pbr-btn green">🖨️ Print</button>
                                 <button type="button" id="pbr2ExcelBtn" class="pbr-btn dark-green">📊 Excel</button>
-                            `)}
-                            <div class="pbr-filter-bar">
-                              <div class="pbr-filter-grid cols-3">
+                            `, `
                                 ${pbMonthStepperHtml('pbr2Month', curMonth, 'Month')}
-                                <div class="pbr-field"><label>Supply Source</label><select id="pbr2Source"><option value="Contractor" ${curSource==='Contractor'?'selected':''}>☕ IA Caterers</option><option value="DAU Direct Purchase" ${curSource==='DAU Direct Purchase'?'selected':''}>🛒 DAU Purchase</option></select></div>
-                                <div class="pbr-field"><label>Category</label><select id="pbr2Category"><option value="All" ${curCat==='All'?'selected':''}>All Categories</option><option value="Faculty" ${curCat==='Faculty'?'selected':''}>Faculty</option><option value="Staff" ${curCat==='Staff'?'selected':''}>Staff</option><option value="Law" ${curCat==='Law'?'selected':''}>Law</option><option value="Outsourced" ${curCat==='Outsourced'?'selected':''}>Outsourced</option></select></div>
-                              </div>
-                            </div>
+                                <div class="pbr-field f-select"><select id="pbr2Source" aria-label="Supply Source"><option value="Contractor" ${curSource==='Contractor'?'selected':''}>☕ IA Caterers</option><option value="DAU Direct Purchase" ${curSource==='DAU Direct Purchase'?'selected':''}>🛒 DAU Purchase</option></select></div>
+                                <div class="pbr-field f-select"><select id="pbr2Category" aria-label="Category"><option value="All" ${curCat==='All'?'selected':''}>All Categories</option><option value="Faculty" ${curCat==='Faculty'?'selected':''}>Faculty</option><option value="Staff" ${curCat==='Staff'?'selected':''}>Staff</option><option value="Law" ${curCat==='Law'?'selected':''}>Law</option><option value="Outsourced" ${curCat==='Outsourced'?'selected':''}>Outsourced</option></select></div>
+                            `)}
                             <div id="pbrStage" class="pbr-stage"></div>
                         `;
                         const syncPbr2Cat = () => {
@@ -9223,17 +9453,14 @@
 
                     } else if (reportKey === 'delivery_meetings') {
                         detail.innerHTML = `
-                            ${buildPbTopbar('delivery_meetings', `
+                            ${buildPbUnifiedBar('delivery_meetings', `
                                 <button type="button" id="pbr3PrintBtn" class="pbr-btn orange">🖨️ Print</button>
                                 <button type="button" id="pbr3ExcelBtn" class="pbr-btn dark-orange">📊 Excel</button>
-                            `)}
-                            <div class="pbr-filter-bar">
-                              <div class="pbr-filter-grid cols-3">
+                            `, `
                                 ${pbMonthStepperHtml('pbr3Month', curMonth, 'Month')}
-                                <div class="pbr-field"><label>Supply Source</label><select id="pbr3Source"><option value="Contractor" ${curSource==='Contractor'?'selected':''}>☕ IA Caterers</option><option value="DAU Direct Purchase" ${curSource==='DAU Direct Purchase'?'selected':''}>🛒 DAU Purchase</option></select></div>
-                                <div class="pbr-field"><label>Meeting Head</label><select id="pbr3Head"><option value="All" ${curHead==='All'?'selected':''}>All Meeting Heads</option><option value="SoL" ${curHead==='SoL'?'selected':''}>SoL (Law)</option><option value="Admissions" ${curHead==='Admissions'?'selected':''}>Admissions</option><option value="Placement" ${curHead==='Placement'?'selected':''}>Placement</option><option value="Office" ${curHead==='Office'?'selected':''}>Office</option></select></div>
-                              </div>
-                            </div>
+                                <div class="pbr-field f-select"><select id="pbr3Source" aria-label="Supply Source"><option value="Contractor" ${curSource==='Contractor'?'selected':''}>☕ IA Caterers</option><option value="DAU Direct Purchase" ${curSource==='DAU Direct Purchase'?'selected':''}>🛒 DAU Purchase</option></select></div>
+                                <div class="pbr-field f-select"><select id="pbr3Head" aria-label="Meeting Head"><option value="All" ${curHead==='All'?'selected':''}>All Heads</option><option value="SoL" ${curHead==='SoL'?'selected':''}>SoL (Law)</option><option value="Admissions" ${curHead==='Admissions'?'selected':''}>Admissions</option><option value="Placement" ${curHead==='Placement'?'selected':''}>Placement</option><option value="Office" ${curHead==='Office'?'selected':''}>Office</option></select></div>
+                            `)}
                             <div id="pbrStage" class="pbr-stage"></div>
                         `;
                         const sync3 = () => {
@@ -9257,26 +9484,22 @@
 
                     } else if (reportKey === 'extra_tea') {
                         detail.innerHTML = `
-                            ${buildPbTopbar('extra_tea', `
-                                <button type="button" id="pbr4AddBtn" class="pbr-btn green">➕ New Record</button>
+                            ${buildPbUnifiedBar('extra_tea', `
+                                <button type="button" id="pbr4AddBtn" class="pbr-btn green">➕ New</button>
                                 <button type="button" id="pbr4ExcelBtn" class="pbr-btn dark-orange">📊 Excel</button>
-                            `)}
-                            <div class="pbr-filter-bar">
-                              <div class="pbr-filter-grid cols-5-extra">
+                            `, `
                                 ${pbMonthStepperHtml('pbr4Month', curMonth, 'Month')}
                                 ${pbDateStepperHtml('pbr4FromDate', window._pbr4FromDate || '', 'From Date')}
                                 ${pbDateStepperHtml('pbr4ToDate', window._pbr4ToDate || '', 'To Date')}
-                                <div class="pbr-field"><label>Beverage</label><select id="extraTeaFilterBeverage"><option value="">All Beverages</option>${extraBevOptions}</select></div>
-                                <div class="pbr-field"><label>Search</label><input type="search" id="extraTeaSearch" placeholder="🔍 Name / Reason..." autocomplete="off"></div>
-                              </div>
-                            </div>
+                                <div class="pbr-field f-select"><select id="extraTeaFilterBeverage" aria-label="Beverage"><option value="">All Items</option>${extraBevOptions}</select></div>
+                                <div class="pbr-field f-search"><input type="search" id="extraTeaSearch" placeholder="🔍 Search..." autocomplete="off" aria-label="Search"></div>
+                            `, 'pbr-filters-extra')}
                             <div id="pbrStage" class="pbr-stage">
-                              <div class="pbr-extra-kpi">
-                                <span>📋 Records: <b id="pbr4KpiRecords">0</b></span>
-                                <span>🥤 Total Cups: <b id="pbr4KpiCups">0</b></span>
-                                <span>🍵 Top: <b id="pbr4KpiTop">—</b></span>
+                              <div class="pbr-delivery-wrap">
+                                <h3 class="pbr-rep-title">EXTRA TEA REPORT - MY RECORDS</h3>
+                                <p id="pbr4SubTitle" class="pbr-rep-sub">Month: ${new Date(curMonth + '-01').toLocaleString('en-US', { month: 'long', year: 'numeric' }).toUpperCase()} | Pantry Boy: ${safeStr(currentUser?.name || '')}</p>
+                                <div id="extraTeaMyRecordsList" class="pbr-tbl-fit-wrap"></div>
                               </div>
-                              <div id="extraTeaMyRecordsList" class="extra-tea-table-wrap" style="max-height:none; margin-bottom:0;"></div>
                             </div>
                         `;
                         const monthEl4 = document.getElementById('pbr4Month');
@@ -9304,7 +9527,7 @@
                     }
                 };
 
-                // Directly open the active report inline on load (no Daily Matrix, no forced menu detour)
+                // Directly open the active report inline on load
                 window.openPantryReportPage(window._pbActiveReportKey);
             }
 
@@ -9463,9 +9686,9 @@
                 const supplyText = supplySource === 'Contractor' ? 'IA CATERERS' : 'DAU DIRECT PURCHASE';
 
                 let html = `
-                    <div style="text-align:center; margin-bottom:8px;">
-                        <h3 style="margin:0 0 2px; font-size:13.5px; color:#0A56D0;">DAILY ENTRY REPORT (1–${daysInMonth}) - ${supplyText}</h3>
-                        <div style="font-size:11px; font-weight:700; color:#334155;">Month: ${monthDisplayStr} | Pantry Boy: ${safeStr(currentUser?.name || '')} | Employees: ${emps.length}</div>
+                    <div style="text-align:center; margin-bottom:4px; flex-shrink:0;">
+                        <h3 class="pbr-rep-title">DAILY ENTRY REPORT (1–${daysInMonth}) - ${supplyText}</h3>
+                        <p class="pbr-rep-sub">Month: ${monthDisplayStr} | Pantry Boy: ${safeStr(currentUser?.name || '')} | Employees: ${emps.length}</p>
                     </div>
                     <div style="overflow:auto; background:#fff; border:1px solid #CBD5E1; border-radius:8px; box-shadow:inset 0 0 4px rgba(0,0,0,0.04);">
                     <table style="width:100%; border-collapse:separate; border-spacing:0; font-size:11px; text-align:center; min-width:${totalCols * 50 + 48}px;">
@@ -15405,12 +15628,17 @@ window.recalcAdminLiveGridTotals = function() {
                 const supplyText = supplySource === 'Contractor' ? 'IA CATERERS' : 'DAU DIRECT PURCHASE';
 
                 const isDauSource = (supplySource === 'DAU Direct Purchase');
-                // IA Caterers => CONTRACTOR_BEVERAGES + 'Other' (7 columns)
+                // IA Caterers => strictly Tea, Coffee, Green Tea, Lemon Tea, Black Tea, Black Coffee (no 'Other' or columns after Black Coffee)
                 // DAU Purchase => ONLY DAU_PURCHASE_BEVERAGES (no 'Other' or extra columns)
-                const beverageCols = window.getReportBeverageColumns(supplySource, !isDauSource);
+                let beverageCols = window.getReportBeverageColumns(supplySource, false);
+                if (!isDauSource) {
+                    const bcIdx = beverageCols.findIndex(c => c.toLowerCase() === 'black coffee');
+                    if (bcIdx >= 0) beverageCols = beverageCols.slice(0, bcIdx + 1);
+                    beverageCols = beverageCols.filter(c => c.toLowerCase() !== 'other');
+                }
                 const colIdxMap = {};
                 beverageCols.forEach((col, idx) => { colIdxMap[col.toLowerCase()] = idx; });
-                const otherColIdx = (!isDauSource && colIdxMap['other'] !== undefined) ? colIdxMap['other'] : -1;
+                const otherColIdx = -1;
 
                 let dailyTotals = {};
                 for (let d = 1; d <= daysInMonth; d++) {
@@ -15431,9 +15659,7 @@ window.recalcAdminLiveGridTotals = function() {
                         : `DAILY DELIVERY REPORT (REGULAR) - ${supplyText}`;
 
                     if (isSelfServiceSelection) {
-                        reportSubLine = `Month: ${monthStr} | Section: Self Service / Admin Entry (Maintenance, Driver, Stall & Admin Entries)`;
-                    } else if (isSelectedAdminProfile) {
-                        reportInfoNotice = `<div style="background:#FFFBEB;border:1px solid #FCD34D;color:#92400E;padding:8px 10px;border-radius:7px;font-size:11px;font-weight:700;text-align:center;margin-bottom:10px;">ℹ️ ${safeStr(pantryName)} is an Admin / non-serving profile. Maintenance, Driver, Stall &amp; Admin entries are shown under <b>Self Service / Admin Entry</b>.</div>`;
+                        reportSubLine = `Month: ${monthStr} | Section: Self Service / Admin Entry`;
                     }
 
                     let filteredLogs = logsData.filter(l =>
@@ -15595,8 +15821,8 @@ window.recalcAdminLiveGridTotals = function() {
 
                     tbodyHtml += `
                         <tr>
-                            <td style="border:1px solid #CBD5E1; padding:6px; font-weight:bold; text-align:center; white-space:nowrap;">${dateStr}</td>
-                            ${rowCounts.map(v => `<td style="border:1px solid #CBD5E1; padding:6px; text-align:center;">${v || '-'}</td>`).join('')}
+                            <td class="pbr-dt-cell">${dateStr}</td>
+                            ${rowCounts.map(v => `<td>${v || '-'}</td>`).join('')}
                         </tr>
                     `;
 
@@ -15604,9 +15830,9 @@ window.recalcAdminLiveGridTotals = function() {
                 }
 
                 tbodyHtml += `
-                    <tr style="background:#F1F5F9; font-weight:bold;">
-                        <td style="border:1px solid #0A56D0; padding:8px; text-align:center; color:#0A56D0; white-space:nowrap;">GRAND TOTAL</td>
-                        ${colSums.map(v => `<td style="border:1px solid #0A56D0; padding:8px; text-align:center; color:#0A56D0;">${v}</td>`).join('')}
+                    <tr class="pbr-total-row">
+                        <td class="pbr-dt-cell">TOTAL</td>
+                        ${colSums.map(v => `<td>${v}</td>`).join('')}
                     </tr>
                 `;
 
@@ -15622,31 +15848,87 @@ window.recalcAdminLiveGridTotals = function() {
                     return;
                 }
 
-                const headerCellsHtml = beverageCols.map(col =>
-                    `<th style="border:1px solid #CBD5E1; padding:8px;">${safeStr(col)}</th>`
-                ).join('');
+                const dateColPct = 22;
+                const bevColPct = beverageCols.length ? ((100 - dateColPct) / beverageCols.length).toFixed(2) : 78;
+                const colgroupHtml = `<colgroup><col style="width:${dateColPct}%">${beverageCols.map(() => `<col style="width:${bevColPct}%">`).join('')}</colgroup>`;
+                const headerCellsHtml = beverageCols.map(col => `<th>${safeStr(col)}</th>`).join('');
 
                 const htmlContent = `
-                    <div style="font-family: Arial, sans-serif; padding:10px;">
-                        <h3 style="text-align:center; color:#0A56D0; margin-bottom:4px;">${reportTitle}</h3>
-                        <p style="text-align:center; font-weight:bold; margin-bottom:12px;">${reportSubLine}</p>
-                        ${reportInfoNotice}
-                        <table style="width:100%; border-collapse:collapse; font-size:12px;">
+                    <div class="pbr-delivery-wrap">
+                        <h3 class="pbr-rep-title">${reportTitle}</h3>
+                        <p class="pbr-rep-sub">${reportSubLine}</p>
+                        <div class="pbr-tbl-fit-wrap">
+                          <table class="pbr-delivery-tbl">
+                            ${colgroupHtml}
                             <thead>
-                                <tr style="background:#0A56D0; color:#fff;">
-                                    <th style="border:1px solid #CBD5E1; padding:8px;">Date</th>
+                                <tr>
+                                    <th>Date</th>
                                     ${headerCellsHtml}
                                 </tr>
                             </thead>
                             <tbody>
                                 ${tbodyHtml}
                             </tbody>
-                        </table>
+                          </table>
+                        </div>
                     </div>
                 `;
 
                 if (inlineHost) {
                     inlineHost.innerHTML = htmlContent;
+                    if (typeof window.pbAutoFitReportStage !== 'function') {
+                        window.pbAutoFitReportStage = function(scopeRoot) {
+                            const fitNow = () => {
+                                const stages = scopeRoot
+                                    ? [scopeRoot]
+                                    : Array.from(document.querySelectorAll('#pbrStage, #r3DeliveryStage, #r4MeetingDeliveryStage'));
+                                stages.forEach(stage => {
+                                    if (!stage || !stage.offsetParent) return;
+                                    const wrap = stage.querySelector('.pbr-delivery-wrap');
+                                    if (!wrap) return;
+                                    const isMob = window.innerWidth < 900;
+                                    const titleEl = wrap.querySelector('.pbr-rep-title');
+                                    const subEl = wrap.querySelector('.pbr-rep-sub');
+                                    [{ el: titleEl, max: isMob ? 12 : 14, min: 7.2 }, { el: subEl, max: isMob ? 10 : 11.5, min: 6.8 }].forEach(({ el, max, min }) => {
+                                        if (!el) return;
+                                        let fs = max;
+                                        el.style.fontSize = fs + 'px';
+                                        while (el.scrollWidth > el.clientWidth + 1 && fs > min) {
+                                            fs = Math.round((fs - 0.35) * 100) / 100;
+                                            el.style.fontSize = fs + 'px';
+                                        }
+                                    });
+                                    const fitWrap = wrap.querySelector('.pbr-tbl-fit-wrap');
+                                    const tbl = fitWrap?.querySelector('table.pbr-delivery-tbl');
+                                    if (!fitWrap || !tbl) return;
+                                    const vh = (window.visualViewport && window.visualViewport.height) ? window.visualViewport.height : window.innerHeight;
+                                    const rect = fitWrap.getBoundingClientRect();
+                                    const availByVp = Math.floor(vh - rect.top - (isMob ? 5 : 10));
+                                    const availByBox = Math.floor(fitWrap.clientHeight || 0);
+                                    const availH = Math.max(200, availByBox > 80 ? Math.min(availByBox, availByVp > 80 ? availByVp : availByBox) : availByVp);
+                                    const bodyRows = tbl.querySelectorAll('tbody tr').length;
+                                    if (!bodyRows) return;
+                                    const thH = isMob ? 22 : 25;
+                                    const hasTotalRow = !!tbl.querySelector('tbody tr.pbr-total-row');
+                                    const dataRowCount = hasTotalRow ? Math.max(1, bodyRows - 1) : bodyRows;
+                                    const totH = hasTotalRow ? (isMob ? 17 : 21) : 0;
+                                    const remForData = Math.max(120, availH - thH - totH - 2);
+                                    const rowH = Math.max(isMob ? 10.5 : 13, Math.min(isMob ? 22 : 26, Math.floor((remForData / dataRowCount) * 10) / 10));
+                                    const cellFs = Math.max(isMob ? 7.2 : 9, Math.min(isMob ? 10.5 : 12, Math.round(rowH * 0.62 * 10) / 10));
+                                    const thFs = Math.max(isMob ? 7.2 : 9.5, Math.min(isMob ? 9.5 : 11.5, Math.round((cellFs + 0.3) * 10) / 10));
+                                    wrap.style.setProperty('--pbr-th-h', thH + 'px');
+                                    wrap.style.setProperty('--pbr-row-h', rowH + 'px');
+                                    wrap.style.setProperty('--pbr-tot-h', totH + 'px');
+                                    wrap.style.setProperty('--pbr-th-fs', thFs + 'px');
+                                    wrap.style.setProperty('--pbr-cell-fs', cellFs + 'px');
+                                    wrap.style.setProperty('--pbr-tot-fs', cellFs + 'px');
+                                });
+                            };
+                            requestAnimationFrame(fitNow);
+                            setTimeout(fitNow, 90);
+                        };
+                    }
+                    window.pbAutoFitReportStage(inlineHost);
                     return;
                 }
 
@@ -26368,6 +26650,65 @@ select.dau-custom-select-source{
     overflow: hidden !important;
     text-overflow: ellipsis !important;
     text-align: left !important;
+  }
+}
+</style>
+
+<style id="dau-shared-delivery-single-screen-v1096">
+/* Shared single-screen Delivery Report table styles (applies in both Pantry & Admin Delivery Reports) */
+#r3DeliveryStage:has(.pbr-delivery-wrap),
+#r4MeetingDeliveryStage:has(.pbr-delivery-wrap) {
+  display:flex!important;flex-direction:column!important;overflow:hidden!important;padding:4px 6px!important;
+}
+.pbr-delivery-wrap {
+  display:flex;flex-direction:column;width:100%;height:100%;min-height:0;overflow:hidden;
+  font-family:'Inter',Arial,sans-serif;padding:0;margin:0;
+}
+.pbr-rep-title {
+  flex:0 0 auto;text-align:center;color:#0A56D0;font-weight:800;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  font-size:clamp(9px, 2.65vw, 13px);line-height:1.15;margin:0 0 1px 0!important;padding:0 2px;
+}
+.pbr-rep-sub {
+  flex:0 0 auto;text-align:center;color:#1E293B;font-weight:700;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  font-size:clamp(8px, 2.25vw, 11px);line-height:1.15;margin:0 0 3px 0!important;padding:0 2px;
+}
+.pbr-tbl-fit-wrap {
+  flex:1 1 auto;min-height:0;width:100%;overflow:hidden;display:flex;flex-direction:column;
+}
+table.pbr-delivery-tbl {
+  width:100%!important;min-width:0!important;height:100%;
+  border-collapse:collapse!important;table-layout:fixed!important;margin:0!important;
+}
+table.pbr-delivery-tbl thead tr { background:#0A56D0; color:#fff; height:var(--pbr-th-h, 22px); }
+table.pbr-delivery-tbl th {
+  border:1px solid #93B4E8!important;padding:1px 1px!important;text-align:center!important;
+  vertical-align:middle!important;font-size:var(--pbr-th-fs, 9.5px)!important;
+  font-weight:800!important;line-height:1.05!important;color:#fff!important;
+  background:#0A56D0!important;word-break:break-word;overflow-wrap:break-word;
+}
+table.pbr-delivery-tbl tbody tr { height:var(--pbr-row-h, 16px); }
+table.pbr-delivery-tbl tbody tr:nth-child(even) { background:#F8FAFC; }
+table.pbr-delivery-tbl td {
+  border:1px solid #CBD5E1!important;padding:0 1px!important;text-align:center!important;
+  vertical-align:middle!important;font-size:var(--pbr-cell-fs, 9.5px)!important;
+  line-height:1!important;white-space:nowrap!important;overflow:hidden!important;
+  text-overflow:ellipsis!important;height:var(--pbr-row-h, 16px)!important;
+}
+table.pbr-delivery-tbl td.pbr-dt-cell { font-weight:800; color:#17365D; }
+table.pbr-delivery-tbl tr.pbr-total-row { background:#EFF6FF!important; height:var(--pbr-tot-h, 19px); }
+table.pbr-delivery-tbl tr.pbr-total-row td {
+  border:1px solid #0A56D0!important;color:#0A56D0!important;font-weight:900!important;
+  font-size:var(--pbr-tot-fs, 9.5px)!important;height:var(--pbr-tot-h, 19px)!important;
+}
+@media print {
+  .pbr-delivery-wrap,.pbr-tbl-fit-wrap { height:auto!important; overflow:visible!important; }
+  .pbr-rep-title { font-size:15px!important; white-space:normal!important; }
+  .pbr-rep-sub { font-size:12px!important; white-space:normal!important; margin-bottom:8px!important; }
+  table.pbr-delivery-tbl { height:auto!important; }
+  table.pbr-delivery-tbl th,table.pbr-delivery-tbl td {
+    height:auto!important;padding:5px 4px!important;font-size:11px!important;line-height:1.25!important;
   }
 }
 </style>
