@@ -3,7 +3,7 @@
 <head>
 <script>
     // ⚠️ જ્યારે પણ તમે ગિટહબ પર નવો કોડ નાખો, ત્યારે આ વર્ઝન નંબર બદલી નાખવો (દા.ત. 1.0.1 થી 1.0.2)
-    const APP_VERSION = "1.0.96"; 
+    const APP_VERSION = "1.0.98"; 
     const currentAppVersion = localStorage.getItem('dau_pantry_version');
 
     if (currentAppVersion !== APP_VERSION) {
@@ -4819,7 +4819,13 @@
                     ${scopeSel} th,${scopeSel} td{border:1px solid #cbd5e1;padding:5px 6px;text-align:left;white-space:nowrap}
                     ${scopeSel} td.num{text-align:right}
                     @media(max-width:899px){
-                      ${scopeSel} .mes-filter-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px 5px}
+                      ${scopeSel} .mes-filter-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:5px 6px!important;padding:5px!important}
+                      ${scopeSel} .mes-filter-grid .mes-fbox:nth-child(1){order:1}
+                      ${scopeSel} .mes-filter-grid .mes-fbox:nth-child(4){order:2}
+                      ${scopeSel} .mes-filter-grid .mes-fbox:nth-child(2){order:3}
+                      ${scopeSel} .mes-filter-grid .mes-fbox:nth-child(3){order:4}
+                      ${scopeSel} .mes-filter-grid .mes-fbox:nth-child(5){order:5}
+                      ${scopeSel} .mes-filter-grid .mes-fbox:nth-child(6){order:6}
                       ${scopeSel} .mes-fbox label{font-size:8px}
                       ${scopeSel} .mes-fbox input,${scopeSel} .mes-fbox select{height:24px!important;min-height:24px!important;font-size:9.5px!important;padding:1px 3px!important}
                       ${scopeSel} .mes-step-btn{width:17px!important;min-width:17px!important;flex-basis:17px!important;height:24px!important;min-height:24px!important;font-size:11px!important}
@@ -4959,7 +4965,6 @@
                             </div>
                         </div>`;
                     pc.classList.remove('hidden');
-                    setTimeout(() => { window.print(); setTimeout(() => pc.classList.add('hidden'), 300); }, 50);
                 };
 
                 const excelBtn = document.getElementById(opts.excelBtnId || 'mesExportExcelBtn');
@@ -10313,6 +10318,108 @@
                 return raw;
             };
 
+            // Unified Category Matcher: strictly matches employee category using normalized labels
+            // so Report #1 (Monthly Total), Excel, and Report #5 (Bill Verification) stay 100% synced.
+            window.doesEmployeeMatchReportCategory = function(emp, categoryInput) {
+                if (!emp) return false;
+                const target = window.normalizeEmployeeCategoryLabel(categoryInput).trim().toLowerCase();
+                if (!target || target === 'all') return true;
+                const empCat = window.normalizeEmployeeCategoryLabel(emp.category).trim().toLowerCase();
+                if (target === 'outsourced' || target === 'outsource') return empCat.includes('outsource');
+                if (target === 'law' || target === 'sol') return empCat === 'law' || empCat === 'sol';
+                return empCat === target;
+            };
+
+            // Single Source of Truth for Monthly Consumption across Signature Sheet, Excel & Bill Verification
+            window.computeCategoryMonthlyConsumption = async function({ month, supplySource = 'Contractor', category = 'All', pantryId = 'All', workersSnapVal = null }) {
+                const bevCols = window.getReportBeverageColumns(supplySource, false);
+                const bevIdxMap = {};
+                bevCols.forEach((b, i) => { bevIdxMap[b.toLowerCase()] = i; });
+                const colSums = bevCols.map(() => 0);
+
+                let emps = (employeeList || []).filter(e => window.doesEmployeeMatchReportCategory(e, category));
+                if (pantryId && pantryId !== 'All') {
+                    emps = emps.filter(e => {
+                        if (typeof window.isEmployeeAssignedToPantry === 'function') return window.isEmployeeAssignedToPantry(e, pantryId);
+                        return String(e.assignedPantryId || '') === String(pantryId);
+                    });
+                }
+
+                const employeeRows = [];
+                emps.forEach(emp => {
+                    const empCounts = bevCols.map(() => 0);
+                    const empLogs = (logsData || []).filter(l =>
+                        l &&
+                        String(l.employeeId) === String(emp.id) &&
+                        canonicalLogDate(l.date).startsWith(month) &&
+                        (l.supplySource === supplySource || (!l.supplySource && supplySource === 'Contractor')) &&
+                        (!pantryId || pantryId === 'All' || String(window.resolveRegularLogOwnerPantryId(l)) === String(pantryId))
+                    );
+
+                    // Deduplicate by Employee + Date + Session (skipping blank/'-' placeholders)
+                    const uniqueLogs = {};
+                    empLogs.forEach((log, idx) => {
+                        const d = String(log.drink || '').toLowerCase().trim();
+                        if (!d || d === '-') return;
+                        const sess = canonicalLogSession(log.session);
+                        const k = sess ? (canonicalLogDate(log.date) + '_' + sess) : ('raw_' + (log.id || idx));
+                        if (!uniqueLogs[k]) uniqueLogs[k] = log;
+                    });
+
+                    Object.values(uniqueLogs).forEach(log => {
+                        const d = String(log.drink || '').toLowerCase().trim();
+                        const idx = bevIdxMap[d];
+                        if (idx !== undefined) empCounts[idx] += (Number(log.qty) > 0 ? Number(log.qty) : 1);
+                    });
+
+                    const rowSum = empCounts.reduce((a, b) => a + b, 0);
+                    if (rowSum > 0) {
+                        empCounts.forEach((v, i) => { colSums[i] += v; });
+                        employeeRows.push({ emp, counts: empCounts, rowSum });
+                    }
+                });
+
+                const normCat = window.normalizeEmployeeCategoryLabel(category).trim().toLowerCase();
+                let workersSummary = null;
+                if (normCat === 'outsourced' && supplySource === 'Contractor' && (!pantryId || pantryId === 'All')) {
+                    let wtData = workersSnapVal;
+                    if (!wtData) {
+                        try {
+                            const wtSnap = await db.ref('Workers_Tea/' + month).once('value');
+                            wtData = wtSnap.val() || {};
+                        } catch (e) {
+                            wtData = {};
+                        }
+                    }
+                    let hkT = 0, hkC = 0, gdT = 0, gdC = 0, secT = 0, secC = 0;
+                    for (const deptKey in wtData) {
+                        for (const dateStr in wtData[deptKey]) {
+                            if (deptKey === 'Security') {
+                                for (const shift in wtData[deptKey][dateStr]) {
+                                    const entry = wtData[deptKey][dateStr][shift] || {};
+                                    secT += Number(entry.tea) || 0;
+                                    secC += Number(entry.coffee) || 0;
+                                }
+                            } else {
+                                const entry = wtData[deptKey][dateStr] || {};
+                                const t = Number(entry.tea) || 0;
+                                const c = Number(entry.coffee) || 0;
+                                if (deptKey === 'Housekeeping') { hkT += t; hkC += c; }
+                                else if (deptKey === 'Garden') { gdT += t; gdC += c; }
+                            }
+                        }
+                    }
+                    const teaColIdx = bevIdxMap['tea'];
+                    const cofColIdx = bevIdxMap['coffee'];
+                    if (teaColIdx !== undefined) colSums[teaColIdx] += (hkT + gdT + secT);
+                    if (cofColIdx !== undefined) colSums[cofColIdx] += (hkC + gdC + secC);
+                    workersSummary = { hkT, hkC, gdT, gdC, secT, secC };
+                }
+
+                const totalQtyAll = colSums.reduce((a, b) => a + b, 0);
+                return { bevCols, bevIdxMap, employeeRows, workersSummary, colSums, totalQtyAll };
+            };
+
             // Dynamically returns only relevant Employee Categories for the selected Supply Source
             window.getDynamicEmployeeCategoriesForSupply = function(supplySource, pantryId = 'All', month = '') {
                 const standardOrder = ['Faculty', 'Staff', 'Law', 'Outsourced'];
@@ -10658,12 +10765,14 @@
                 adminScreen.classList.remove('hidden');
 
                 adminScreen.innerHTML = `
-              <div class="top-header" style="display:flex; flex-wrap:nowrap; padding:6px 4px; gap:4px; align-items:center; justify-content:space-between; width:100%; box-sizing:border-box; overflow:hidden;">
-                <div class="brand" style="font-size:13px; white-space:nowrap; flex-shrink:1; min-width:30px; max-width:25%; overflow:hidden; text-overflow:ellipsis;">🛡️ Admin</div>
-                <div class="nav-group" style="display:flex; flex-wrap:nowrap; gap:3px; align-items:center; justify-content:flex-end; flex-shrink:0;">
-                  <button id="adminMenuToggle" class="app-menu-toggle" aria-label="Open navigation menu" title="Menu">☰</button>
-                  <button id="adminBackBtn" style="background:#0A56D0; color:#fff; font-weight:bold; display:none; border-radius:4px; padding:4px 6px; font-size:10px; white-space:nowrap; min-height:26px;">⬅ Back</button>
-                  <button id="homeAdminBtn" style="border-radius:4px; padding:4px 6px; font-size:10px; white-space:nowrap; min-height:26px;">Home</button>
+              <div class="top-header admin-compact-header" style="display:flex; flex-wrap:nowrap; padding:3px 8px; gap:6px; align-items:center; justify-content:space-between; width:100%; box-sizing:border-box; overflow:hidden;">
+                <div class="admin-brand-left" style="display:flex; align-items:center; gap:5px; min-width:0; flex:0 1 auto;">
+                  <div class="brand" style="font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">🛡️ Admin</div>
+                  <button id="adminMenuToggle" type="button" class="app-menu-toggle admin-dots-menu" aria-label="Open navigation menu" title="Menu">⋮</button>
+                </div>
+                <div class="nav-group" style="display:flex; flex-wrap:nowrap; gap:4px; align-items:center; justify-content:flex-end; flex-shrink:0;">
+                  <button id="adminBackBtn" style="background:#0A56D0; color:#fff; font-weight:bold; display:none; border-radius:6px; padding:4px 8px; font-size:10px; white-space:nowrap; min-height:26px;">⬅ Back</button>
+                  <button id="homeAdminBtn" style="border-radius:6px; padding:4px 8px; font-size:10px; white-space:nowrap; min-height:26px;">Home</button>
                 </div>
               </div>
               <div id="adminMenuArea" style="flex:1; overflow-y:auto; padding-bottom:8px;">
@@ -11300,22 +11409,16 @@
                       .ard-field label{font-size:8px}
                       .ard-field input,.ard-field select{height:24px!important;min-height:24px!important;font-size:9.5px!important;padding:1px 3px!important}
                       .ard-step-btn{width:17px!important;min-width:17px!important;flex-basis:17px!important;height:24px!important;min-height:24px!important;font-size:11px!important}
-                      /* Exactly 2 rows on mobile for 4-filter reports */
-                      .ard-filter-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
-                      /* Exactly 2 rows on mobile for 5-filter Bill Verification (Row 1: Month+Source | Row 2: Dept+CGST+SGST) */
-                      .ard-filter-grid.cols-5-bill{grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
-                      .ard-filter-grid.cols-5-bill .ard-field:nth-child(1){grid-column:span 3}
-                      .ard-filter-grid.cols-5-bill .ard-field:nth-child(2){grid-column:span 3}
-                      .ard-filter-grid.cols-5-bill .ard-field:nth-child(3){grid-column:span 2}
-                      .ard-filter-grid.cols-5-bill .ard-field:nth-child(4){grid-column:span 2}
-                      .ard-filter-grid.cols-5-bill .ard-field:nth-child(5){grid-column:span 2}
-                      /* Exactly 2 rows on mobile for 5-filter Executive Summary (Row 1: From+To | Row 2: Context+Type+Vendor) */
-                      .ard-filter-grid.cols-5-exec{grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
-                      .ard-filter-grid.cols-5-exec .ard-field:nth-child(1){grid-column:span 3}
-                      .ard-filter-grid.cols-5-exec .ard-field:nth-child(2){grid-column:span 3}
-                      .ard-filter-grid.cols-5-exec .ard-field:nth-child(3){grid-column:span 2}
-                      .ard-filter-grid.cols-5-exec .ard-field:nth-child(4){grid-column:span 2}
-                      .ard-filter-grid.cols-5-exec .ard-field:nth-child(5){grid-column:span 2}
+                      /* Uniform 2-column grid layout on mobile across ALL Admin Report Sections 1 to 7 */
+                      .ard-filter-grid,
+                      .ard-filter-grid.cols-5-bill,
+                      .ard-filter-grid.cols-5-exec{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:5px 6px!important}
+                      /* Section 5 (Bill Verification): Row 1 Month+Source | Row 2 Department (full) | Row 3 CGST %+SGST % */
+                      .ard-filter-grid.cols-5-bill .ard-field{grid-column:span 1!important}
+                      .ard-filter-grid.cols-5-bill .ard-field:nth-child(3){grid-column:span 2!important}
+                      /* Section 6 (Executive Summary): Row 1 From+To | Row 2 Context+Item Type | Row 3 Vendor (full) */
+                      .ard-filter-grid.cols-5-exec .ard-field{grid-column:span 1!important}
+                      .ard-filter-grid.cols-5-exec .ard-field:nth-child(5){grid-column:span 2!important}
                       .ard-sheet-stage{padding:5px}
                     }
                   </style>
@@ -11515,6 +11618,7 @@
                         window.renderMonthlyTotalSignaturePage = async function() {
                             const stage = document.getElementById('r1SignatureStage');
                             if (!stage) return;
+                            const reqSeq = (window._r1SigReqSeq = (window._r1SigReqSeq || 0) + 1);
                             const month = document.getElementById('r1Month')?.value || defaultMonthYMD;
                             const supplySource = document.getElementById('r1Source')?.value || 'Contractor';
                             const cat = document.getElementById('r1Category')?.value || 'All';
@@ -11538,90 +11642,49 @@
                             const supplyText = supplySource === 'Contractor' ? 'IA CATERERS' : 'DAU DIRECT PURCHASE';
                             const dateObj = new Date(month + '-01');
                             const monthStr = dateObj.toLocaleString('en-US', { month: 'long', year: 'numeric' }).toUpperCase();
-                            const catsToRender = cat === 'All' ? ['Faculty', 'Staff', 'Law', 'Outsourced'] : [cat];
+                            const dynCats = window.getDynamicEmployeeCategoriesForSupply(supplySource, pantryId, month);
+                            const catsToRender = cat === 'All' ? (dynCats.length ? dynCats : ['Faculty', 'Staff', 'Law', 'Outsourced']) : [cat];
 
-                            let workersSnapVal = {};
-                            if (supplySource === 'Contractor' && catsToRender.some(c => c.toLowerCase().includes('outsource'))) {
+                            let workersSnapVal = null;
+                            if (supplySource === 'Contractor' && pantryId === 'All' && catsToRender.some(c => window.normalizeEmployeeCategoryLabel(c).toLowerCase() === 'outsourced')) {
                                 try {
                                     const wtSnap = await db.ref('Workers_Tea/' + month).once('value');
                                     workersSnapVal = wtSnap.val() || {};
-                                } catch (e) {}
+                                } catch (e) {
+                                    workersSnapVal = {};
+                                }
                             }
+                            if (reqSeq !== window._r1SigReqSeq) return;
 
                             let combinedHtml = '';
-                            catsToRender.forEach(cName => {
-                                const categoryMatch = cName.trim().toLowerCase();
+                            for (const cName of catsToRender) {
+                                const categoryMatch = window.normalizeEmployeeCategoryLabel(cName).trim().toLowerCase();
                                 const isDAU = (categoryMatch === 'faculty' || categoryMatch === 'staff') ? 'DAU ' : '';
                                 const title = `MONTHLY TEA OF ${isDAU}${cName.toUpperCase()} - ${supplyText} (${monthStr})`;
 
-                                const bevCols = window.getReportBeverageColumns(supplySource, false);
-                                const bevIdxMap = {};
-                                bevCols.forEach((b, i) => { bevIdxMap[b.toLowerCase()] = i; });
-
-                                let emps = employeeList.filter(e => {
-                                    const c = (e.category || '').trim().toLowerCase();
-                                    if (categoryMatch === 'outsourced' || categoryMatch === 'outsource') return c.includes('outsource');
-                                    return c === categoryMatch;
+                                const summary = await window.computeCategoryMonthlyConsumption({
+                                    month,
+                                    supplySource,
+                                    category: cName,
+                                    pantryId,
+                                    workersSnapVal
                                 });
-                                if (pantryId !== 'All') {
-                                    emps = emps.filter(e => {
-                                        if (typeof window.isEmployeeAssignedToPantry === 'function') return window.isEmployeeAssignedToPantry(e, pantryId);
-                                        return e.assignedPantryId === pantryId;
-                                    });
-                                }
+                                if (reqSeq !== window._r1SigReqSeq) return;
 
+                                const { bevCols, bevIdxMap, employeeRows, workersSummary, colSums } = summary;
                                 const colCount = 3 + bevCols.length + (incFb ? 2 : 0);
                                 const fbCells = incFb ? '<td></td><td></td>' : '';
                                 let trs = '';
-                                const colSums = bevCols.map(() => 0);
                                 let sr = 1;
 
-                                emps.forEach(emp => {
-                                    const empCounts = bevCols.map(() => 0);
-                                    const empLogs = logsData.filter(l =>
-                                        l.employeeId === emp.id &&
-                                        canonicalLogDate(l.date).startsWith(month) &&
-                                        (l.supplySource === supplySource || (!l.supplySource && supplySource === 'Contractor')) &&
-                                        (pantryId === 'All' || String(window.resolveRegularLogOwnerPantryId(l)) === String(pantryId))
-                                    );
-                                    const uniqueLogs = {};
-                                    empLogs.forEach(log => {
-                                        const k = canonicalLogDate(log.date) + '_' + canonicalLogSession(log.session);
-                                        if (!uniqueLogs[k]) uniqueLogs[k] = log;
-                                    });
-                                    Object.values(uniqueLogs).forEach(log => {
-                                        const d = String(log.drink || '').toLowerCase().trim();
-                                        const idx = bevIdxMap[d];
-                                        if (idx !== undefined) empCounts[idx] += (Number(log.qty) > 0 ? Number(log.qty) : 1);
-                                    });
-                                    const rowSum = empCounts.reduce((a, b) => a + b, 0);
-                                    if (rowSum === 0) return;
-                                    empCounts.forEach((v, i) => { colSums[i] += v; });
-                                    trs += `<tr><td>${sr++}</td><td class="left-align">${safeStr(emp.name)}</td>${empCounts.map(v => `<td>${v}</td>`).join('')}${fbCells}<td></td></tr>`;
+                                employeeRows.forEach(({ emp, counts }) => {
+                                    trs += `<tr><td>${sr++}</td><td class="left-align">${safeStr(emp.name)}</td>${counts.map(v => `<td>${v}</td>`).join('')}${fbCells}<td></td></tr>`;
                                 });
 
                                 let workersRowsHtml = '';
-                                if ((categoryMatch === 'outsourced' || categoryMatch === 'outsource') && supplySource === 'Contractor' && pantryId === 'All') {
-                                    let hkT = 0, hkC = 0, gdT = 0, gdC = 0, secT = 0, secC = 0;
-                                    for (const dept in workersSnapVal) {
-                                        for (const dateStr in workersSnapVal[dept]) {
-                                            if (dept === 'Security') {
-                                                for (const shift in workersSnapVal[dept][dateStr]) {
-                                                    const entry = workersSnapVal[dept][dateStr][shift];
-                                                    secT += Number(entry.tea) || 0; secC += Number(entry.coffee) || 0;
-                                                }
-                                            } else {
-                                                const entry = workersSnapVal[dept][dateStr];
-                                                const t = Number(entry.tea) || 0, c = Number(entry.coffee) || 0;
-                                                if (dept === 'Housekeeping') { hkT += t; hkC += c; }
-                                                else if (dept === 'Garden') { gdT += t; gdC += c; }
-                                            }
-                                        }
-                                    }
+                                if (workersSummary) {
                                     const teaColIdx = bevIdxMap['tea'];
                                     const cofColIdx = bevIdxMap['coffee'];
-                                    if (teaColIdx !== undefined) colSums[teaColIdx] += (hkT + gdT + secT);
-                                    if (cofColIdx !== undefined) colSums[cofColIdx] += (hkC + gdC + secC);
                                     const buildWorkerRow = (label, tVal, cVal) => {
                                         const cells = bevCols.map((_, idx) => {
                                             if (idx === teaColIdx) return `<td>${tVal}</td>`;
@@ -11631,16 +11694,16 @@
                                         return `<tr style="background:#fff;"><td></td><td class="left-align" style="font-weight:600;">${label}</td>${cells}${fbCells}<td></td></tr>`;
                                     };
                                     workersRowsHtml =
-                                        buildWorkerRow('Housekeeping Staff (Safal)', hkT, hkC) +
-                                        buildWorkerRow('Garden Staff (Safal)', gdT, gdC) +
-                                        buildWorkerRow('Security Staff (Kavach)', secT, secC);
+                                        buildWorkerRow('Housekeeping Staff (Safal)', workersSummary.hkT, workersSummary.hkC) +
+                                        buildWorkerRow('Garden Staff (Safal)', workersSummary.gdT, workersSummary.gdC) +
+                                        buildWorkerRow('Security Staff (Kavach)', workersSummary.secT, workersSummary.secC);
                                 }
 
                                 if (!trs && !workersRowsHtml) {
                                     if (catsToRender.length === 1) {
                                         combinedHtml += `<p style="padding:24px;text-align:center;color:#64748b;font-weight:600;">No consumption records found for ${cName} in ${monthStr}.</p>`;
                                     }
-                                    return;
+                                    continue;
                                 }
 
                                 const drinkHeaderHtml = bevCols.map(b =>
@@ -11669,13 +11732,14 @@
                                             </tr>
                                         </tbody>
                                     </table>`;
-                            });
+                            }
 
                             stage.innerHTML = combinedHtml || `<p style="padding:24px;text-align:center;color:#64748b;font-weight:600;">No records found for the selected filters.</p>`;
                         };
 
-                        // Shared Bill Verification builder (for Report #5)
-                        window.runAdminBillVerification = function(triggerPrint = false) {
+                        // Shared Bill Verification builder (for Report #5) — 100% synced with Monthly Total
+                        window.runAdminBillVerification = async function(triggerPrint = false) {
+                            const reqSeq = (window._r5BillReqSeq = (window._r5BillReqSeq || 0) + 1);
                             const month = document.getElementById('r5Month')?.value || defaultMonthYMD;
                             const supplySource = document.getElementById('r5Source')?.value || 'Contractor';
                             const dept = document.getElementById('r5Dept')?.value || 'Faculty';
@@ -11695,39 +11759,28 @@
                             const dateObj = new Date(month + '-01');
                             const monthStr = dateObj.toLocaleString('en-US', { month: 'long', year: 'numeric' }).toUpperCase();
 
-                            let filteredLogs = logsData.filter(l => l.date && canonicalLogDate(l.date).startsWith(month) && (l.supplySource === supplySource || (!l.supplySource && supplySource === 'Contractor')));
-                            filteredLogs = filteredLogs.filter(l => {
-                                const emp = employeeList.find(e => e.id === l.employeeId);
-                                if (!emp) return false;
-                                const c = (emp.category || '').trim().toLowerCase();
-                                const d = (emp.department || '').trim().toLowerCase();
-                                if (dept === 'Faculty') return c === 'faculty';
-                                if (dept === 'Staff') return c === 'staff';
-                                if (dept === 'SoL') return (c === 'law' || d === 'law' || d === 'sol' || c === 'sol');
-                                if (dept === 'Outsource') return (c.includes('outsource') || d.includes('outsource'));
-                                return false;
+                            // Use the EXACT same calculation, deduplication, category matching & Workers_Tea logic as Monthly Total
+                            const summary = await window.computeCategoryMonthlyConsumption({
+                                month,
+                                supplySource,
+                                category: dept,
+                                pantryId: 'All'
                             });
+                            if (reqSeq !== window._r5BillReqSeq) return;
 
-                            const billBevCols = window.getReportBeverageColumns(supplySource, false);
-                            const billCounts = {};
-                            billBevCols.forEach(b => { billCounts[b.toLowerCase()] = 0; });
-                            filteredLogs.forEach(l => {
-                                const d = String(l.drink || '').toLowerCase().trim();
-                                if (billCounts[d] !== undefined) billCounts[d] += (Number(l.qty) > 0 ? Number(l.qty) : 1);
-                            });
+                            const { bevCols: billBevCols, colSums, totalQtyAll } = summary;
 
                             const defaultRates = { 'tea': 15, 'coffee': 15, 'green tea': 10, 'lemon tea': 10, 'black tea': 10, 'black coffee': 10 };
                             const vendorCatalogItems = (typeof vendorItemsCatalog === 'object' && vendorItemsCatalog)
                                 ? (vendorItemsCatalog[supplySource === 'Contractor' ? 'ia caterers' : 'dau direct purchase'] || [])
                                 : [];
 
-                            let subTotal = 0, totalQtyAll = 0;
+                            let subTotal = 0;
                             let tableRowsHtml = '', sr = 1;
-                            billBevCols.forEach(bName => {
+                            billBevCols.forEach((bName, idx) => {
                                 const key = bName.toLowerCase();
-                                const qty = billCounts[key] || 0;
+                                const qty = colSums[idx] || 0;
                                 if (qty <= 0) return;
-                                totalQtyAll += qty;
                                 const catMatch = vendorCatalogItems.find(it => String(it?.name || '').toLowerCase().trim() === key);
                                 const rate = (catMatch && Number.isFinite(Number(catMatch.rate))) ? Number(catMatch.rate) : (defaultRates[key] || 0);
                                 const amt = qty * rate;
@@ -11793,16 +11846,13 @@
                                 printContainer.innerHTML = `
                                     <div class="preview-card" style="max-width:920px;width:95vw;height:90vh;">
                                       <div class="preview-header hide-on-print">
-                                        <button onclick="window.print()" class="success" style="font-size:.9rem;padding:10px 20px;border-radius:8px;min-height:40px;font-weight:700;background:#166534;">🖨️ Print Bill Overview</button>
-                                        <button onclick="document.getElementById('printAreaContainer').classList.add('hidden')" class="danger" style="font-size:.9rem;padding:10px 20px;border-radius:8px;min-height:40px;font-weight:700;">✕ Close</button>
+                                        <button type="button" onclick="event.stopPropagation(); window.print()" class="success" style="font-size:.9rem;padding:10px 20px;border-radius:8px;min-height:40px;font-weight:700;background:#166534;">🖨️ Print Bill Overview</button>
+                                        <button type="button" onclick="event.stopPropagation(); document.getElementById('printAreaContainer').classList.add('hidden')" class="danger" style="font-size:.9rem;padding:10px 20px;border-radius:8px;min-height:40px;font-weight:700;">✕ Close</button>
                                       </div>
                                       <div class="preview-content" style="background:#fff;padding:25px;">${billFormHtml}</div>
                                     </div>`;
+                                // Keep Print Preview strictly open and stable until the user manually clicks Print or Close
                                 printContainer.classList.remove('hidden');
-                                setTimeout(() => {
-                                    window.print();
-                                    setTimeout(() => printContainer.classList.add('hidden'), 300);
-                                }, 50);
                             }
                         };
 
@@ -11861,9 +11911,8 @@
                                     const sheetHtml = document.getElementById('r1SignatureStage')?.innerHTML || '';
                                     const pc = document.getElementById('printAreaContainer');
                                     pc.style.zIndex = "100000005";
-                                    pc.innerHTML = `<div class="preview-card" style="max-width:960px;width:95vw;height:90vh;"><div class="preview-header hide-on-print"><button onclick="window.print()" class="success">🖨️ Print</button><button onclick="document.getElementById('printAreaContainer').classList.add('hidden')" class="danger">✕ Close</button></div><div class="preview-content">${sheetHtml}</div></div>`;
+                                    pc.innerHTML = `<div class="preview-card" style="max-width:960px;width:95vw;height:90vh;"><div class="preview-header hide-on-print"><button type="button" onclick="event.stopPropagation(); window.print()" class="success">🖨️ Print</button><button type="button" onclick="event.stopPropagation(); document.getElementById('printAreaContainer').classList.add('hidden')" class="danger">✕ Close</button></div><div class="preview-content">${sheetHtml}</div></div>`;
                                     pc.classList.remove('hidden');
-                                    setTimeout(() => { window.print(); setTimeout(() => pc.classList.add('hidden'), 300); }, 50);
                                 };
                                 window.renderMonthlyTotalSignaturePage();
 
@@ -15980,11 +16029,7 @@ window.previewIndividualReport = function(type) {
                     let sumT = 0, sumC = 0, sumGT = 0, sumLT = 0, sumBT = 0, sumBC = 0;
                     let sr = 1;
 
-                    const emps = employeeList.filter(e => {
-                        const c = (e.category || '').trim().toLowerCase();
-                        if (categoryMatch === 'outsourced' || categoryMatch === 'outsource') return c.includes('outsource');
-                        return c === categoryMatch;
-                    });
+                    const emps = employeeList.filter(e => window.doesEmployeeMatchReportCategory(e, cat));
 
                     if (!emps.length && categoryMatch !== 'outsourced' && categoryMatch !== 'outsource') {
                         return appAlert('No Data', `No employees in this category for ${supplyText}.`);
@@ -16015,9 +16060,15 @@ window.previewIndividualReport = function(type) {
                     emps.forEach(emp => {
                         let t = 0, c = 0, gt = 0, lt = 0, bt = 0, bc = 0;
                         
-                        const empLogs = logsData.filter(l => l.employeeId === emp.id && canonicalLogDate(l.date).startsWith(month) && (l.supplySource === supplySource || (!l.supplySource && supplySource === 'Contractor')));
+                        const empLogs = logsData.filter(l => l && String(l.employeeId) === String(emp.id) && canonicalLogDate(l.date).startsWith(month) && (l.supplySource === supplySource || (!l.supplySource && supplySource === 'Contractor')));
                         const uniqueLogs = {};
-                        empLogs.forEach(log => { if (!uniqueLogs[canonicalLogDate(log.date) + '_' + canonicalLogSession(log.session)]) uniqueLogs[canonicalLogDate(log.date) + '_' + canonicalLogSession(log.session)] = log; });
+                        empLogs.forEach((log, idx) => {
+                            const d = String(log.drink || '').toLowerCase().trim();
+                            if (!d || d === '-') return;
+                            const sess = canonicalLogSession(log.session);
+                            const k = sess ? (canonicalLogDate(log.date) + '_' + sess) : ('raw_' + (log.id || idx));
+                            if (!uniqueLogs[k]) uniqueLogs[k] = log;
+                        });
                         
                         // Monthly Total / Signature Sheet uses the same Firebase logs as Daily Tea.
                         // VIP_1, VIP_2, ... are intentionally included, so VIP Tea stays synced.
@@ -16224,18 +16275,20 @@ window.exportIndividualReport = async function(type) {
                     let data = incFb ? [row1, row2, row3] : [row1, row2];
                     let sr = 1;
 
-                    const emps = employeeList.filter(e => {
-                        const c = (e.category || '').trim().toLowerCase();
-                        if (cNameLower === 'outsourced' || cNameLower === 'outsource') return c.includes('outsource');
-                        return c === cNameLower;
-                    });
+                    const emps = employeeList.filter(e => window.doesEmployeeMatchReportCategory(e, cNameLower));
 
                     emps.forEach(emp => {
                         let t = 0, c = 0, gt = 0, lt = 0, bt = 0, bc = 0;
                         
-                        const empLogs = logsData.filter(l => l.employeeId === emp.id && canonicalLogDate(l.date).startsWith(month) && (l.supplySource === supplySource || (!l.supplySource && supplySource === 'Contractor')));
+                        const empLogs = logsData.filter(l => l && String(l.employeeId) === String(emp.id) && canonicalLogDate(l.date).startsWith(month) && (l.supplySource === supplySource || (!l.supplySource && supplySource === 'Contractor')));
                         const uniqueLogs = {};
-                        empLogs.forEach(log => { if (!uniqueLogs[canonicalLogDate(log.date) + '_' + canonicalLogSession(log.session)]) uniqueLogs[canonicalLogDate(log.date) + '_' + canonicalLogSession(log.session)] = log; });
+                        empLogs.forEach((log, idx) => {
+                            const d = String(log.drink || '').toLowerCase().trim();
+                            if (!d || d === '-') return;
+                            const sess = canonicalLogSession(log.session);
+                            const k = sess ? (canonicalLogDate(log.date) + '_' + sess) : ('raw_' + (log.id || idx));
+                            if (!uniqueLogs[k]) uniqueLogs[k] = log;
+                        });
                         
                         Object.values(uniqueLogs).forEach(log => {
                             const d = (log.drink || '').toLowerCase().trim();
@@ -16444,18 +16497,17 @@ window.exportIndividualReport = async function(type) {
                     let data = incFb ? [row1, row2, row3] : [row1, row2];
                     let sr = 1;
 
-                    const emps = employeeList.filter(e => {
-                        const c = (e.category || '').trim().toLowerCase();
-                        if (cNameLower === 'outsourced' || cNameLower === 'outsource') return c.includes('outsource');
-                        return c === cNameLower;
-                    });
+                    const emps = employeeList.filter(e => window.doesEmployeeMatchReportCategory(e, cName));
 
                     emps.forEach(emp => {
                         const counts = bevCols.map(() => 0);
-                        const empLogs = logsData.filter(l => l.employeeId === emp.id && canonicalLogDate(l.date).startsWith(month) && (l.supplySource === supplySource || (!l.supplySource && supplySource === 'Contractor')));
+                        const empLogs = logsData.filter(l => l && String(l.employeeId) === String(emp.id) && canonicalLogDate(l.date).startsWith(month) && (l.supplySource === supplySource || (!l.supplySource && supplySource === 'Contractor')));
                         const uniqueLogs = {};
-                        empLogs.forEach(log => {
-                            const k = canonicalLogDate(log.date) + '_' + canonicalLogSession(log.session);
+                        empLogs.forEach((log, idx) => {
+                            const d = String(log.drink || '').toLowerCase().trim();
+                            if (!d || d === '-') return;
+                            const sess = canonicalLogSession(log.session);
+                            const k = sess ? (canonicalLogDate(log.date) + '_' + sess) : ('raw_' + (log.id || idx));
                             if (!uniqueLogs[k]) uniqueLogs[k] = log;
                         });
 
@@ -26710,6 +26762,344 @@ table.pbr-delivery-tbl tr.pbr-total-row td {
   table.pbr-delivery-tbl th,table.pbr-delivery-tbl td {
     height:auto!important;padding:5px 4px!important;font-size:11px!important;line-height:1.25!important;
   }
+}
+</style>
+
+<style id="dau-admin-compact-header-and-2row-reports-v1098">
+/* =====================================================================
+   DAU PANTRY SERVICE - ADMIN PORTAL UI UPDATE (v1.0.98)
+   UI & Layout ONLY: Compact Header + Strictly 2-Line Report Controls
+   ===================================================================== */
+
+/* 1. COMPACT ADMIN HEADER (MOBILE & PC) */
+#adminScreen > .top-header.admin-compact-header .admin-brand-left {
+  display: flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  min-width: 0 !important;
+  flex: 0 1 auto !important;
+}
+#adminScreen > .top-header.admin-compact-header .brand {
+  max-width: none !important;
+  flex-shrink: 0 !important;
+  font-size: 13.5px !important;
+  font-weight: 800 !important;
+  color: #172B4D !important;
+  line-height: 1 !important;
+  gap: 4px !important;
+}
+#adminScreen > .top-header.admin-compact-header #adminMenuToggle.admin-dots-menu {
+  width: 26px !important;
+  min-width: 26px !important;
+  height: 26px !important;
+  min-height: 26px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border-radius: 7px !important;
+  background: #EEF4FF !important;
+  color: #0A56D0 !important;
+  border: 1px solid #C7DCFC !important;
+  font-size: 17px !important;
+  font-weight: 900 !important;
+  line-height: 1 !important;
+  box-shadow: none !important;
+  flex: 0 0 26px !important;
+}
+
+@media (max-width: 899px) {
+  #adminScreen > .top-header.admin-compact-header {
+    flex: 0 0 38px !important;
+    min-height: 38px !important;
+    height: 38px !important;
+    margin: 0 0 4px !important;
+    padding: 3px 8px !important;
+    border-radius: 0 0 12px 12px !important;
+    box-shadow: 0 2px 8px rgba(20, 35, 60, .06) !important;
+  }
+  #adminScreen > .top-header.admin-compact-header .nav-group {
+    gap: 4px !important;
+  }
+  #adminScreen > .top-header.admin-compact-header .nav-group button:not(.app-menu-toggle) {
+    min-height: 26px !important;
+    height: 26px !important;
+    padding: 2px 8px !important;
+    border-radius: 7px !important;
+    font-size: 10px !important;
+  }
+  #adminScreen #adminContentArea {
+    padding: 3px 5px 5px !important;
+  }
+  #adminScreen #adminContentArea:has(#adminReportsShell) {
+    padding: 2px 4px 4px !important;
+  }
+}
+
+@media (min-width: 900px) {
+  #adminScreen > .top-header.admin-compact-header {
+    flex: 0 0 40px !important;
+    min-height: 40px !important;
+    height: 40px !important;
+    margin: 0 -18px 6px !important;
+    padding: 4px 16px !important;
+  }
+  #adminScreen #adminMenuArea,
+  #adminScreen #adminContentArea {
+    top: 48px !important;
+  }
+}
+
+/* 2. STRICT 2-LINE REPORT CONTROLS & FILTERS ACROSS ALL 7 ADMIN REPORT SECTIONS */
+#adminReportDetailView {
+  gap: 3px !important;
+}
+#adminReportDetailView .ard-topbar {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 4px !important;
+  padding: 3px 5px !important;
+  border-radius: 8px !important;
+  overflow: hidden !important;
+}
+#adminReportDetailView .ard-nav-group {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  gap: 3px !important;
+  flex: 1 1 0 !important;
+  min-width: 0 !important;
+  width: auto !important;
+}
+#adminReportDetailView .ard-top-actions {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  gap: 3px !important;
+  flex: 0 0 auto !important;
+  width: auto !important;
+}
+
+@media (max-width: 899px) {
+  /* LINE 1: Menu + < + Report Dropdown + > + Action Buttons (Feedback / Live / Print / Excel / Verify & Print) */
+  #adminReportDetailView .ard-topbar {
+    flex-wrap: nowrap !important;
+    gap: 3px !important;
+    padding: 3px 4px !important;
+  }
+  #adminReportDetailView .ard-nav-group {
+    flex: 1 1 0 !important;
+    width: auto !important;
+    min-width: 0 !important;
+    gap: 2px !important;
+  }
+  #adminReportDetailView .ard-back-btn {
+    flex: 0 0 auto !important;
+    width: auto !important;
+    height: 24px !important;
+    min-height: 24px !important;
+    padding: 0 5px !important;
+    font-size: 8.5px !important;
+    border-radius: 5px !important;
+  }
+  #adminReportDetailView .ard-rep-step {
+    flex: 0 0 18px !important;
+    width: 18px !important;
+    min-width: 18px !important;
+    height: 24px !important;
+    min-height: 24px !important;
+    font-size: 12px !important;
+    border-radius: 5px !important;
+  }
+  #adminReportDetailView .ard-rep-select {
+    flex: 1 1 0 !important;
+    width: 0 !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    height: 24px !important;
+    min-height: 24px !important;
+    font-size: 9px !important;
+    padding: 0 14px 0 4px !important;
+    border-radius: 5px !important;
+    text-overflow: ellipsis !important;
+  }
+  #adminReportDetailView .ard-top-actions {
+    flex: 0 0 auto !important;
+    width: auto !important;
+    gap: 2px !important;
+  }
+  #adminReportDetailView .ard-btn {
+    flex: 0 0 auto !important;
+    width: auto !important;
+    height: 24px !important;
+    min-height: 24px !important;
+    padding: 0 5px !important;
+    font-size: 8.5px !important;
+    gap: 2px !important;
+    border-radius: 5px !important;
+    white-space: nowrap !important;
+  }
+  #adminReportDetailView .ard-fb-toggle {
+    flex: 0 0 auto !important;
+    width: auto !important;
+    height: 24px !important;
+    min-height: 24px !important;
+    padding: 0 4px !important;
+    font-size: 8px !important;
+    gap: 2px !important;
+    border-radius: 5px !important;
+    white-space: nowrap !important;
+  }
+  #adminReportDetailView .ard-fb-toggle input {
+    width: 11px !important;
+    height: 11px !important;
+    min-height: 11px !important;
+  }
+
+  /* LINE 2: ALL Filters on ONE SINGLE HORIZONTAL LINE (Total = Strictly 2 Lines across ALL 7 Sections!) */
+  #adminReportDetailView .ard-filter-bar {
+    padding: 3px 4px !important;
+    border-radius: 8px !important;
+  }
+  #adminReportDetailView .ard-field {
+    min-width: 0 !important;
+    grid-column: auto !important;
+  }
+  #adminReportDetailView .ard-field label {
+    font-size: 7.5px !important;
+    line-height: 1 !important;
+    margin: 0 0 1px !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+  #adminReportDetailView .ard-field input,
+  #adminReportDetailView .ard-field select {
+    height: 23px !important;
+    min-height: 23px !important;
+    font-size: 8.5px !important;
+    padding: 0 2px !important;
+    border-radius: 5px !important;
+  }
+  #adminReportDetailView .ard-field select {
+    padding-right: 11px !important;
+  }
+  #adminReportDetailView .ard-step-wrap {
+    gap: 1px !important;
+  }
+  #adminReportDetailView .ard-step-btn {
+    width: 14px !important;
+    min-width: 14px !important;
+    flex: 0 0 14px !important;
+    height: 23px !important;
+    min-height: 23px !important;
+    font-size: 10px !important;
+    border-radius: 4px !important;
+  }
+
+  /* Sections 1, 2, 3, 4: 4 Filters on 1 Single Row */
+  #adminReportDetailView .ard-filter-grid {
+    grid-template-columns: 1.38fr 1fr 0.86fr 0.86fr !important;
+    gap: 3px !important;
+  }
+
+  /* Section 5 (Bill Verification): Month + Source + Department + CGST % + SGST % on 1 Single Row */
+  #adminReportDetailView .ard-filter-grid.cols-5-bill {
+    grid-template-columns: 1.46fr 1.04fr 0.86fr 0.50fr 0.50fr !important;
+    gap: 2.5px !important;
+  }
+  #adminReportDetailView .ard-filter-grid.cols-5-bill .ard-field {
+    grid-column: auto !important;
+  }
+  #adminReportDetailView .ard-filter-grid.cols-5-bill .ard-step-btn {
+    width: 13px !important;
+    min-width: 13px !important;
+    flex: 0 0 13px !important;
+  }
+
+  /* Section 6 (Executive Summary): From + To + Context + Item Type + Vendor on 1 Single Row */
+  #adminReportDetailView .ard-filter-grid.cols-5-exec {
+    grid-template-columns: 1.22fr 1.22fr 0.84fr 0.84fr 0.88fr !important;
+    gap: 2.5px !important;
+  }
+  #adminReportDetailView .ard-filter-grid.cols-5-exec .ard-field {
+    grid-column: auto !important;
+  }
+  #adminReportDetailView .ard-filter-grid.cols-5-exec .ard-step-btn {
+    width: 12px !important;
+    min-width: 12px !important;
+    flex: 0 0 12px !important;
+    font-size: 9px !important;
+  }
+  #adminReportDetailView .ard-filter-grid.cols-5-exec input,
+  #adminReportDetailView .ard-filter-grid.cols-5-exec select {
+    font-size: 8px !important;
+    padding: 0 1px !important;
+  }
+
+  /* Section 7 (Meeting & Event Statement): All 6 Filters on 1 Single Compact Row */
+  #r7MesStage .mes-filter-grid {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    gap: 4px !important;
+    padding: 3px 4px !important;
+    border-radius: 8px !important;
+    scrollbar-width: none !important;
+    -webkit-overflow-scrolling: touch !important;
+  }
+  #r7MesStage .mes-filter-grid::-webkit-scrollbar {
+    display: none !important;
+  }
+  #r7MesStage .mes-filter-grid .mes-fbox {
+    flex: 0 0 auto !important;
+    order: initial !important;
+    min-width: 0 !important;
+  }
+  #r7MesStage .mes-filter-grid .mes-fbox:nth-child(1) { width: 104px !important; }
+  #r7MesStage .mes-filter-grid .mes-fbox:nth-child(2) { width: 102px !important; }
+  #r7MesStage .mes-filter-grid .mes-fbox:nth-child(3) { width: 102px !important; }
+  #r7MesStage .mes-filter-grid .mes-fbox:nth-child(4) { width: 82px !important; }
+  #r7MesStage .mes-filter-grid .mes-fbox:nth-child(5) { width: 78px !important; }
+  #r7MesStage .mes-filter-grid .mes-fbox:nth-child(6) { width: 96px !important; }
+  #r7MesStage .mes-fbox label {
+    font-size: 7.5px !important;
+    line-height: 1 !important;
+    margin: 0 0 1px !important;
+  }
+  #r7MesStage .mes-fbox input,
+  #r7MesStage .mes-fbox select {
+    height: 23px !important;
+    min-height: 23px !important;
+    font-size: 8.5px !important;
+    padding: 0 2px !important;
+    border-radius: 5px !important;
+  }
+  #r7MesStage .mes-step-btn {
+    width: 14px !important;
+    min-width: 14px !important;
+    flex: 0 0 14px !important;
+    height: 23px !important;
+    min-height: 23px !important;
+    font-size: 10px !important;
+  }
+
+  #adminReportDetailView .ard-sheet-stage {
+    padding: 4px !important;
+  }
+}
+
+@media (max-width: 375px) {
+  #adminReportDetailView .ard-back-btn { padding: 0 4px !important; font-size: 8px !important; }
+  #adminReportDetailView .ard-rep-step { width: 16px !important; min-width: 16px !important; flex: 0 0 16px !important; }
+  #adminReportDetailView .ard-rep-select { font-size: 8.5px !important; }
+  #adminReportDetailView .ard-btn { padding: 0 4px !important; font-size: 8px !important; }
+  #adminReportDetailView .ard-fb-toggle { padding: 0 3px !important; font-size: 7.5px !important; }
+  #adminReportDetailView .ard-field input,
+  #adminReportDetailView .ard-field select { font-size: 8px !important; }
+  #adminReportDetailView .ard-step-btn { width: 12px !important; min-width: 12px !important; flex: 0 0 12px !important; }
 }
 </style>
 
