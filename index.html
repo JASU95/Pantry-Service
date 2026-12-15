@@ -3,7 +3,7 @@
 <head>
 <script>
     // ⚠️ જ્યારે પણ તમે ગિટહબ પર નવો કોડ નાખો, ત્યારે આ વર્ઝન નંબર બદલી નાખવો (દા.ત. 1.0.1 થી 1.0.2)
-    const APP_VERSION = "1.0.98"; 
+    const APP_VERSION = "1.0.101"; 
     const currentAppVersion = localStorage.getItem('dau_pantry_version');
 
     if (currentAppVersion !== APP_VERSION) {
@@ -4691,9 +4691,29 @@
 
             window.dauGetMeetingCategory = function(value) {
                 const v = String(value || '').trim().toLowerCase();
-                if (v === 'high tea' || v === 'hightea') return 'High Tea';
+                if (v === 'workshop' || v === 'workshops') return 'Workshop';
                 if (v === 'event' || v === 'events') return 'Event';
+                if (v === 'high tea' || v === 'hightea') return 'High Tea';
                 return 'Meeting';
+            };
+
+            window.dauNormalizeSubCategory = function(value) {
+                const raw = String(value || '').trim();
+                const v = raw.toLowerCase();
+                if (!v) return '';
+                if (v === 'high tea' || v === 'hightea') return 'High Tea';
+                if (v === 'lunch') return 'Lunch';
+                if (v === 'dinner') return 'Dinner';
+                if (v === 'tea, coffee & snacks' || v === 'tea/coffee' || v === 'tea / coffee' || v === 'tea & coffee' || v === 'tea' || v === 'coffee' || v === 'snacks' || v === 'snack' || v === 'breakfast') {
+                    return 'Tea, Coffee & Snacks';
+                }
+                return raw;
+            };
+
+            window.dauNormalizeDocType = function(value) {
+                const v = String(value || '').trim().toLowerCase();
+                if (v === 'bill' || v === 'invoice') return 'Bill';
+                return 'Guest Slip';
             };
 
             window.ardShiftInput = function(inputId, delta) {
@@ -5098,7 +5118,7 @@
                   <button type="button" id="${prefix}MeetingSubmitBtn" class="btn-submit" style="flex:1;">💾 SAVE ALL ENTRIES</button>
                   <button type="button" id="${prefix}MeetingClearBtn" class="btn" style="flex:0 0 auto;background:#64748b;color:#fff;min-width:92px;">✖ CLEAR FORM</button>
                 </div>
-<div style="height: 120px; width: 100%;"></div>
+
               </div>
               
               <div style="display:flex; justify-content:space-between; align-items:center; margin:16px 0 8px 4px;">
@@ -19074,18 +19094,42 @@ window.renderMeetingsGuestsUI = function(containerId, currentRole) {
                                 <button type="button" onclick="window.mgSheetAction('find')" title="Find in sheet">⌕ Find</button>
                             </div>
 
-                            <div class="mg-category-selector-row" style="display:flex;align-items:center;gap:8px;padding:7px 9px;margin:0 0 7px;background:#EFF6FF;border:1px solid #BFDBFE;border-radius:7px;flex-shrink:0;flex-wrap:wrap;">
-                                <label for="mgDepartmentCategory" style="font-size:11px;font-weight:800;color:#1E40AF;white-space:nowrap;">Department</label>
-                                <select id="mgDepartmentCategory" style="margin:0;max-width:170px;min-width:115px;min-height:32px;height:32px;padding:4px 8px;font-size:12px;font-weight:700;">
-                                    <option value="Office">Office</option><option value="Placement">Placement</option><option value="SoL">SoL</option>
-                                </select>
-                                <label for="mgEntryType" style="font-size:11px;font-weight:800;color:#1E40AF;white-space:nowrap;">Sub Category</label>
-                                <select id="mgEntryType" style="margin:0;max-width:220px;min-height:32px;height:32px;padding:4px 8px;font-size:12px;font-weight:700;">
-                                    <option value="Meeting">Meeting</option>
-                                    <option value="Event">Event</option>
-                                    <option value="High Tea">High Tea</option>
-                                </select>
-                                <span style="font-size:10px;color:#64748B;">Select before saving</span>
+                            <div class="mg-category-selector-row mg-meta-selectors-v99" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 6px;padding:4px 6px;margin:0 0 5px;background:#EFF6FF;border:1px solid #BFDBFE;border-radius:7px;flex-shrink:0;">
+                                <div class="mg-sel-pair">
+                                    <label for="mgDepartmentCategory">Dept</label>
+                                    <select id="mgDepartmentCategory">
+                                        <option value="Office">Office</option>
+                                        <option value="Placement">Placement</option>
+                                        <option value="SoL">SoL</option>
+                                        <option value="SoT">SoT</option>
+                                        <option value="Admission">Admission</option>
+                                        <option value="DAIICT Society">DAIICT Society</option>
+                                    </select>
+                                </div>
+                                <div class="mg-sel-pair">
+                                    <label for="mgEntryType">Category</label>
+                                    <select id="mgEntryType">
+                                        <option value="Meeting">Meeting</option>
+                                        <option value="Event">Event</option>
+                                        <option value="Workshop">Workshop</option>
+                                    </select>
+                                </div>
+                                <div class="mg-sel-pair">
+                                    <label for="mgDocumentType">Doc Type</label>
+                                    <select id="mgDocumentType">
+                                        <option value="Guest Slip">🧾 Guest Slip</option>
+                                        <option value="Bill">💵 Bill</option>
+                                    </select>
+                                </div>
+                                <div class="mg-sel-pair">
+                                    <label for="mgSubCategory">Sub Cat</label>
+                                    <select id="mgSubCategory">
+                                        <option value="Tea, Coffee & Snacks" selected>Tea, Coffee & Snacks</option>
+                                        <option value="High Tea">High Tea</option>
+                                        <option value="Lunch">Lunch</option>
+                                        <option value="Dinner">Dinner</option>
+                                    </select>
+                                </div>
                             </div>
 
                             <div class="mg-mobile-column-nav" id="mgMobileColumnNav" aria-label="Meeting entry column selector">
@@ -19100,15 +19144,12 @@ window.renderMeetingsGuestsUI = function(containerId, currentRole) {
                                         <tr id="tr_date"><th class="sticky-header">Date</th></tr>
                                         <tr id="tr_time"><th class="sticky-header">Time</th></tr>
                                         <tr id="tr_req"><th class="sticky-header">Req By</th></tr>
-                                        <tr id="tr_boss"><th class="sticky-header">Boss / Senior</th></tr>
-                                        <tr id="tr_bossdept"><th class="sticky-header">Boss Dept.</th></tr>
                                         <tr id="tr_purp"><th class="sticky-header">Purpose</th></tr>
                                         <tr id="tr_srv" style="display:${currentRole === 'pantry' ? 'none' : 'table-row'};"><th class="sticky-header">Served By</th></tr>
                                         <tr id="tr_venue"><th class="sticky-header">Building</th></tr>
                                         <tr id="tr_room"><th class="sticky-header">Room No.</th></tr>
                                         <tr id="tr_ven"><th class="sticky-header">Vendor</th></tr>
                                         <tr id="tr_item"><th class="sticky-header">Item / Category</th></tr>
-                                        <tr id="tr_itemdetails"><th class="sticky-header">Item Details / Menu</th></tr>
                                         <tr id="tr_qty"><th class="sticky-header">Qty</th></tr>
                                         <tr id="tr_rate"><th class="sticky-header">Rate</th></tr>
                                         <tr id="tr_amt"><th class="sticky-header">Amount</th></tr>
@@ -19123,36 +19164,81 @@ window.renderMeetingsGuestsUI = function(containerId, currentRole) {
                         </div>
                     `;
 
-                    // સ્માર્ટ સર્ચ એન્જિન
+                    // સ્માર્ટ સર્ચ એન્જિન (Single Select + Boss Employee AC + Comma Multi-Select for Room No. & Served By)
                     window.handleMgAc = function(inp, type, colId) {
+                        if (window._mgSkipAcOnNav) return;
                         let list = document.getElementById('mgGlobalSmartAcList');
                         if(!list) {
                             list = document.createElement('div');
                             list.id = 'mgGlobalSmartAcList';
-                            list.style.cssText = 'position:fixed; background:#fff; border:1px solid #0A56D0; box-shadow:0 4px 12px rgba(0,0,0,0.3); z-index:999999; display:none; flex-direction:column; max-height:140px; overflow-y:auto; border-radius:4px; min-width:120px;';
+                            list.style.cssText = 'position:fixed; background:#fff; border:1px solid #0A56D0; box-shadow:0 4px 12px rgba(0,0,0,0.3); z-index:999999; display:none; flex-direction:column; max-height:175px; overflow-y:auto; border-radius:6px; min-width:140px;';
                             document.body.appendChild(list);
                         }
-                        
-                        let val = inp.value.toLowerCase().trim();
-                        // Item catalogue appears immediately on focus; typing filters vendor-specific items.
-                        if(val.length < 1 && type !== 'item' && type !== 'ven') { list.style.display = 'none'; return; } 
+
+                        const isMulti = (type === 'req' || type === 'srv' || type === 'room');
+                        const rawFull = String(inp.value || '');
+                        const parts = isMulti ? rawFull.split(',') : [rawFull];
+                        const activeToken = (parts[parts.length - 1] || '').toLowerCase().trim();
+                        const selectedSet = new Set(isMulti ? parts.map(p => p.trim().toLowerCase()).filter(Boolean) : []);
+                        const val = isMulti ? activeToken : rawFull.toLowerCase().trim();
+
+                        // Item, Vendor, Req By, Served By and Room No. appear immediately on focus/click;
+                        // Purpose and Building filter on typing (1+ chars).
+                        if(!isMulti && val.length < 1 && type !== 'item' && type !== 'ven') { list.style.display = 'none'; return; }
 
                         let source = [];
                         let myEmps = employeeList.filter(e => window.isEmployeeAssignedToPantry(e, currentUser.id) || (window.getEffectivePantryId && window.isEmployeeAssignedToPantry(e, window.getEffectivePantryId(currentUser.id))));
-                        if(window.mgCurrentRole === 'admin') myEmps = employeeList;
+                        if(window.mgCurrentRole === 'admin' || !myEmps.length) myEmps = employeeList;
 
-                        if(type === 'req') source = myEmps.map(e=>e.name);
-                        else if(type === 'purp') source = [...new Set(mgRecordsData.map(r=>r.Purpose).concat(typeof eventLogsData !== 'undefined' ? eventLogsData.map(e=>e.eventName) : []))].filter(Boolean);
-                        else if(type === 'venue') source = venueList.map(v=>v.name);
-                        else if(type === 'srv') source = ['Multiple Pantry Boys', 'Through Vendor'].concat(pantryTeam.map(p=>p.name));
-                        else if(type === 'ven') source = canteenList.map(c=>c.name).concat(['DAU Direct Purchase']);
-                        else if(type === 'item') {
+                        if(type === 'req' || type === 'boss') {
+                            source = (type === 'boss' ? employeeList : myEmps)
+                                .filter(e => e && e.name && e.status !== 'Inactive')
+                                .map(e => e.name)
+                                .sort((a, b) => String(a).localeCompare(String(b)));
+                        } else if(type === 'purp') {
+                            source = [...new Set(mgRecordsData.map(r=>r.Purpose).concat(typeof eventLogsData !== 'undefined' ? eventLogsData.map(e=>e.eventName) : []))].filter(Boolean);
+                        } else if(type === 'venue') {
+                            source = venueList.map(v=>v.name).filter(Boolean);
+                        } else if(type === 'room') {
+                            const roomSet = new Set();
+                            (employeeList || []).forEach(e => {
+                                [e.roomNo, e.room, e.cabin].forEach(rv => {
+                                    String(rv || '').split(',').forEach(t => { if (t.trim()) roomSet.add(t.trim()); });
+                                });
+                            });
+                            (mgRecordsData || []).forEach(r => {
+                                [r.RoomName, r.RoomNumber, r.Room].forEach(rv => {
+                                    String(rv || '').split(',').forEach(t => { if (t.trim()) roomSet.add(t.trim()); });
+                                });
+                            });
+                            (venueList || []).forEach(v => { if (v && v.name) roomSet.add(String(v.name).trim()); });
+                            source = Array.from(roomSet).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+                        } else if(type === 'srv') {
+                            source = ['Multiple Pantry Boys', 'Through Vendor'].concat((pantryTeam || []).filter(p => p.status !== 'Inactive').map(p=>p.name).filter(Boolean));
+                        } else if(type === 'ven') {
+                            source = canteenList.map(c=>c.name).concat(['DAU Direct Purchase']).filter(Boolean);
+                        } else if(type === 'item') {
                             let venInp = document.querySelector(`#tr_ven .col-cell-${colId} .ven-inp`);
                             let vName = venInp ? venInp.value.toLowerCase().trim() : '';
                             if(vName && vendorItemsCatalog[vName]) source = vendorItemsCatalog[vName].map(i=>i.name);
                         }
 
-                        let matches = [...new Set(source.filter(s => String(s).toLowerCase().includes(val)))];
+                        const uniqueSource = [];
+                        const seenLower = new Set();
+                        source.forEach(s => {
+                            const str = String(s || '').trim();
+                            if (!str) return;
+                            const low = str.toLowerCase();
+                            if (!seenLower.has(low)) { seenLower.add(low); uniqueSource.push(str); }
+                        });
+
+                        let matches = uniqueSource.filter(s => !val || s.toLowerCase().includes(val));
+                        // In multi-select, keep already-selected items visible even when typing a new token
+                        if (isMulti && val && selectedSet.size > 0) {
+                            const selectedExtras = uniqueSource.filter(s => selectedSet.has(s.toLowerCase()) && !matches.includes(s));
+                            matches = selectedExtras.concat(matches);
+                        }
+
                         if(matches.length === 0) {
                             if(type === 'item') {
                                 let venInp = document.querySelector(`#tr_ven .col-cell-${colId} .ven-inp`);
@@ -19169,19 +19255,64 @@ window.renderMeetingsGuestsUI = function(containerId, currentRole) {
                             return;
                         }
 
-                        list.innerHTML = matches.slice(0, type === 'item' ? 100 : 10).map(m => `<div class="mg-smart-ac-item" onclick="window.selectMgAc('${colId}', '${type}', '${m.replace(/'/g, "\\'")}')">${m}</div>`).join('');
-                        
+                        const escJs = s => String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+                        if (isMulti) {
+                            const headerBar = `<div class="mg-ac-multi-head" style="position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;gap:6px;padding:4px 7px;background:#EFF6FF;border-bottom:1px solid #BFDBFE;font-size:10px;font-weight:800;color:#1E40AF;z-index:2;"><span>Multi-select (comma)</span><button type="button" onmousedown="event.preventDefault()" onclick="document.getElementById('mgGlobalSmartAcList').style.display='none'" style="min-height:20px!important;height:20px!important;padding:0 7px!important;border-radius:4px!important;font-size:10px!important;background:#0A56D0!important;color:#fff!important;border:0!important;margin:0!important;">✓ Done</button></div>`;
+                            const rowsHtml = matches.slice(0, 120).map(m => {
+                                const isChecked = selectedSet.has(m.toLowerCase());
+                                return `<div class="mg-smart-ac-item mg-ac-multi-item" onmousedown="event.preventDefault()" onclick="window.selectMgAc('${colId}', '${type}', '${escJs(m)}')" style="display:flex;align-items:center;gap:6px;background:${isChecked ? '#EFF6FF' : '#fff'};font-weight:${isChecked ? '800' : '500'};color:${isChecked ? '#0A56D0' : '#1E293B'};"><span style="font-size:12px;line-height:1;">${isChecked ? '☑️' : '⬜'}</span><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;">${safeStr(m)}</span></div>`;
+                            }).join('');
+                            list.innerHTML = headerBar + rowsHtml;
+                        } else {
+                            list.innerHTML = matches.slice(0, type === 'item' ? 100 : 15).map(m => `<div class="mg-smart-ac-item" onmousedown="event.preventDefault()" onclick="window.selectMgAc('${colId}', '${type}', '${escJs(m)}')">${safeStr(m)}</div>`).join('');
+                        }
+
                         let rect = inp.getBoundingClientRect();
-                        list.style.left = rect.left + 'px';
-                        list.style.width = Math.max(rect.width, 140) + 'px';
-                        if (rect.bottom + 140 > window.innerHeight) { list.style.top = (rect.top - list.offsetHeight - 2) + 'px'; } else { list.style.top = (rect.bottom + 2) + 'px'; }
+                        list.style.left = Math.min(rect.left, Math.max(6, window.innerWidth - Math.max(rect.width, 165) - 6)) + 'px';
+                        list.style.width = Math.max(rect.width, isMulti ? 175 : 145) + 'px';
                         list.style.display = 'flex';
+                        const listH = list.offsetHeight || 160;
+                        if (rect.bottom + listH > window.innerHeight && rect.top > listH + 6) {
+                            list.style.top = (rect.top - listH - 2) + 'px';
+                        } else {
+                            list.style.top = (rect.bottom + 2) + 'px';
+                        }
                     };
 
                     window.selectMgAc = function(colId, type, val) {
                         let selector = `#tr_${type} .col-cell-${colId} .mg-cmp-inp`;
                         let inp = document.querySelector(selector);
                         if(inp) {
+                            const isMulti = (type === 'req' || type === 'srv' || type === 'room');
+                            if (isMulti) {
+                                const rawParts = String(inp.value || '').split(',').map(s => s.trim()).filter(Boolean);
+                                // Drop incomplete trailing fragment if it's being typed to match val
+                                const lastRaw = String(inp.value || '').split(',').pop().trim();
+                                const alreadyIdx = rawParts.findIndex(p => p.toLowerCase() === val.toLowerCase());
+                                if (alreadyIdx >= 0) {
+                                    rawParts.splice(alreadyIdx, 1);
+                                } else {
+                                    if (lastRaw && val.toLowerCase().includes(lastRaw.toLowerCase()) && rawParts.length > 0 && rawParts[rawParts.length - 1].toLowerCase() === lastRaw.toLowerCase()) {
+                                        // Check whether lastRaw is NOT an exact existing saved option
+                                        const knownList = type === 'req'
+                                            ? (employeeList || []).map(e => String(e.name || '').trim().toLowerCase())
+                                            : (type === 'srv'
+                                                ? ['multiple pantry boys', 'through vendor'].concat((pantryTeam || []).map(p => String(p.name || '').trim().toLowerCase()))
+                                                : (employeeList || []).map(e => String(e.roomNo || '').trim().toLowerCase()).concat((venueList || []).map(v => String(v.name || '').trim().toLowerCase())));
+                                        if (!knownList.includes(lastRaw.toLowerCase())) rawParts.pop();
+                                    }
+                                    rawParts.push(val);
+                                }
+                                inp.value = rawParts.join(', ');
+                                inp.closest('.drag-wrap').dataset.saved = "false";
+                                const dateInp = document.querySelector(`#tr_date .col-cell-${colId} input`);
+                                if(dateInp) { dateInp.style.backgroundColor = "transparent"; dateInp.style.color = "#0A56D0"; }
+                                if (typeof window.saveMgFormDraft === 'function') window.saveMgFormDraft();
+                                // Keep multi-select dropdown refreshed & open so user can pick more items
+                                window.handleMgAc(inp, type, colId);
+                                return;
+                            }
+
                             inp.value = val;
                             let list = document.getElementById('mgGlobalSmartAcList');
                             if(list) list.style.display = 'none';
@@ -19189,7 +19320,13 @@ window.renderMeetingsGuestsUI = function(containerId, currentRole) {
                             const dateInp = document.querySelector(`#tr_date .col-cell-${colId} input`);
                             if(dateInp) { dateInp.style.backgroundColor = "transparent"; dateInp.style.color = "#0A56D0"; }
 
-                            if(type === 'ven') {
+                            if (type === 'boss') {
+                                const bossDeptInp = document.querySelector(`#tr_bossdept .col-cell-${colId} .bossdept-inp`);
+                                if (bossDeptInp && !bossDeptInp.value.trim()) {
+                                    const empMatch = (employeeList || []).find(e => String(e.name || '').trim().toLowerCase() === val.toLowerCase());
+                                    if (empMatch && empMatch.department) bossDeptInp.value = empMatch.department;
+                                }
+                            } else if(type === 'ven') {
                                 window.fetchMgRate(colId);
                                 const itemInput = document.querySelector(`#tr_item .col-cell-${colId} .item-inp`);
                                 if(itemInput) window.handleMgAc(itemInput, 'item', colId);
@@ -19197,15 +19334,19 @@ window.renderMeetingsGuestsUI = function(containerId, currentRole) {
                                 window.fetchMgRate(colId);
                                 window.calcMgRowAmt(colId);
                             }
+                            if (typeof window.saveMgFormDraft === 'function') window.saveMgFormDraft();
                         }
                     };
 
-                    document.addEventListener('click', function(e) {
-                        if(!e.target.classList.contains('mg-cmp-inp')) {
-                            let list = document.getElementById('mgGlobalSmartAcList');
-                            if(list) list.style.display = 'none';
-                        }
-                    });
+                    if (!window._mgAcOutsideClickBound) {
+                        window._mgAcOutsideClickBound = true;
+                        document.addEventListener('click', function(e) {
+                            if(!e.target.classList.contains('mg-cmp-inp') && !e.target.closest('#mgGlobalSmartAcList')) {
+                                let list = document.getElementById('mgGlobalSmartAcList');
+                                if(list) list.style.display = 'none';
+                            }
+                        });
+                    }
 
                     document.getElementById('mgTransposedTable').addEventListener('input', function(e) {
                         const td = e.target.closest('.drag-wrap');
@@ -19282,6 +19423,8 @@ window.renderMeetingsGuestsUI = function(containerId, currentRole) {
                                 role: window.mgCurrentRole || '',
                                 dept: document.getElementById('mgDepartmentCategory')?.value || 'Office',
                                 entryType: document.getElementById('mgEntryType')?.value || 'Meeting',
+                                subCategory: document.getElementById('mgSubCategory')?.value || 'Tea, Coffee & Snacks',
+                                documentType: document.getElementById('mgDocumentType')?.value || 'Guest Slip',
                                 editIds: document.getElementById('mgEditModeSlipIds')?.value || '',
                                 cols: cols
                             };
@@ -19328,9 +19471,13 @@ window.renderMeetingsGuestsUI = function(containerId, currentRole) {
                     if (draftHasData) {
                         const deptEl = document.getElementById('mgDepartmentCategory');
                         const typeEl = document.getElementById('mgEntryType');
+                        const subCatEl = document.getElementById('mgSubCategory');
+                        const docTypeEl = document.getElementById('mgDocumentType');
                         const editEl = document.getElementById('mgEditModeSlipIds');
                         if (deptEl && savedMgDraft.dept) deptEl.value = savedMgDraft.dept;
                         if (typeEl && savedMgDraft.entryType) typeEl.value = savedMgDraft.entryType;
+                        if (subCatEl) subCatEl.value = window.dauNormalizeSubCategory(savedMgDraft.subCategory) || 'Tea, Coffee & Snacks';
+                        if (docTypeEl && savedMgDraft.documentType) docTypeEl.value = savedMgDraft.documentType;
                         if (editEl && savedMgDraft.editIds) editEl.value = savedMgDraft.editIds;
                         const totalColsToRender = Math.max(initialMgColumns, savedMgDraft.cols.length);
                         for (let i = 0; i < totalColsToRender; i++) {
@@ -19642,22 +19789,19 @@ window.handleMgExcelUpload = function(event) {
 
                 appendCell('tr_date', `<input type="date" class="mg-cmp-inp date-inp" value="${rowDate}">`, true);
                 appendCell('tr_time', `<input type="time" class="mg-cmp-inp time-inp" value="${data.Time || ''}">`);
-                appendCell('tr_req', `<input type="text" class="mg-cmp-inp req-inp" value="${safeStr(data.ReqName)}" placeholder="" oninput="window.handleMgAc(this, 'req', '${colId}')" onfocus="window.handleMgAc(this, 'req', '${colId}')">`);
-                appendCell('tr_boss', `<input type="text" class="mg-cmp-inp boss-inp" value="${safeStr(data.BossName || data.SeniorName)}" placeholder="">`);
-                appendCell('tr_bossdept', `<input type="text" class="mg-cmp-inp bossdept-inp" value="${safeStr(data.BossDepartment || data.SeniorDepartment)}" placeholder="">`);
+                appendCell('tr_req', `<input type="text" class="mg-cmp-inp req-inp" value="${safeStr(data.ReqName)}" placeholder="" oninput="window.handleMgAc(this, 'req', '${colId}')" onfocus="window.handleMgAc(this, 'req', '${colId}')" onclick="window.handleMgAc(this, 'req', '${colId}')">`);
                 appendCell('tr_purp', `<input type="text" class="mg-cmp-inp purp-inp" value="${safeStr(data.Purpose)}" placeholder="" oninput="window.handleMgAc(this, 'purp', '${colId}')" onfocus="window.handleMgAc(this, 'purp', '${colId}')">`);
                 
                 if (window.mgCurrentRole === 'admin') {
-                    appendCell('tr_srv', `<input type="text" class="mg-cmp-inp srv-inp" value="${safeStr(data.ServedBy)}" placeholder="" oninput="window.handleMgAc(this, 'srv', '${colId}')" onfocus="window.handleMgAc(this, 'srv', '${colId}')">`);
+                    appendCell('tr_srv', `<input type="text" class="mg-cmp-inp srv-inp" value="${safeStr(data.ServedBy)}" placeholder="" oninput="window.handleMgAc(this, 'srv', '${colId}')" onfocus="window.handleMgAc(this, 'srv', '${colId}')" onclick="window.handleMgAc(this, 'srv', '${colId}')">`);
                 } else {
                     appendCell('tr_srv', `<input type="text" class="mg-cmp-inp srv-inp" value="${window.mgCurrentPantryName}" readonly style="color:#64748B;">`);
                 }
 
                 appendCell('tr_venue', `<input type="text" class="mg-cmp-inp loc-inp" placeholder="" value="${safeStr(data.Location)}" oninput="window.handleMgAc(this, 'venue', '${colId}')" onfocus="window.handleMgAc(this, 'venue', '${colId}')">`);
-                appendCell('tr_room', `<input type="text" class="mg-cmp-inp room-inp" placeholder="" value="${safeStr(data.RoomName || data.RoomNumber || data.Room || '')}">`);
+                appendCell('tr_room', `<input type="text" class="mg-cmp-inp room-inp" placeholder="" value="${safeStr(data.RoomName || data.RoomNumber || data.Room || '')}" oninput="window.handleMgAc(this, 'room', '${colId}')" onfocus="window.handleMgAc(this, 'room', '${colId}')" onclick="window.handleMgAc(this, 'room', '${colId}')">`);
                 appendCell('tr_ven', `<input type="text" class="mg-cmp-inp ven-inp" placeholder="" value="${safeStr(data.Vendor)}" oninput="window.handleMgAc(this, 'ven', '${colId}')" onfocus="window.handleMgAc(this, 'ven', '${colId}')" onclick="window.handleMgAc(this, 'ven', '${colId}')" onchange="window.fetchMgRate('${colId}'); (function(){const itemInput=document.querySelector('#tr_item .col-cell-${colId} .item-inp'); if(itemInput) window.handleMgAc(itemInput, 'item', '${colId}');})()">`);
                 appendCell('tr_item', `<input type="text" class="mg-cmp-inp item-inp" placeholder="" value="${safeStr(data.Item)}" oninput="window.handleMgAc(this, 'item', '${colId}'); window.fetchMgRate('${colId}'); window.calcMgRowAmt('${colId}')" onfocus="window.handleMgAc(this, 'item', '${colId}')" onclick="window.handleMgAc(this, 'item', '${colId}')">`);
-                appendCell('tr_itemdetails', `<input type="text" class="mg-cmp-inp itemdetails-inp" placeholder="" value="${safeStr(data.ItemDetails || '')}">`);
                 
                 appendCell('tr_qty', `<input type="text" inputmode="numeric" pattern="[0-9]*" class="mg-cmp-inp qty-inp" placeholder="Qty" value="${data.Qty || ''}" oninput="window.calcMgRowAmt('${colId}')">`);
                 appendCell('tr_rate', `<input type="text" inputmode="decimal" class="mg-cmp-inp rate-inp" placeholder="Auto" value="${data.Rate !== undefined && data.Rate !== null ? data.Rate : ''}" oninput="window.handleMgManualRateInput('${colId}')" onchange="window.syncMgRateToVendorCatalog('${colId}')">`);
@@ -19673,8 +19817,57 @@ window.handleMgExcelUpload = function(event) {
                 }
             };
 
-            // 🔄 ઓટો + મેન્યુઅલ ભાવ વેન્ડર કેટલોગ (vendorItems) માં ઓટોમેટિક અપડેટ કરવાનું ફંક્શન
-            window.upsertVendorCatalogRate = function(vendorName, itemName, rateVal, batchUpdates = null) {
+            // Check whether an item already exists in a vendor's catalog
+            window.isItemInVendorCatalog = function(vendorName, itemName) {
+                const vKey = String(vendorName || '').trim().toLowerCase();
+                const iKey = String(itemName || '').trim().toLowerCase();
+                if (!vKey || !iKey) return false;
+                const list = Array.isArray(vendorItemsCatalog[vKey]) ? vendorItemsCatalog[vKey] : [];
+                return list.some(it => String(it?.name || '').trim().toLowerCase() === iKey);
+            };
+
+            // Confirmation Popup before adding new item(s) to Vendor List
+            window.confirmAddNewVendorItems = function(newItemsList, onDecision) {
+                if (!Array.isArray(newItemsList) || !newItemsList.length) {
+                    if (typeof onDecision === 'function') onDecision(false);
+                    return;
+                }
+                document.getElementById('mgConfirmNewVendorItemModal')?.remove();
+                const modal = document.createElement('div');
+                modal.className = 'popup-overlay';
+                modal.id = 'mgConfirmNewVendorItemModal';
+                modal.style.zIndex = '999999999';
+                const listHtml = newItemsList.map(x =>
+                    `<li style="margin:3px 0;font-size:12px;color:#1E293B;"><b>${safeStr(x.item)}</b> <span style="color:#64748B;">(${safeStr(x.vendor)} · ₹${Number(x.rate || 0).toFixed(2)})</span></li>`
+                ).join('');
+                modal.innerHTML = `
+                  <div class="popup-card" style="max-width:420px;padding:20px;text-align:center;">
+                    <h3 style="color:#0A56D0;margin:0 0 8px;font-size:16px;">🆕 નવી આઈટમ કન્ફર્મેશન</h3>
+                    <p style="margin:0 0 10px;color:#334155;font-size:13px;font-weight:700;line-height:1.45;">
+                      શું તમે આ નવી આઈટમ વેન્ડર લિસ્ટમાં ઉમેરવા માંગો છો?
+                    </p>
+                    <ul style="text-align:left;background:#F8FAFC;border:1px solid #CBD5E1;border-radius:8px;padding:8px 12px 8px 24px;margin:0 0 16px;max-height:150px;overflow:auto;">
+                      ${listHtml}
+                    </ul>
+                    <div style="display:flex;gap:10px;justify-content:center;width:100%;">
+                      <button type="button" id="btnNewItemNo" style="background:#E2E8F0;color:#1E293B;flex:1;border-radius:10px;min-height:40px;font-size:12px;font-weight:700;">✕ No (ના)</button>
+                      <button type="button" id="btnNewItemYes" class="success" style="flex:1;border-radius:10px;min-height:40px;font-size:12px;font-weight:700;">✅ Yes (હા, ઉમેરો)</button>
+                    </div>
+                  </div>
+                `;
+                document.body.appendChild(modal);
+                modal.querySelector('#btnNewItemNo').onclick = () => {
+                    modal.remove();
+                    if (typeof onDecision === 'function') onDecision(false);
+                };
+                modal.querySelector('#btnNewItemYes').onclick = () => {
+                    modal.remove();
+                    if (typeof onDecision === 'function') onDecision(true);
+                };
+            };
+
+            // 🔄 ભાવ વેન્ડર કેટલોગ (vendorItems) માં અપડેટ કરવાનું ફંક્શન (નવી આઈટમ માટે allowAddNew કંટ્રોલ સાથે)
+            window.upsertVendorCatalogRate = function(vendorName, itemName, rateVal, batchUpdates = null, allowAddNew = true) {
                 const vName = String(vendorName || '').trim();
                 const iName = String(itemName || '').trim();
                 const rawRateStr = String(rateVal ?? '').trim();
@@ -19694,6 +19887,7 @@ window.handleMgExcelUpload = function(event) {
                     if (Number(currentCatalog[existingIdx].rate) === parsedRate) return false;
                     currentCatalog[existingIdx] = { ...currentCatalog[existingIdx], rate: parsedRate };
                 } else {
+                    if (!allowAddNew) return false;
                     currentCatalog.push({ name: iName, rate: parsedRate });
                 }
 
@@ -19719,14 +19913,15 @@ window.handleMgExcelUpload = function(event) {
                 window.calcMgRowAmt(colId);
             };
 
+            // Only auto-sync rate on blur for items ALREADY in vendor catalog; NEVER auto-add new items without confirmation
             window.syncMgRateToVendorCatalog = function(colId) {
                 const venInp = document.querySelector(`#tr_ven .col-cell-${colId} .ven-inp`);
                 const itmInp = document.querySelector(`#tr_item .col-cell-${colId} .item-inp`);
                 const rateInp = document.querySelector(`#tr_rate .col-cell-${colId} .rate-inp`);
                 if (!venInp || !itmInp || !rateInp) return;
                 window.calcMgRowAmt(colId);
-                if (rateInp.value.trim() !== '') {
-                    window.upsertVendorCatalogRate(venInp.value, itmInp.value, rateInp.value);
+                if (rateInp.value.trim() !== '' && window.isItemInVendorCatalog(venInp.value, itmInp.value)) {
+                    window.upsertVendorCatalogRate(venInp.value, itmInp.value, rateInp.value, null, false);
                 }
             };
             // Remove function ની હવે જરૂર નથી કારણકે 5 કોલમ ફિક્સ છે, છતાંય સેફ્ટી માટે રાખ્યું છે
@@ -19865,7 +20060,7 @@ window.handleMgExcelUpload = function(event) {
                         if (isColDrag) {
                             // આખી કોલમ કોપી કરો
                             if (targetColId !== sourceColId) {
-                                const rowIds = ['tr_date', 'tr_time', 'tr_req', 'tr_boss', 'tr_bossdept', 'tr_purp', 'tr_srv', 'tr_venue', 'tr_room', 'tr_ven', 'tr_item', 'tr_itemdetails', 'tr_qty', 'tr_rate'];
+                                const rowIds = ['tr_date', 'tr_time', 'tr_req', 'tr_purp', 'tr_srv', 'tr_venue', 'tr_room', 'tr_ven', 'tr_item', 'tr_qty', 'tr_rate'];
                                 rowIds.forEach(rId => {
                                     const srcInp = document.querySelector(`#${rId} .col-cell-${sourceColId} .mg-cmp-inp`);
                                     const tgtInp = document.querySelector(`#${rId} .col-cell-${targetColId} .mg-cmp-inp`);
@@ -19903,6 +20098,8 @@ window.handleMgExcelUpload = function(event) {
             };
 window.submitMgForm = function() {
     const selectedEntryCategory = document.getElementById('mgEntryType')?.value || 'Meeting';
+    const selectedSubCategory = document.getElementById('mgSubCategory')?.value || 'Tea, Coffee & Snacks';
+    const selectedDocType = window.dauNormalizeDocType(document.getElementById('mgDocumentType')?.value || 'Guest Slip');
     const dateCells = document.querySelectorAll('#tr_date td.drag-wrap');
     if(dateCells.length === 0) return appAlert("Error", "No columns found.");
 
@@ -19953,8 +20150,33 @@ window.submitMgForm = function() {
     if(!isValid) return appAlert("Missing Info", "Please fill Date, Req By, Purpose, Served By, Vendor, Item, and Qty for all entered columns.");
     if(validEntriesCount === 0) return appAlert("Notice", "No new or modified entries found to save.");
 
-    // 2. ડેટા સેવ કરવાનું ફંક્શન (જે જૂની એન્ટ્રી ડીલીટ કરવી કે નહિ તે નક્કી કરશે)
+    // 2. ડેટા સેવ કરવાનું ફંક્શન (નવી આઈટમ હોય તો વેન્ડર લિસ્ટમાં ઉમેરવા પહેલા કન્ફર્મેશન પૂછશે)
     const executeMgSave = (deleteOld, overrideStatus = null) => {
+        const newVendorItemsMap = new Map();
+        entriesData.forEach(data => {
+            const v = String(data.vend || '').trim();
+            const it = String(data.itm || '').trim();
+            if (!v || !it) return;
+            if (!window.isItemInVendorCatalog(v, it)) {
+                const mapKey = v.toLowerCase() + '||' + it.toLowerCase();
+                if (!newVendorItemsMap.has(mapKey)) {
+                    newVendorItemsMap.set(mapKey, { vendor: v, item: it, rate: data.rate || 0 });
+                }
+            }
+        });
+        const newVendorItemsList = Array.from(newVendorItemsMap.values());
+        const proceedWithSave = (allowAddNewVendorItems) => {
+            finalizeMgSave(deleteOld, overrideStatus, allowAddNewVendorItems);
+        };
+        if (newVendorItemsList.length > 0 && typeof window.confirmAddNewVendorItems === 'function') {
+            if (document.getElementById('mgEditChoiceModal')) document.getElementById('mgEditChoiceModal').remove();
+            window.confirmAddNewVendorItems(newVendorItemsList, proceedWithSave);
+        } else {
+            proceedWithSave(false);
+        }
+    };
+
+    const finalizeMgSave = (deleteOld, overrideStatus = null, allowAddNewVendorItems = false) => {
         const updates = {};
         let duplicateCount = 0;
         let localBatchSet = new Set();
@@ -20015,11 +20237,16 @@ window.submitMgForm = function() {
             if(finalStatus === 'Review') duplicateCount++;
             else localBatchSet.add(localKey);
 
-            // વેન્ડર અને લોકેશન ડેટાબેઝ અપડેટ (નવી આઇટમ હોય કે ભાવ બદલાયો હોય, બંને ઓટો અપડેટ થશે)
+            // વેન્ડર કેટલોગ અપડેટ: જૂની આઇટમનો ભાવ અપડેટ થશે, નવી આઇટમ યુઝર 'Yes' કરે તો જ ઉમેરાશે
             if (vend && itm) {
                 const rateRaw = document.querySelector(`#tr_rate .col-cell-${colId} input`)?.value?.trim();
-                if (rateRaw !== '' && rateRaw !== undefined) {
-                    window.upsertVendorCatalogRate(vend, itm, rate, updates);
+                const isNewCatalogItem = !window.isItemInVendorCatalog(vend, itm);
+                if (isNewCatalogItem) {
+                    if (allowAddNewVendorItems) {
+                        window.upsertVendorCatalogRate(vend, itm, (rateRaw !== '' && rateRaw !== undefined) ? rate : 0, updates, true);
+                    }
+                } else if (rateRaw !== '' && rateRaw !== undefined) {
+                    window.upsertVendorCatalogRate(vend, itm, rate, updates, false);
                 }
             }
             if (locVal && !venueList.some(v => v.name.toLowerCase() === locVal.toLowerCase())) {
@@ -20041,6 +20268,8 @@ window.submitMgForm = function() {
                 isEvent: selectedEntryCategory === 'Event',
                 Type: selectedEntryCategory,
                 Category: selectedEntryCategory,
+                SubCategory: selectedSubCategory,
+                DocumentType: selectedDocType,
                 SlipNo: currentSlipNo // 🚨 અહીં નવો કે જૂનો સાચો સ્લિપ નંબર અસાઇન થશે
             };
         });
@@ -20201,7 +20430,7 @@ window.submitMgForm = function() {
                         if (isColDrag) {
                             // આખી કોલમ કોપી કરો
                             if (targetColId !== sourceColId) {
-                                const rowIds = ['tr_date', 'tr_time', 'tr_req', 'tr_purp', 'tr_srv', 'tr_venue', 'tr_ven', 'tr_item', 'tr_unit', 'tr_qty', 'tr_rate'];
+                                const rowIds = ['tr_date', 'tr_time', 'tr_req', 'tr_purp', 'tr_srv', 'tr_venue', 'tr_room', 'tr_ven', 'tr_item', 'tr_qty', 'tr_rate'];
                                 rowIds.forEach(rId => {
                                     const srcInp = document.querySelector(`#${rId} .col-cell-${sourceColId} .mg-cmp-inp`);
                                     const tgtInp = document.querySelector(`#${rId} .col-cell-${targetColId} .mg-cmp-inp`);
@@ -20264,6 +20493,8 @@ window.submitMgForm = function() {
                 });
                 const editInp = document.getElementById('mgEditModeSlipIds');
                 if(editInp) editInp.value = ""; // એડિટ મોડ કેન્સલ કરવા
+                const subCatResetEl = document.getElementById('mgSubCategory');
+                if(subCatResetEl) subCatResetEl.value = 'Tea, Coffee & Snacks';
                 window.calcMgGrandTotal();
                 if (typeof window.clearMgFormDraft === 'function') window.clearMgFormDraft();
             };
@@ -20404,40 +20635,78 @@ window.submitMgForm = function() {
     const modal = document.createElement('div');
     modal.className = 'popup-overlay';
     modal.id = 'mgHistoryPopupOverlay';
-    // ફુલ સ્ક્રીન પેજ જેવો જ અનુભવ આપવા માટે CSS
-    modal.style.cssText = 'padding:0; background:#f1f5f9; z-index:9999999;'; 
+    modal.style.cssText = 'padding:0; background:#f1f5f9; z-index:9999999;';
 
     modal.innerHTML = `
         <div style="display:flex; flex-direction:column; width:100%; height:100vh; height:100dvh; background:#f8fafc; overflow:hidden;">
             <!-- Header -->
-            <div style="display:flex; justify-content:space-between; align-items:center; background:#1e293b; padding:12px 16px; color:white; flex-shrink:0; box-shadow:0 2px 4px rgba(0,0,0,0.1);">
-                <h3 style="margin:0; font-size:16px;">📜 Meeting & Guest History</h3>
-                <button onclick="document.getElementById('mgHistoryPopupOverlay').remove()" style="background:transparent; border:none; color:white; font-size:22px; font-weight:bold; cursor:pointer; padding:0; line-height:1;">✕</button>
+            <div style="display:flex; justify-content:space-between; align-items:center; background:#1e293b; padding:10px 14px; color:white; flex-shrink:0; box-shadow:0 2px 4px rgba(0,0,0,0.1);">
+                <h3 style="margin:0; font-size:15px;">📜 Meeting & Guest History</h3>
+                <button onclick="document.getElementById('mgHistoryPopupOverlay').remove()" style="background:transparent; border:none; color:white; font-size:20px; font-weight:bold; cursor:pointer; padding:0; line-height:1; min-height:28px;">✕</button>
             </div>
             
-            <!-- Filters (આડી લાઈનમાં કોમ્પેક્ટ) -->
-            <div style="background:#fff; padding:8px; border-bottom:1px solid #cbd5e1; flex-shrink:0; box-shadow:0 2px 4px rgba(0,0,0,0.05);">
-                <div class="mg-history-filter-shell"><div class="mg-history-filters">
-                    <select id="mgPopupMonthFilter" multiple size="1" onchange="if(this.options[0].selected){Array.from(this.options).forEach((o,i)=>{if(i>0)o.selected=false})}else{this.options[0].selected=false}window.renderMgHistoryTable()" aria-label="Select one or more months" title="Month filter — select multiple months" style="flex:1; min-width:90px; padding:6px; font-size:11px; border-radius:4px; border:1px solid #cbd5e1; outline:none; background:#fff; font-weight:bold; color:#0A56D0;">
+            <!-- Filters -->
+            <div style="background:#fff; padding:6px 8px; border-bottom:1px solid #cbd5e1; flex-shrink:0; box-shadow:0 2px 4px rgba(0,0,0,0.04);">
+                <div class="mg-history-filter-shell"><div class="mg-history-filters mg-history-filters-v99">
+                    <select id="mgPopupMonthFilter" multiple size="1" onchange="if(this.options[0].selected){Array.from(this.options).forEach((o,i)=>{if(i>0)o.selected=false})}else{this.options[0].selected=false}window.renderMgHistoryTable()" aria-label="Select one or more months" title="Month filter" style="font-weight:bold; color:#0A56D0;">
                         <option value="ALL">Month: All</option>
                     </select>
-                    <select id="mgPopupVendorFilter" onchange="window.renderMgHistoryTable()" style="flex:1; min-width:90px; padding:6px; font-size:11px; border-radius:4px; border:1px solid #cbd5e1; outline:none; background:#fff; font-weight:bold; color:#D97706;">
-                        <option value="ALL">All Vendors</option>
+                    <input type="date" id="mgPopupFromDate" title="From Date" aria-label="From Date" onchange="window.renderMgHistoryTable()">
+                    <input type="date" id="mgPopupToDate" title="To Date" aria-label="To Date" onchange="window.renderMgHistoryTable()">
+                    <select id="mgPopupHeadFilter" onchange="window.renderMgHistoryTable()" title="Department filter">
+                        <option value="ALL">Dept: All</option>
+                        <option value="Office">Office</option>
+                        <option value="Placement">Placement</option>
+                        <option value="SoL">SoL</option>
+                        <option value="SoT">SoT</option>
+                        <option value="Admission">Admission</option>
+                        <option value="DAIICT Society">DAIICT Society</option>
                     </select>
-                    <input type="text" id="mgPopupSearchFilter" placeholder="🔍 Search..." oninput="window.renderMgHistoryTable()" style="flex:1.5; min-width:100px; padding:6px; font-size:11px; border-radius:4px; border:1px solid #cbd5e1; outline:none;">
-                    <select id="mgPopupHeadFilter" onchange="window.renderMgHistoryTable()" title="Category filter"><option value="ALL">Category: All</option><option value="SoT">SoT</option><option value="SoL">SoL</option><option value="Placement">Placement</option><option value="Admission">Admission</option><option value="DAIICT Society">DAIICT Society</option><option value="Office">Office</option></select>
-                    <select id="mgPopupLocationFilter" onchange="window.renderMgHistoryTable()" title="Location"><option value="ALL">All Locations</option></select>
-                    <select id="mgPopupTypeFilter" onchange="window.renderMgHistoryTable()" style="flex:1; min-width:80px; padding:6px; font-size:11px; border-radius:4px; border:1px solid #cbd5e1; outline:none; background:#fff; font-weight:bold; color:#DC3545;">
-                        <option value="ALL">All Types</option>
-                        <option value="Meeting">Meetings Only</option>
-                        <option value="Event">Events Only</option>
-                        <option value="High Tea">High Tea Only</option>
+                    <select id="mgPopupTypeFilter" onchange="window.renderMgHistoryTable()" title="Category filter" style="font-weight:bold; color:#DC3545;">
+                        <option value="ALL">Cat: All</option>
+                        <option value="Meeting">Meeting</option>
+                        <option value="Event">Event</option>
+                        <option value="Workshop">Workshop</option>
+                        <option value="High Tea">High Tea (Legacy)</option>
                     </select>
-                    <select id="mgPopupPantryFilter" title="Pantry Boy" onchange="window.renderMgHistoryTable()"><option value="ALL">All Pantry Boys</option></select>
-                    <button class="mg-filter-action fix" onclick="window.openBulkReplacePurposeModal()">🔄 Fix Purpose</button>
-                    <button class="mg-filter-action fix" onclick="window.openBulkFixMeetingLocation()">📍 Fix Location</button>
-                    <button class="mg-filter-action pending" onclick="window.openDuplicateReviewModal()" id="historyMgReviewBtn" style="display:none;">⚠️ Pending Review (<span id="historyMgReviewCount">0</span>)</button>
+                    <select id="mgPopupSubCatFilter" onchange="window.renderMgHistoryTable()" title="Sub Category filter" style="font-weight:bold; color:#7C3AED;">
+                        <option value="ALL">Sub Cat: All</option>
+                        <option value="Tea, Coffee & Snacks">Tea, Coffee & Snacks</option>
+                        <option value="High Tea">High Tea</option>
+                        <option value="Lunch">Lunch</option>
+                        <option value="Dinner">Dinner</option>
+                    </select>
+                    <select id="mgPopupDocTypeFilter" onchange="window.renderMgHistoryTable()" title="Document Type filter" style="font-weight:bold; color:#047857;">
+                        <option value="ALL">Doc: All</option>
+                        <option value="Guest Slip">🧾 Guest Slip</option>
+                        <option value="Bill">💵 Bill</option>
+                    </select>
+                    <select id="mgPopupLocationFilter" onchange="window.renderMgHistoryTable()" title="Location"><option value="ALL">Location: All</option></select>
+                    <select id="mgPopupPurposeFilter" onchange="window.renderMgHistoryTable()" title="Purpose"><option value="ALL">Purpose: All</option></select>
+                    <select id="mgPopupVendorFilter" onchange="window.renderMgHistoryTable()" title="Vendor" style="font-weight:bold; color:#D97706;">
+                        <option value="ALL">Vendor: All</option>
+                    </select>
+                    <select id="mgPopupPantryFilter" title="Pantry Boy" onchange="window.renderMgHistoryTable()"><option value="ALL">Pantry: All</option></select>
+                    <input type="text" id="mgPopupSearchFilter" placeholder="🔍 Search..." oninput="window.renderMgHistoryTable()">
+                    <button type="button" class="mg-filter-action fix" onclick="window.openBulkReplacePurposeModal()">🔄 Fix Purpose</button>
+                    <button type="button" class="mg-filter-action fix" onclick="window.openBulkFixMeetingLocation()">📍 Fix Location</button>
+                    <button type="button" class="mg-filter-action pending" onclick="window.openDuplicateReviewModal()" id="historyMgReviewBtn" style="display:none;">⚠️ Pending (<span id="historyMgReviewCount">0</span>)</button>
                 </div></div>
+
+                <!-- Bulk Action & Verification Toolbar -->
+                <div id="mgBulkActionBar" class="mg-bulk-action-bar">
+                    <label class="mg-bulk-selectall-lbl">
+                        <input type="checkbox" id="mgHistorySelectAllTop" onchange="window.toggleAllMgLocationSlipSelection(this.checked)">
+                        <span>Select All</span>
+                    </label>
+                    <span id="mgBulkSelectedBadge" class="mg-bulk-count-pill">0 Selected</span>
+                    <div id="mgBulkActionButtons" class="mg-bulk-btns" style="display:none;">
+                        <button type="button" class="mg-bulk-btn verify" onclick="window.bulkSetMgPhysicalSlipChecked(true)">☑️ Physical Slip Checked</button>
+                        <button type="button" class="mg-bulk-btn unverify" onclick="window.bulkSetMgPhysicalSlipChecked(false)">⬜ Mark Pending</button>
+                        <button type="button" class="mg-bulk-btn edit" onclick="window.openBulkEditMgModal()">✏️ Bulk Edit & Verify</button>
+                        <button type="button" class="mg-bulk-btn clear" onclick="window.toggleAllMgLocationSlipSelection(false)">✕ Clear</button>
+                    </div>
+                </div>
             </div>
             
             <!-- Table Content Area -->
@@ -20460,7 +20729,6 @@ window.submitMgForm = function() {
         let purposes = new Set();
         let locations = new Set();
         
-        // 🚨 મહિનાને પરફેક્ટ YYYY-MM ફોર્મેટમાં ફેરવવાનું ફંક્શન
         const getSafeYMDForPopup = (rec) => {
             if (rec.RawDate) return rec.RawDate;
             let dStr = rec.DateFormatted || rec.date;
@@ -20479,7 +20747,6 @@ window.submitMgForm = function() {
             let ymd = getSafeYMDForPopup(r);
             if(ymd && ymd.length >= 7) months.add(ymd.slice(0, 7));
             
-            // 🚨 ભેગા થયેલા વેન્ડરના નામને છૂટા (Single) પાડવાનું ફંક્શન
             const addVendor = (vStr) => {
                 if(!vStr || vStr === '-') return;
                 vStr.split(',').forEach(v => {
@@ -20503,8 +20770,6 @@ window.submitMgForm = function() {
         
         if(sel) {
             let monthArr = Array.from(months).sort().reverse();
-            // Default to the current month when it has entries; otherwise use
-            // the most recent month that contains records (monthArr is newest-first).
             const preferredMonth = monthArr.includes(currentMonthStr)
                 ? currentMonthStr
                 : (monthArr[0] || currentMonthStr);
@@ -20513,22 +20778,21 @@ window.submitMgForm = function() {
                 const label = (m === currentMonthStr) ? `${m} (Current)` : m;
                 sel.innerHTML += `<option value="${m}">${label}</option>`;
             });
-            // Default: current month if it has records; otherwise newest month with records.
             const preferredOption = Array.from(sel.options).find(o => o.value === preferredMonth);
             if (preferredOption) preferredOption.selected = true;
             else sel.options[0].selected = true;
         }
         if(venSel) {
             let venArr = Array.from(vendors).sort();
-            venSel.innerHTML = '<option value="ALL">All Vendors</option>';
+            venSel.innerHTML = '<option value="ALL">Vendor: All</option>';
             venArr.forEach(v => {
-                venSel.innerHTML += `<option value="${v}">${v}</option>`;
+                venSel.innerHTML += `<option value="${safeStr(v)}">${safeStr(v)}</option>`;
             });
         }
         const purposeSel = document.getElementById('mgPopupPurposeFilter');
         if(purposeSel){
-            purposeSel.innerHTML = '<option value="ALL">All Purposes</option>';
-            Array.from(purposes).sort().forEach(v => purposeSel.innerHTML += `<option value="${String(v).replace(/&/g,'&amp;').replace(/"/g,'&quot;')}">${v}</option>`);
+            purposeSel.innerHTML = '<option value="ALL">Purpose: All</option>';
+            Array.from(purposes).sort().forEach(v => purposeSel.innerHTML += `<option value="${String(v).replace(/&/g,'&amp;').replace(/"/g,'&quot;')}">${safeStr(v)}</option>`);
         }
         const pantrySel=document.getElementById('mgPopupPantryFilter'), itemSel=document.getElementById('mgPopupItemFilter');
         const pantryNames=new Set(), itemNames=new Set();
@@ -20538,14 +20802,328 @@ window.submitMgForm = function() {
             (Array.isArray(r.items)?r.items:[]).forEach(it=>{const nm=String(it.Item||it.name||'').trim();if(nm)itemNames.add(nm)});
             const nm=String(r.Item||r.item||'').trim();if(nm)itemNames.add(nm);
         });
-        if(pantrySel){pantrySel.innerHTML='<option value="ALL">All Pantry Boys</option>';Array.from(pantryNames).sort().forEach(v=>pantrySel.innerHTML+=`<option value="${safeStr(v)}">${safeStr(v)}</option>`)}
+        if(pantrySel){pantrySel.innerHTML='<option value="ALL">Pantry: All</option>';Array.from(pantryNames).sort().forEach(v=>pantrySel.innerHTML+=`<option value="${safeStr(v)}">${safeStr(v)}</option>`)}
         if(itemSel){itemSel.innerHTML='<option value="ALL">All Items</option>';Array.from(itemNames).sort().forEach(v=>itemSel.innerHTML+=`<option value="${safeStr(v)}">${safeStr(v)}</option>`)}
         const locationSel=document.getElementById('mgPopupLocationFilter');
-        if(locationSel){locationSel.innerHTML='<option value="ALL">All Locations</option>';Array.from(locations).sort().forEach(v=>locationSel.innerHTML+=`<option value="${safeStr(v)}">${safeStr(v)}</option>`)}
+        if(locationSel){locationSel.innerHTML='<option value="ALL">Location: All</option>';Array.from(locations).sort().forEach(v=>locationSel.innerHTML+=`<option value="${safeStr(v)}">${safeStr(v)}</option>`)}
 
-        // Re-render after the month and other filter options have been populated.
         if (document.getElementById('mgHistoryPopupOverlay')) window.renderMgHistoryTable();
     }, 500);
+};
+
+window.updateMgBulkToolbar = function() {
+    const rows = window.mgCurrentViewSlips || [];
+    const selSet = window.mgSelectedLocationSlipIndexes || new Set();
+    const validCount = Array.from(selSet).filter(i => rows[i]).length;
+    const badge = document.getElementById('mgBulkSelectedBadge');
+    const btns = document.getElementById('mgBulkActionButtons');
+    const topAll = document.getElementById('mgHistorySelectAllTop');
+    const tblAll = document.getElementById('mgHistorySelectAllTable');
+    const bar = document.getElementById('mgBulkActionBar');
+
+    if (badge) badge.textContent = validCount ? `✅ ${validCount} Selected` : '0 Selected';
+    if (btns) btns.style.display = validCount > 0 ? 'flex' : 'none';
+    if (bar) bar.classList.toggle('has-selection', validCount > 0);
+    const allChecked = rows.length > 0 && validCount === rows.length;
+    if (topAll) topAll.checked = allChecked;
+    if (tblAll) tblAll.checked = allChecked;
+};
+
+window.bulkSetMgPhysicalSlipChecked = function(checked) {
+    const rows = window.mgCurrentViewSlips || [];
+    const selectedIndexes = Array.from(window.mgSelectedLocationSlipIndexes || []).filter(i => rows[i]);
+    if (!selectedIndexes.length) return appAlert('Select Entries', 'Please select at least one entry first.');
+
+    const updates = {};
+    const isLegacy = (it) => !!(it && (it.isOldEvent === true || it.isOld === true || Boolean(it.originalId) || String(it.id || '').startsWith('event_')));
+    selectedIndexes.forEach(idx => {
+        const slip = rows[idx];
+        (slip.items || []).forEach(item => {
+            if (isLegacy(item)) {
+                const parentId = item.originalId || String(item.id || '').replace(/_\d+$/, '');
+                const itemIndex = Number.isInteger(Number(item.eventItemIndex)) ? Number(item.eventItemIndex) : Number(String(item.id || '').split('_').pop());
+                if (parentId && Number.isInteger(itemIndex) && itemIndex >= 0) {
+                    updates[`eventLogs/${parentId}/items/${itemIndex}/PhysicalSlipChecked`] = !!checked;
+                }
+            } else if (item.id) {
+                updates[`meetingsGuestsRecords/${item.id}/PhysicalSlipChecked`] = !!checked;
+            }
+        });
+    });
+
+    if (!Object.keys(updates).length) return appAlert('Notice', 'No updatable records found in selection.');
+    db.ref().update(updates).then(() => {
+        appAlert('Updated', `${selectedIndexes.length} selected entry(ies) marked as ${checked ? 'Physical Slip Checked ✅' : 'Pending ⬜'}.`);
+        window.mgSelectedLocationSlipIndexes = new Set();
+        if (typeof window.renderMgHistoryTable === 'function') window.renderMgHistoryTable();
+    }).catch(err => appAlert('Save Error', err.message));
+};
+
+window.openBulkEditMgModal = function() {
+    const rows = window.mgCurrentViewSlips || [];
+    const selectedIndexes = Array.from(window.mgSelectedLocationSlipIndexes || []).filter(i => rows[i]);
+    if (!selectedIndexes.length) return appAlert('Select Entries', 'Please tick the checkbox beside one or more entries first.');
+
+    document.getElementById('mgBulkEditModal')?.remove();
+    const modal = document.createElement('div');
+    modal.className = 'popup-overlay mg-history-child-modal';
+    modal.id = 'mgBulkEditModal';
+    modal.style.cssText = 'position:fixed;inset:0;z-index:2147483001;padding:10px;background:rgba(15,23,42,.62);display:flex;align-items:center;justify-content:center;overflow:hidden;';
+
+    const escAttr = v => String(v == null ? '' : v).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    const empOpts = (typeof employeeList !== 'undefined' ? employeeList : []).map(e => `<option value="${escAttr(e.name)}"></option>`).join('');
+    const venueOpts = (typeof venueList !== 'undefined' ? venueList : []).map(v => `<option value="${escAttr(v.name)}"></option>`).join('');
+    const vendorOpts = [...new Set((typeof canteenList !== 'undefined' ? canteenList.map(c => c.name) : []).concat(['DAU Direct Purchase']))].map(v => `<option value="${escAttr(v)}"></option>`).join('');
+    const pantryList = ['Multiple Pantry Boys', 'Through Vendor'].concat((typeof pantryTeam !== 'undefined' ? pantryTeam.filter(p => p.status !== 'Inactive').map(p => p.name) : []));
+    const roomSet = new Set();
+    (employeeList || []).forEach(e => { [e.roomNo, e.room, e.cabin].forEach(rv => String(rv || '').split(',').forEach(t => { if (t.trim()) roomSet.add(t.trim()); })); });
+    (mgRecordsData || []).forEach(r => { [r.RoomName, r.RoomNumber, r.Room].forEach(rv => String(rv || '').split(',').forEach(t => { if (t.trim()) roomSet.add(t.trim()); })); });
+    const roomList = Array.from(roomSet).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+
+    modal.innerHTML = `
+      <div class="mg-quick-edit-panel" style="width:min(960px,98vw);max-height:94dvh;">
+        <div class="mg-quick-edit-head">
+          <strong>✏️ Bulk Edit & Verify (${selectedIndexes.length} Selected)</strong>
+          <button type="button" class="danger sm" id="bmg-close">✕</button>
+        </div>
+        <div class="mg-quick-edit-body" style="padding:10px 12px;">
+          <p style="margin:0 0 8px;font-size:11px;color:#475569;background:#EFF6FF;border:1px solid #BFDBFE;border-radius:6px;padding:6px 8px;">
+            Fill ONLY the fields you want to change across all <b>${selectedIndexes.length}</b> selected entries. Blank / "(No Change)" fields remain untouched.
+          </p>
+          <datalist id="bmg-emps">${empOpts}</datalist>
+          <datalist id="bmg-venues">${venueOpts}</datalist>
+          <datalist id="bmg-vendors">${vendorOpts}</datalist>
+          <div class="mg-bulk-grid-v99">
+            <div><label>Physical Slip Checked</label>
+              <select id="bmg-physical">
+                <option value="">— No Change —</option>
+                <option value="true">☑️ Mark Checked (Verified)</option>
+                <option value="false">⬜ Mark Pending</option>
+              </select>
+            </div>
+            <div><label>Document Type (Guest Slip / Bill)</label>
+              <select id="bmg-doctype">
+                <option value="">— No Change —</option>
+                <option value="Guest Slip">🧾 Guest Slip</option>
+                <option value="Bill">💵 Bill</option>
+              </select>
+            </div>
+            <div><label>Category</label>
+              <select id="bmg-category">
+                <option value="">— No Change —</option>
+                <option value="Meeting">Meeting</option>
+                <option value="Event">Event</option>
+                <option value="Workshop">Workshop</option>
+              </select>
+            </div>
+            <div><label>Sub Category</label>
+              <select id="bmg-subcat">
+                <option value="">— No Change —</option>
+                <option value="Tea, Coffee & Snacks">Tea, Coffee & Snacks</option>
+                <option value="High Tea">High Tea</option>
+                <option value="Lunch">Lunch</option>
+                <option value="Dinner">Dinner</option>
+              </select>
+            </div>
+            <div><label>Department</label>
+              <select id="bmg-dept">
+                <option value="">— No Change —</option>
+                <option value="Office">Office</option>
+                <option value="Placement">Placement</option>
+                <option value="SoL">SoL</option>
+                <option value="SoT">SoT</option>
+                <option value="Admission">Admission</option>
+                <option value="DAIICT Society">DAIICT Society</option>
+              </select>
+            </div>
+            <div><label>Date</label><input type="date" id="bmg-date"></div>
+            <div><label>Time</label><input type="time" id="bmg-time"></div>
+            <div><label>Req By</label><input type="text" id="bmg-req" list="bmg-emps" placeholder="Leave blank for no change"></div>
+            <div><label>Boss / Senior</label><input type="text" id="bmg-boss" list="bmg-emps" placeholder="Leave blank for no change"></div>
+            <div><label>Boss Dept.</label><input type="text" id="bmg-bossdept" placeholder="Leave blank for no change"></div>
+            <div><label>Purpose</label><input type="text" id="bmg-purpose" placeholder="Leave blank for no change"></div>
+            <div>
+              <label>Served By (comma multi-select)</label>
+              <div style="display:flex;gap:4px;">
+                <input type="text" id="bmg-served" placeholder="e.g. Name 1, Name 2" style="flex:1;">
+                <select id="bmg-served-pick" style="width:95px;flex:0 0 95px;" title="Append Pantry Boy">
+                  <option value="">+ Add</option>
+                  ${pantryList.map(p => `<option value="${escAttr(p)}">${safeStr(p)}</option>`).join('')}
+                </select>
+              </div>
+            </div>
+            <div><label>Building (Location)</label><input type="text" id="bmg-venue" list="bmg-venues" placeholder="Leave blank for no change"></div>
+            <div>
+              <label>Room No. (comma multi-select)</label>
+              <div style="display:flex;gap:4px;">
+                <input type="text" id="bmg-room" placeholder="e.g. CEP-101, CEP-102" style="flex:1;">
+                <select id="bmg-room-pick" style="width:95px;flex:0 0 95px;" title="Append Room No.">
+                  <option value="">+ Add</option>
+                  ${roomList.map(r => `<option value="${escAttr(r)}">${safeStr(r)}</option>`).join('')}
+                </select>
+              </div>
+            </div>
+            <div><label>Vendor</label><input type="text" id="bmg-vendor" list="bmg-vendors" placeholder="Leave blank for no change"></div>
+            <div><label>Item</label><input type="text" id="bmg-item" placeholder="Leave blank for no change"></div>
+            <div><label>Item Details / Menu</label><input type="text" id="bmg-itemdetails" placeholder="Leave blank for no change"></div>
+            <div><label>Quantity (Qty)</label><input type="number" id="bmg-qty" min="0" step="1" placeholder="No change"></div>
+            <div><label>Rate (₹)</label><input type="number" id="bmg-rate" min="0" step="0.01" placeholder="No change"></div>
+            <div><label>Amount (₹) <small style="font-weight:500;color:#64748B;">(auto if Qty/Rate set)</small></label><input type="number" id="bmg-amount" min="0" step="0.01" placeholder="Auto / Override"></div>
+          </div>
+        </div>
+        <div class="mg-quick-edit-footer">
+          <button type="button" class="danger" id="bmg-cancel">Cancel</button>
+          <button type="button" class="success" id="bmg-save">💾 Apply to ${selectedIndexes.length} Selected</button>
+        </div>
+      </div>
+    `;
+
+    document.body.appendChild(modal);
+    const close = () => modal.remove();
+    modal.querySelector('#bmg-close').onclick = close;
+    modal.querySelector('#bmg-cancel').onclick = close;
+    modal.onclick = e => { if (e.target === modal) close(); };
+
+    const bindCommaAppend = (selId, inpId) => {
+        const sel = modal.querySelector('#' + selId);
+        const inp = modal.querySelector('#' + inpId);
+        if (!sel || !inp) return;
+        sel.onchange = () => {
+            const v = sel.value.trim();
+            if (!v) return;
+            const arr = inp.value.split(',').map(x => x.trim()).filter(Boolean);
+            if (!arr.some(x => x.toLowerCase() === v.toLowerCase())) arr.push(v);
+            inp.value = arr.join(', ');
+            sel.value = '';
+        };
+    };
+    bindCommaAppend('bmg-served-pick', 'bmg-served');
+    bindCommaAppend('bmg-room-pick', 'bmg-room');
+
+    modal.querySelector('#bmg-save').onclick = () => {
+        const physicalVal = modal.querySelector('#bmg-physical').value;
+        const docTypeVal = modal.querySelector('#bmg-doctype').value;
+        const catVal = modal.querySelector('#bmg-category').value;
+        const subCatVal = modal.querySelector('#bmg-subcat').value;
+        const deptVal = modal.querySelector('#bmg-dept').value;
+        const dateVal = modal.querySelector('#bmg-date').value.trim();
+        const timeVal = modal.querySelector('#bmg-time').value.trim();
+        const reqVal = modal.querySelector('#bmg-req').value.trim();
+        const bossVal = modal.querySelector('#bmg-boss').value.trim();
+        const bossDeptVal = modal.querySelector('#bmg-bossdept').value.trim();
+        const purpVal = modal.querySelector('#bmg-purpose').value.trim();
+        const srvVal = modal.querySelector('#bmg-served').value.trim();
+        const venueVal = modal.querySelector('#bmg-venue').value.trim();
+        const roomVal = modal.querySelector('#bmg-room').value.trim();
+        const venVal = modal.querySelector('#bmg-vendor').value.trim();
+        const itemVal = modal.querySelector('#bmg-item').value.trim();
+        const itemDetVal = modal.querySelector('#bmg-itemdetails').value.trim();
+        const qtyRaw = modal.querySelector('#bmg-qty').value.trim();
+        const rateRaw = modal.querySelector('#bmg-rate').value.trim();
+        const amtRaw = modal.querySelector('#bmg-amount').value.trim();
+
+        const hasAny = Boolean(physicalVal || docTypeVal || catVal || subCatVal || deptVal || dateVal || timeVal || reqVal || bossVal || bossDeptVal || purpVal || srvVal || venueVal || roomVal || venVal || itemVal || itemDetVal || qtyRaw !== '' || rateRaw !== '' || amtRaw !== '');
+        if (!hasAny) return appAlert('No Changes', 'Please fill at least one field to update.');
+
+        const dateFormatted = dateVal ? convertYMDtoDMY(dateVal) : '';
+        const dayStr = dateFormatted && typeof getDayOfWeek === 'function' ? getDayOfWeek(dateFormatted) : '';
+        const updates = {};
+        const touchedEventParents = new Set();
+        const isLegacy = (it) => !!(it && (it.isOldEvent === true || it.isOld === true || Boolean(it.originalId) || String(it.id || '').startsWith('event_')));
+
+        selectedIndexes.forEach(idx => {
+            const slip = rows[idx];
+            (slip.items || []).forEach(rec => {
+                const effQty = qtyRaw !== '' ? (parseFloat(qtyRaw) || 0) : (Number(rec.Qty ?? rec.qty) || 0);
+                const effRate = rateRaw !== '' ? (parseFloat(rateRaw) || 0) : (Number(rec.Rate ?? rec.rate) || 0);
+                const effAmt = amtRaw !== '' ? (parseFloat(amtRaw) || 0) : ((qtyRaw !== '' || rateRaw !== '') ? (effQty * effRate) : (Number(rec.Amount ?? rec.amount) || (effQty * effRate)));
+
+                if (isLegacy(rec)) {
+                    const parentId = rec.originalId || String(rec.id || '').replace(/_\d+$/, '');
+                    const itemIndex = Number.isInteger(Number(rec.eventItemIndex)) ? Number(rec.eventItemIndex) : Number(String(rec.id || '').split('_').pop());
+                    if (!parentId) return;
+                    touchedEventParents.add(parentId);
+                    if (dateFormatted) updates[`eventLogs/${parentId}/date`] = dateFormatted;
+                    if (timeVal) updates[`eventLogs/${parentId}/time`] = timeVal;
+                    if (reqVal) updates[`eventLogs/${parentId}/orderedBy`] = reqVal;
+                    if (purpVal) updates[`eventLogs/${parentId}/eventName`] = purpVal;
+                    if (srvVal) updates[`eventLogs/${parentId}/servedByName`] = srvVal;
+                    if (deptVal) updates[`eventLogs/${parentId}/DepartmentCategory`] = deptVal;
+                    if (catVal) {
+                        updates[`eventLogs/${parentId}/entryType`] = catVal;
+                        updates[`eventLogs/${parentId}/Type`] = catVal;
+                        updates[`eventLogs/${parentId}/Category`] = catVal;
+                        updates[`eventLogs/${parentId}/isEvent`] = catVal === 'Event';
+                    }
+                    if (subCatVal) updates[`eventLogs/${parentId}/SubCategory`] = subCatVal;
+                    if (docTypeVal) updates[`eventLogs/${parentId}/DocumentType`] = docTypeVal;
+                    if (bossVal) updates[`eventLogs/${parentId}/BossName`] = bossVal;
+                    if (bossDeptVal) updates[`eventLogs/${parentId}/BossDepartment`] = bossDeptVal;
+                    if (roomVal) updates[`eventLogs/${parentId}/RoomName`] = roomVal;
+                    if (Number.isInteger(itemIndex) && itemIndex >= 0) {
+                        const ib = `eventLogs/${parentId}/items/${itemIndex}/`;
+                        if (physicalVal) updates[ib + 'PhysicalSlipChecked'] = physicalVal === 'true';
+                        if (dateFormatted) updates[ib + 'itemSpecificDate'] = dateFormatted;
+                        if (srvVal) updates[ib + 'servedBy'] = srvVal;
+                        if (venueVal) updates[ib + 'locationNode'] = venueVal;
+                        if (roomVal) updates[ib + 'RoomName'] = roomVal;
+                        if (venVal) updates[ib + 'vendor'] = venVal;
+                        if (itemVal) updates[ib + 'name'] = itemVal;
+                        if (itemDetVal) updates[ib + 'ItemDetails'] = itemDetVal;
+                        if (qtyRaw !== '') updates[ib + 'qty'] = effQty;
+                        if (rateRaw !== '') updates[ib + 'rate'] = effRate;
+                        if (qtyRaw !== '' || rateRaw !== '' || amtRaw !== '') updates[ib + 'amount'] = effAmt;
+                    }
+                } else if (rec.id) {
+                    const b = `meetingsGuestsRecords/${rec.id}/`;
+                    if (physicalVal) updates[b + 'PhysicalSlipChecked'] = physicalVal === 'true';
+                    if (docTypeVal) updates[b + 'DocumentType'] = docTypeVal;
+                    if (catVal) {
+                        updates[b + 'Type'] = catVal;
+                        updates[b + 'Category'] = catVal;
+                        updates[b + 'isEvent'] = catVal === 'Event';
+                    }
+                    if (subCatVal) updates[b + 'SubCategory'] = subCatVal;
+                    if (deptVal) updates[b + 'DepartmentCategory'] = deptVal;
+                    if (dateVal) {
+                        updates[b + 'RawDate'] = dateVal;
+                        updates[b + 'DateFormatted'] = dateFormatted;
+                        updates[b + 'Day'] = dayStr;
+                    }
+                    if (timeVal) updates[b + 'Time'] = timeVal;
+                    if (reqVal) updates[b + 'ReqName'] = reqVal;
+                    if (bossVal) updates[b + 'BossName'] = bossVal;
+                    if (bossDeptVal) updates[b + 'BossDepartment'] = bossDeptVal;
+                    if (purpVal) updates[b + 'Purpose'] = purpVal;
+                    if (srvVal) updates[b + 'ServedBy'] = srvVal;
+                    if (venueVal) updates[b + 'Location'] = venueVal;
+                    if (roomVal) updates[b + 'RoomName'] = roomVal;
+                    if (venVal) updates[b + 'Vendor'] = venVal;
+                    if (itemVal) updates[b + 'Item'] = itemVal;
+                    if (itemDetVal) updates[b + 'ItemDetails'] = itemDetVal;
+                    if (qtyRaw !== '') updates[b + 'Qty'] = effQty;
+                    if (rateRaw !== '') updates[b + 'Rate'] = effRate;
+                    if (qtyRaw !== '' || rateRaw !== '' || amtRaw !== '') updates[b + 'Amount'] = effAmt;
+                }
+            });
+        });
+
+        if (venueVal && typeof venueList !== 'undefined' && !venueList.some(v => String(v.name || '').trim().toLowerCase() === venueVal.toLowerCase())) {
+            const vid = 'vnu_' + Date.now();
+            updates['venues/' + vid] = { id: vid, name: venueVal };
+        }
+        if (venVal && itemVal && rateRaw !== '' && typeof window.upsertVendorCatalogRate === 'function' && window.isItemInVendorCatalog(venVal, itemVal)) {
+            window.upsertVendorCatalogRate(venVal, itemVal, parseFloat(rateRaw) || 0, updates, false);
+        }
+
+        if (!Object.keys(updates).length) return appAlert('No Editable Records', 'Could not locate editable records for selection.');
+        db.ref().update(updates).then(() => {
+            close();
+            window.mgSelectedLocationSlipIndexes = new Set();
+            appAlert('Bulk Updated', `Updated ${selectedIndexes.length} selected meeting entry group(s) successfully!`);
+            if (typeof window.renderMgHistoryTable === 'function') window.renderMgHistoryTable();
+        }).catch(err => appAlert('Save Error', err.message));
+    };
 };
 
 window.deleteFullMgSlip = function(encodedData) {
@@ -20614,6 +21192,8 @@ window.renderMgHistoryTable = function() {
     const popupPicker = document.getElementById('mgPopupMonthFilter');
     const selectedMonthValues = popupPicker ? Array.from(popupPicker.selectedOptions).map(o=>o.value) : [mainPicker ? mainPicker.value : 'ALL'];
     const selectedMonthYMD = selectedMonthValues.includes('ALL') || selectedMonthValues.length===0 ? ['ALL'] : selectedMonthValues;
+    const fromDateVal = document.getElementById('mgPopupFromDate')?.value || '';
+    const toDateVal = document.getElementById('mgPopupToDate')?.value || '';
 
     const popupVenPicker = document.getElementById('mgPopupVendorFilter');
     const selectedVendor = popupVenPicker ? popupVenPicker.value : 'ALL';
@@ -20626,29 +21206,35 @@ window.renderMgHistoryTable = function() {
 
     if (typeof eventLogsData !== 'undefined' && eventLogsData.length > 0) {
         eventLogsData.forEach(ev => {
+            const evCat = window.dauGetMeetingCategory(ev.entryType || ev.Type || ev.Category || (ev.isEvent ? 'Event' : 'Meeting'));
+            const evSubCat = window.dauNormalizeSubCategory(ev.SubCategory || (evCat === 'High Tea' ? 'High Tea' : ''));
+            const evDocType = window.dauNormalizeDocType(ev.DocumentType || 'Guest Slip');
+            const evDeptCat = ev.DepartmentCategory || 'Office';
             if (ev.items && Array.isArray(ev.items) && ev.items.length > 0) {
                 ev.items.forEach((item, idx) => {
                     combinedRecords.push({
                         id: ev.id + '_' + idx, DateFormatted: item.itemSpecificDate || ev.date, Day: typeof getDayOfWeek === 'function' ? getDayOfWeek(item.itemSpecificDate || ev.date) : '',
-                        Item: item.name, Qty: item.qty, Rate: item.rate || 0, Amount: item.amount || (item.qty * (item.rate || 0)),
-                        ReqName: ev.orderedBy || '-', Purpose: ev.eventName || '-', Location: item.locationNode || '-', Vendor: item.vendor || ev.canteenSource || '-',
+                        Item: item.name, ItemDetails: item.ItemDetails || ev.ItemDetails || '', Qty: item.qty, Rate: item.rate || 0, Amount: item.amount || (item.qty * (item.rate || 0)),
+                        ReqName: ev.orderedBy || '-', BossName: ev.BossName || '', BossDepartment: ev.BossDepartment || '',
+                        Purpose: ev.eventName || '-', DepartmentCategory: evDeptCat, Location: item.locationNode || '-', RoomName: item.RoomName || ev.RoomName || '',
+                        Vendor: item.vendor || ev.canteenSource || '-',
                         ServedBy: item.servedBy || ev.servedByName || ev.pantryName || '-', Timestamp: ev.timestamp || new Date().getTime(),
                         SlipNo: item.slipNo || ev.slipNo || '', eventItemIndex: idx,
                         PhysicalSlipChecked: item.PhysicalSlipChecked === true || item.physicalSlipChecked === true,
-                        Type: window.dauGetMeetingCategory(ev.entryType || ev.Type || ev.Category || (ev.isEvent ? 'Event' : 'Meeting')),
-                        Category: window.dauGetMeetingCategory(ev.entryType || ev.Type || ev.Category || (ev.isEvent ? 'Event' : 'Meeting')),
-                        isEvent: window.dauGetMeetingCategory(ev.entryType || ev.Type || ev.Category || (ev.isEvent ? 'Event' : 'Meeting')) === 'Event',
+                        Type: evCat, Category: evCat, SubCategory: evSubCat, DocumentType: evDocType,
+                        isEvent: evCat === 'Event',
                         isOldEvent: true, originalId: ev.id
                     });
                 });
             } else {
                 combinedRecords.push({
                     id: ev.id, DateFormatted: ev.date, Day: typeof getDayOfWeek === 'function' ? getDayOfWeek(ev.date) : '', Item: ev.refreshmentSummary || 'Meeting Details', Qty: '-', Rate: '-',
-                    Amount: ev.amount || 0, ReqName: ev.orderedBy || '-', Purpose: ev.eventName || '-', Location: '-', Vendor: ev.canteenSource || '-', ServedBy: ev.servedByName || ev.pantryName || '-',
+                    Amount: ev.amount || 0, ReqName: ev.orderedBy || '-', BossName: ev.BossName || '', BossDepartment: ev.BossDepartment || '',
+                    Purpose: ev.eventName || '-', DepartmentCategory: evDeptCat, Location: '-', RoomName: ev.RoomName || '',
+                    Vendor: ev.canteenSource || '-', ServedBy: ev.servedByName || ev.pantryName || '-',
                     Timestamp: ev.timestamp || new Date().getTime(),
-                    Type: window.dauGetMeetingCategory(ev.entryType || ev.Type || ev.Category || (ev.isEvent ? 'Event' : 'Meeting')),
-                    Category: window.dauGetMeetingCategory(ev.entryType || ev.Type || ev.Category || (ev.isEvent ? 'Event' : 'Meeting')),
-                    isEvent: window.dauGetMeetingCategory(ev.entryType || ev.Type || ev.Category || (ev.isEvent ? 'Event' : 'Meeting')) === 'Event',
+                    Type: evCat, Category: evCat, SubCategory: evSubCat, DocumentType: evDocType,
+                    isEvent: evCat === 'Event',
                     isOldEvent: true, originalId: ev.id
                 });
             }
@@ -20674,41 +21260,52 @@ window.renderMgHistoryTable = function() {
     };
 
     let filteredRecords = combinedRecords.filter(rec => {
-        if (selectedMonthYMD.includes('ALL')) return true;
         const recYMD = getSafeYMD(rec);
+        if (fromDateVal || toDateVal) {
+            if (fromDateVal && recYMD < fromDateVal) return false;
+            if (toDateVal && recYMD > toDateVal) return false;
+            return true;
+        }
+        if (selectedMonthYMD.includes('ALL')) return true;
         return selectedMonthYMD.some(month=>recYMD.startsWith(month));
     });
 
     const slips = {};
     filteredRecords.forEach(rec => {
-        // 🚨 ટાઈમ કાઢીને માત્ર તારીખ, પર્પઝ, રિક્વેસ્ટર અને વેન્ડરના આધારે ગ્રુપિંગ 
         const recordType = window.dauGetMeetingCategory(rec.Type || rec.Category || (rec.isEvent ? 'Event' : 'Meeting'));
+        const recordSubCat = window.dauNormalizeSubCategory(rec.SubCategory || (recordType === 'High Tea' ? 'High Tea' : ''));
+        const recordDocType = window.dauNormalizeDocType(rec.DocumentType || 'Guest Slip');
         const explicitSlipNo = String(rec.SlipNo || rec.slipNo || '').trim();
-        // A manually split slip must become its own History/Report group; legacy records without a Slip No. keep the old grouping.
-        const key = `${rec.DateFormatted}_${rec.Purpose}_${rec.ReqName}_${rec.Vendor}_${recordType}${explicitSlipNo ? '|SLIP:' + explicitSlipNo : ''}`;
+        const key = `${rec.DateFormatted}_${rec.Purpose}_${rec.ReqName}_${rec.Vendor}_${recordType}_${recordDocType}${explicitSlipNo ? '|SLIP:' + explicitSlipNo : ''}`;
         
         if(!slips[key]) {
             slips[key] = {
                 key: key, RawDateForSort: getSafeYMD(rec), DateFormatted: rec.DateFormatted, Time: rec.Time || '', 
-                Vendor: rec.Vendor, Vendors: new Set(), Purpose: rec.Purpose, ReqName: rec.ReqName, Type: recordType, Category: recordType,
-                ServedBy: rec.ServedBy, Location: rec.Location || '-', Timestamp: rec.Timestamp || 0,
+                Vendor: rec.Vendor, Vendors: new Set(), Purpose: rec.Purpose, ReqName: rec.ReqName,
+                BossName: rec.BossName || '', BossDepartment: rec.BossDepartment || '',
+                DepartmentCategory: rec.DepartmentCategory || rec.DeptCategory || 'Office',
+                Type: recordType, Category: recordType, SubCategory: recordSubCat, DocumentType: recordDocType,
+                ServedBy: rec.ServedBy, Location: rec.Location || '-', RoomName: rec.RoomName || '', ItemDetails: rec.ItemDetails || '',
+                Timestamp: rec.Timestamp || 0,
                 totalAmt: 0, itemCount: 0, items: [], idsToDelete: [], allTimes: new Set()
             };
         }
         if (rec.Timestamp && (!slips[key].Timestamp || rec.Timestamp < slips[key].Timestamp)) {
             slips[key].Timestamp = rec.Timestamp;
         }
+        if (!slips[key].SubCategory && recordSubCat) slips[key].SubCategory = recordSubCat;
+        if (!slips[key].RoomName && rec.RoomName) slips[key].RoomName = rec.RoomName;
+        if (!slips[key].BossName && rec.BossName) slips[key].BossName = rec.BossName;
 
         slips[key].items.push(rec);
-        // 🚨 ઍરેમાં ભેગા થયેલા નામ અલગ-અલગ સ્ટોર કરવા
         if (rec.Vendor) {
             rec.Vendor.split(',').forEach(v => slips[key].Vendors.add(v.trim()));
         }
-        if (rec.Time) slips[key].allTimes.add(rec.Time); // બધા ટાઈમ ભેગા કરો
+        if (rec.Time) slips[key].allTimes.add(rec.Time);
         slips[key].itemCount += 1;
         slips[key].totalAmt += Number(rec.Amount) || 0;
         slips[key].idsToDelete.push(rec);
-        slips[key].Time = Array.from(slips[key].allTimes).join(', '); // 12:10, 15:00 એ રીતે બતાવશે
+        slips[key].Time = Array.from(slips[key].allTimes).join(', ');
     });
 
     const slipsArray = Object.values(slips);
@@ -20719,7 +21316,6 @@ window.renderMgHistoryTable = function() {
         if (firstItem && firstItem.SlipNo) {
             slip.slipNo = firstItem.SlipNo;
         } else if (firstItem && firstItem.id) {
-            // Fallback for older entries
             slip.slipNo = firstItem.id.substring(firstItem.id.length - 5).toUpperCase();
         } else {
             slip.slipNo = Math.random().toString(36).substring(2, 7).toUpperCase();
@@ -20734,7 +21330,6 @@ window.renderMgHistoryTable = function() {
     let finalSlips = sortedSlips;
     if (selectedVendor !== 'ALL') {
         finalSlips = finalSlips.filter(slip => {
-            // 🚨 સિંગલ વેન્ડર પર ક્લિક કરવાથી તે વેન્ડર જે પણ ગ્રુપમાં હશે તે બધા દેખાડશે
             return Array.from(slip.Vendors).some(v => v === selectedVendor) || (slip.Vendor && slip.Vendor.includes(selectedVendor));
         });
     }
@@ -20746,24 +21341,42 @@ window.renderMgHistoryTable = function() {
         );
     }
 
+    const subCatFilter = document.getElementById('mgPopupSubCatFilter')?.value || 'ALL';
+    if (subCatFilter !== 'ALL') {
+        finalSlips = finalSlips.filter(slip => {
+            const sc = window.dauNormalizeSubCategory(slip.SubCategory || slip.items?.[0]?.SubCategory || '');
+            return sc.toLowerCase() === subCatFilter.toLowerCase();
+        });
+    }
+
+    const docTypeFilter = document.getElementById('mgPopupDocTypeFilter')?.value || 'ALL';
+    if (docTypeFilter !== 'ALL') {
+        finalSlips = finalSlips.filter(slip => window.dauNormalizeDocType(slip.DocumentType || slip.items?.[0]?.DocumentType || 'Guest Slip') === docTypeFilter);
+    }
+
     const purposePicker = document.getElementById('mgPopupPurposeFilter');
     const selectedPurpose = purposePicker ? purposePicker.value : 'ALL';
     if(selectedPurpose !== 'ALL') finalSlips = finalSlips.filter(slip => String(slip.Purpose || '') === selectedPurpose);
+
     const headPicker=document.getElementById('mgPopupHeadFilter'), selectedHead=headPicker?headPicker.value:'ALL';
     if(selectedHead!=='ALL') finalSlips=finalSlips.filter(slip=>{
-        const haystack=[slip.Purpose,slip.Type,slip.Location,slip.ReqName,...(slip.items||[]).map(x=>x.Item||x.name||'')].join(' ').toLowerCase();
+        const explicitDept = String(slip.DepartmentCategory || slip.items?.[0]?.DepartmentCategory || '').trim().toLowerCase();
+        if (explicitDept && explicitDept === selectedHead.toLowerCase()) return true;
+        const haystack=[explicitDept, slip.Purpose, slip.Type, slip.Location, slip.ReqName, slip.BossDepartment, ...(slip.items||[]).map(x=>x.Item||x.name||'')].join(' ').toLowerCase();
         const aliases={ 'sot':['sot','school of technology'], 'sol':['sol','school of law'], 'placement':['placement'], 'admission':['admission'], 'daiict society':['daiict society','da-iict society'], 'office':['office','administration','admin'] };
         return (aliases[selectedHead.toLowerCase()]||[selectedHead.toLowerCase()]).some(term=>haystack.includes(term));
     });
+
     const pantryPicker=document.getElementById('mgPopupPantryFilter'), selectedPantry=pantryPicker?pantryPicker.value:'ALL';
     if(selectedPantry!=='ALL') finalSlips=finalSlips.filter(slip=>String(slip.ServedBy||'').split(',').some(v=>v.trim()===selectedPantry));
+
     const locationPicker=document.getElementById('mgPopupLocationFilter'), selectedLocation=locationPicker?locationPicker.value:'ALL';
     if(selectedLocation!=='ALL') finalSlips=finalSlips.filter(slip=>String(slip.Location||'').split(',').some(v=>v.trim()===selectedLocation) || slip.items.some(it=>String(it.Location||it.location||'').split(',').some(v=>v.trim()===selectedLocation)));
 
     const searchTerms = searchQuery.split(/\s+/).filter(Boolean);
     if (searchTerms.length > 0) {
         finalSlips = finalSlips.filter(slip => {
-            const rowText = `${slip.slipNo} ${slip.Type} ${slip.DateFormatted} ${slip.Vendor} ${slip.Purpose} ${slip.ReqName} ${slip.Location} ${slip.ServedBy} ${slip.items.map(i=>i.Item || i.name || '').join(' ')}`.toLowerCase();
+            const rowText = `${slip.slipNo} ${slip.DocumentType} ${slip.Type} ${slip.SubCategory} ${slip.DepartmentCategory} ${slip.DateFormatted} ${slip.Vendor} ${slip.Purpose} ${slip.ReqName} ${slip.BossName} ${slip.Location} ${slip.RoomName} ${slip.ServedBy} ${slip.items.map(i=>(i.Item || i.name || '') + ' ' + (i.ItemDetails || '')).join(' ')}`.toLowerCase();
             return searchTerms.every(term => rowText.includes(term));
         });
     }
@@ -20779,7 +21392,6 @@ window.renderMgHistoryTable = function() {
     if(finalSlips.length === 0) {
         html = `<div style="text-align:center;padding:28px;color:#64748b;font-weight:700;background:#fff;border:1px solid #dbe3ed;border-radius:10px;">No meeting records found for current filters.</div>`;
     } else {
-        // Group by same purpose across consecutive calendar dates; individual guest slips remain separate rows.
         const toDate = (ymd) => { const p=String(ymd||'').split('-').map(Number); return p.length===3 ? Date.UTC(p[0],p[1]-1,p[2]) : 0; };
         const purposeBuckets = new Map();
         finalSlips.forEach(slip=>{
@@ -20808,15 +21420,15 @@ window.renderMgHistoryTable = function() {
         meetingGroups.sort((a,b)=>a.firstDay-b.firstDay || a.Purpose.localeCompare(b.Purpose));
         meetingGroups.forEach(group=>group.slips.sort((a,b)=>a.RawDateForSort.localeCompare(b.RawDateForSort) || a.Timestamp-b.Timestamp));
         html = `<div class="mg-history-table-wrap"><table class="mg-history-pro-table mg-history-itemized-table"><thead><tr>
-            <th style="width:38px;text-align:center"><input type="checkbox" title="Select all visible meetings" onchange="window.toggleAllMgLocationSlipSelection(this.checked)" style="width:15px;height:15px;margin:0"></th><th>Sr. No.</th><th>Date</th><th>Purpose / Meeting</th><th>Category</th><th>Vendor</th>
+            <th style="width:38px;text-align:center"><input type="checkbox" id="mgHistorySelectAllTable" title="Select all visible meetings" onchange="window.toggleAllMgLocationSlipSelection(this.checked)" style="width:15px;height:15px;margin:0"></th><th>Sr. No.</th><th>Date</th><th>Purpose / Meeting</th><th>Category & Doc</th><th>Vendor</th>
             <th>Req</th><th>Location</th><th>Item</th><th>Qty</th><th>Rate</th><th>Amount</th>
             <th>Total Amount</th><th>Actions</th>
         </tr></thead><tbody>`;
         let rowIndex=0;
         let serialNo=0;
-        meetingGroups.forEach((group,groupIndex)=>{
+        meetingGroups.forEach((group)=>{
             const dates=group.slips.map(x=>x.DateFormatted).filter((v,i,a)=>a.indexOf(v)===i);
-            html += `<tr class="mg-group-row"><td colspan="14">${safeStr(group.Purpose)} <span style="font-weight:600;color:#526783;margin-left:8px">${dates.length>1 ? dates[0]+' – '+dates[dates.length-1] : dates[0]||''}</span><span style="float:right;font-size:10px">${group.slips.length} Guest Slip(s)</span></td></tr>`;
+            html += `<tr class="mg-group-row"><td colspan="14">${safeStr(group.Purpose)} <span style="font-weight:600;color:#526783;margin-left:8px">${dates.length>1 ? dates[0]+' – '+dates[dates.length-1] : dates[0]||''}</span><span style="float:right;font-size:10px">${group.slips.length} Entry(ies)</span></td></tr>`;
             group.slips.forEach(slip=>{
                 const delData=encodeURIComponent(JSON.stringify(slip.idsToDelete)).replace(/'/g,'%27');
                 const itemsData=encodeURIComponent(JSON.stringify(slip)).replace(/'/g,'%27');
@@ -20828,6 +21440,13 @@ window.renderMgHistoryTable = function() {
                 const rowSpan=rows.length;
                 const slipTotal=rows.reduce((sum,item)=>sum+(Number(item.Amount ?? item.amount) || ((Number(item.Qty ?? item.qty)||0)*(Number(item.Rate ?? item.rate)||0))),0);
                 const physicalSlipChecked=(slip.items||[]).length>0 && slip.items.every(it=>it.PhysicalSlipChecked===true||it.physicalSlipChecked===true);
+                const docTypeVal = window.dauNormalizeDocType(slip.DocumentType || slip.items?.[0]?.DocumentType || 'Guest Slip');
+                const isBill = docTypeVal === 'Bill';
+                const docBadgeHtml = `<span class="mg-doc-pill ${isBill ? 'bill' : 'slip'}">${isBill ? '💵 Bill' : '🧾 Guest Slip'}</span>`;
+                const subCatText = window.dauNormalizeSubCategory(slip.SubCategory || slip.items?.[0]?.SubCategory || '');
+                const subCatBadgeHtml = subCatText ? `<span class="mg-subcat-pill">${safeStr(subCatText)}</span>` : '';
+                const locDisplay = safeStr(slip.Location || '-') + (slip.RoomName ? `<div style="font-size:9px;color:#475569;margin-top:2px;">Room: ${safeStr(slip.RoomName)}</div>` : '');
+
                 rows.forEach((item,itemIndex)=>{
                     const itemName=item.Item || item.name || '-';
                     const qty=item.Qty ?? item.qty ?? '-';
@@ -20842,11 +21461,11 @@ window.renderMgHistoryTable = function() {
                         if (!window.mgHistorySerialMap.has(meetingSerialKey)) window.mgHistorySerialMap.set(meetingSerialKey, ++serialNo);
                         html += `<td rowspan="${rowSpan}" class="mg-merged-cell mg-select-cell"><input type="checkbox" class="mg-location-slip-check" data-slip-index="${slipViewIndex}" onchange="window.toggleMgLocationSlipSelection(${slipViewIndex},this.checked)" aria-label="Select meeting" style="width:16px;height:16px;margin:0;accent-color:#0A56D0"></td><td rowspan="${rowSpan}" class="mg-merged-cell"><strong>${window.mgHistorySerialMap.get(meetingSerialKey)}</strong><div class="mg-slip-number">#${safeStr(String(slip.slipNo||'').split('-').pop())}</div></td>
                             <td rowspan="${rowSpan}" class="mg-merged-cell"><strong>${safeStr(dateText)}</strong></td>
-                            <td rowspan="${rowSpan}" class="mg-merged-cell"><strong>${safeStr(slip.Purpose||'-')}</strong></td>
-                            <td rowspan="${rowSpan}" class="mg-merged-cell"><span class="mg-category-pill">${safeStr(slip.Type||'Meeting')}</span><label style="display:flex;align-items:center;gap:5px;margin-top:6px;font-size:10px;font-weight:800;color:${(slip.items||[]).length && slip.items.every(it=>it.PhysicalSlipChecked===true||it.physicalSlipChecked===true)?'#047857':'#b45309'};white-space:nowrap"><input type="checkbox" ${((slip.items||[]).length && slip.items.every(it=>it.PhysicalSlipChecked===true||it.physicalSlipChecked===true))?'checked':''} onchange="window.toggleMgPhysicalSlipChecked('${itemsData}',this.checked)" style="width:15px;height:15px;margin:0;accent-color:#059669"> Physical Slip Checked</label></td>
+                            <td rowspan="${rowSpan}" class="mg-merged-cell"><strong>${safeStr(slip.Purpose||'-')}</strong><div style="font-size:9px;color:#64748b;margin-top:2px;">${safeStr(slip.DepartmentCategory||'Office')}</div></td>
+                            <td rowspan="${rowSpan}" class="mg-merged-cell"><div style="display:flex;flex-wrap:wrap;gap:3px;justify-content:center;">${docBadgeHtml}<span class="mg-category-pill">${safeStr(slip.Type||'Meeting')}</span>${subCatBadgeHtml}</div><label style="display:flex;align-items:center;justify-content:center;gap:4px;margin-top:5px;font-size:10px;font-weight:800;color:${physicalSlipChecked?'#047857':'#b45309'};white-space:nowrap"><input type="checkbox" ${physicalSlipChecked?'checked':''} onchange="window.toggleMgPhysicalSlipChecked('${itemsData}',this.checked)" style="width:14px;height:14px;margin:0;accent-color:#059669"> Physical Slip Checked</label></td>
                             <td rowspan="${rowSpan}" class="mg-merged-cell"><strong>${safeStr(vendorText)}</strong></td>
-                            <td rowspan="${rowSpan}" class="mg-merged-cell">${safeStr(slip.ReqName||'-')}</td>
-                            <td rowspan="${rowSpan}" class="mg-merged-cell">${safeStr(slip.Location||'-')}</td>`;
+                            <td rowspan="${rowSpan}" class="mg-merged-cell">${safeStr(slip.ReqName||'-')}${slip.BossName ? `<div style="font-size:9px;color:#64748b;">Boss: ${safeStr(slip.BossName)}</div>` : ''}</td>
+                            <td rowspan="${rowSpan}" class="mg-merged-cell">${locDisplay}</td>`;
                     }
                     html += `<td class="mg-item-name">${safeStr(itemName)}</td>
                         <td class="mg-number-cell">${safeStr(String(qty))}</td>
@@ -20867,7 +21486,7 @@ window.renderMgHistoryTable = function() {
             });
         });
         html += `</tbody></table></div>`;
-        // Mobile-only record cards: keep all fields readable without squeezing 14 columns.
+        // Mobile-only record cards
         html += `<div class="mg-mobile-cards">`;
         finalSlips.forEach((slip, mobileIndex) => {
             const delData=encodeURIComponent(JSON.stringify(slip.idsToDelete)).replace(/'/g,'%27');
@@ -20885,17 +21504,22 @@ window.renderMgHistoryTable = function() {
             const mobileTotal=slip.items.reduce((sum,it)=>sum+(Number(it.Amount ?? it.amount)||((Number(it.Qty ?? it.qty)||0)*(Number(it.Rate ?? it.rate)||0))),0);
             const viewIndex=finalSlips.indexOf(slip);
             const mobilePhysicalChecked=(slip.items||[]).length>0 && slip.items.every(it=>it.PhysicalSlipChecked===true||it.physicalSlipChecked===true);
+            const docTypeVal = window.dauNormalizeDocType(slip.DocumentType || slip.items?.[0]?.DocumentType || 'Guest Slip');
+            const isBill = docTypeVal === 'Bill';
+            const docBadgeHtml = `<span class="mg-doc-pill ${isBill ? 'bill' : 'slip'}">${isBill ? '💵 Bill' : '🧾 Guest Slip'}</span>`;
+            const subCatText = window.dauNormalizeSubCategory(slip.SubCategory || slip.items?.[0]?.SubCategory || '');
+            const catDisplay = safeStr(slip.Type || 'Meeting') + (subCatText ? ' · ' + safeStr(subCatText) : '');
             html += `<article class="mg-mobile-slip" style="${mobilePhysicalChecked?'background:#ecfdf5;border-left:4px solid #059669;':''}">
                 <div class="mg-mobile-slip-top">
                     <label class="mg-mobile-select"><input type="checkbox" class="mg-location-slip-check" data-slip-index="${viewIndex}" onchange="window.toggleMgLocationSlipSelection(${viewIndex},this.checked)"> Select</label>
-                    <strong>Sr. ${serial}</strong><b>Slip #${safeStr(String(slip.slipNo||'').split('-').pop())}</b><time>${safeStr(slip.DateFormatted || slip.RawDateForSort || '-')}</time>
+                    <strong>Sr. ${serial}</strong><b>#${safeStr(String(slip.slipNo||'').split('-').pop())}</b>${docBadgeHtml}<time>${safeStr(slip.DateFormatted || slip.RawDateForSort || '-')}</time>
                 </div>
                 <div class="mg-mobile-purpose" title="${safeStr(slip.Purpose||'-')}">${safeStr(slip.Purpose||'-')}</div>
                 <div class="mg-mobile-fields">
-                    <div><small>Category</small><strong>${safeStr(slip.Type||'Meeting')}</strong><label style="display:flex;align-items:center;gap:5px;margin-top:5px;font-size:10px;font-weight:800;color:${(slip.items||[]).length && slip.items.every(it=>it.PhysicalSlipChecked===true||it.physicalSlipChecked===true)?'#047857':'#b45309'}"><input type="checkbox" ${((slip.items||[]).length && slip.items.every(it=>it.PhysicalSlipChecked===true||it.physicalSlipChecked===true))?'checked':''} onchange="window.toggleMgPhysicalSlipChecked('${itemsData}',this.checked)" style="width:15px;height:15px;margin:0;accent-color:#059669"> Physical Slip Checked</label></div>
+                    <div><small>Category / Sub Cat (${safeStr(slip.DepartmentCategory||'Office')})</small><strong>${catDisplay}</strong><label style="display:flex;align-items:center;gap:4px;margin-top:4px;font-size:9px;font-weight:800;color:${mobilePhysicalChecked?'#047857':'#b45309'}"><input type="checkbox" ${mobilePhysicalChecked?'checked':''} onchange="window.toggleMgPhysicalSlipChecked('${itemsData}',this.checked)" style="width:14px;height:14px;margin:0;accent-color:#059669"> Physical Slip Checked</label></div>
                     <div><small>Vendor</small><strong title="${safeStr(slip.Vendor||'-')}">${safeStr(slip.Vendor||'-')}</strong></div>
-                    <div><small>Requested By</small><strong title="${safeStr(slip.ReqName||'-')}">${safeStr(slip.ReqName||'-')}</strong></div>
-                    <div><small>Location</small><strong title="${safeStr(slip.Location||'-')}">${safeStr(slip.Location||'-')}</strong></div>
+                    <div><small>Requested By${slip.BossName ? ' / Boss' : ''}</small><strong title="${safeStr(slip.ReqName||'-')}">${safeStr(slip.ReqName||'-')}${slip.BossName ? ' · ' + safeStr(slip.BossName) : ''}</strong></div>
+                    <div><small>Location${slip.RoomName ? ' / Room' : ''}</small><strong title="${safeStr(slip.Location||'-')}">${safeStr(slip.Location||'-')}${slip.RoomName ? ' (' + safeStr(slip.RoomName) + ')' : ''}</strong></div>
                 </div>
                 <div class="mg-mobile-items">${mobileItems}</div>
                 <div class="mg-mobile-total">Total Amount <b>₹${mobileTotal.toFixed(2)}</b></div>
@@ -20910,13 +21534,59 @@ window.renderMgHistoryTable = function() {
         });
         html += `</div>`;
     }
-    const totalMeetings=new Set(finalSlips.map(s=>`${s.RawDateForSort||''}|${String(s.Purpose||'').trim().toLocaleLowerCase()}`)).size;
-    const allVisibleItems=finalSlips.flatMap(slip=>(selectedRefresh!=='ALL'||selectedItem!=='ALL')?getVisibleItems(slip):slip.items);
-    const itemTotals={Tea:0,Coffee:0,Beverage:0,Snacks:0,Lunch:0,Dinner:0,Other:0,Total:0};
-    allVisibleItems.forEach(it=>{const q=Number(it.Qty??it.qty)||0;const c=classifyMgItem(it.Item||it.name);itemTotals[c]=(itemTotals[c]||0)+q;itemTotals.Total+=q});
-    html += `<div class="mg-history-totalbar"><span>Total Meetings / Events: <b>${totalMeetings}</b></span><span>Total Refreshment Qty: <b>${itemTotals.Total}</b></span><span>Tea: <b>${itemTotals.Tea}</b></span><span>Coffee: <b>${itemTotals.Coffee}</b></span><span>Other Beverages: <b>${itemTotals.Beverage}</b></span><span>Snacks / Breakfast: <b>${itemTotals.Snacks}</b></span><span>Lunch: <b>${itemTotals.Lunch}</b></span><span>Dinner: <b>${itemTotals.Dinner}</b></span><span>Other: <b>${itemTotals.Other}</b></span></div>`;
+
+    // Enhanced Summary / Total Bar with Grand Total + Separate Quantity Counts (Lunch, Dinner, Thali, Tea/Coffee, Snacks/High Tea)
+    const totalMeetings = new Set(finalSlips.map(s => `${s.RawDateForSort||''}|${String(s.Purpose||'').trim().toLocaleLowerCase()}`)).size;
+    let grandTotalAmount = 0, guestSlipCount = 0, billCount = 0;
+    let lunchQty = 0, dinnerQty = 0, thaliQty = 0, teaCoffeeQty = 0, snacksHighTeaQty = 0, totalQtyAll = 0;
+
+    finalSlips.forEach(slip => {
+        const dt = window.dauNormalizeDocType(slip.DocumentType || slip.items?.[0]?.DocumentType || 'Guest Slip');
+        if (dt === 'Bill') billCount++; else guestSlipCount++;
+        const slipSubCat = window.dauNormalizeSubCategory(slip.SubCategory || slip.items?.[0]?.SubCategory || '').toLowerCase();
+        const slipCat = String(slip.Type || '').toLowerCase();
+        const itemsList = (selectedRefresh !== 'ALL' || selectedItem !== 'ALL') ? getVisibleItems(slip) : (slip.items || []);
+
+        itemsList.forEach(it => {
+            const q = Number(it.Qty ?? it.qty) || 0;
+            const rt = Number(it.Rate ?? it.rate) || 0;
+            const am = Number(it.Amount ?? it.amount);
+            grandTotalAmount += (Number.isFinite(am) && (it.Amount != null || it.amount != null)) ? am : (q * rt);
+            totalQtyAll += q;
+
+            const nm = String(it.Item || it.name || '').toLowerCase();
+            const det = String(it.ItemDetails || '').toLowerCase();
+            const txt = `${nm} ${det}`;
+            const itSub = window.dauNormalizeSubCategory(it.SubCategory || slipSubCat || '').toLowerCase();
+
+            const isThali = /thali|thaali|થાળી/.test(txt);
+            const isDinner = /dinner/.test(txt) || itSub === 'dinner';
+            const isLunch = /lunch/.test(txt) || itSub === 'lunch' || (isThali && !isDinner) || (/meal|food plate/.test(txt) && !isDinner);
+            const isHighTeaName = /high\s*tea|hightea/.test(nm);
+            const isTeaCoffee = !isHighTeaName && (/green tea|black tea|lemon tea|masala tea|\btea\b|chai|coffee/.test(nm) || (itSub === 'tea/coffee' && !isThali && !isLunch && !isDinner));
+            const isSnack = isHighTeaName || /snack|breakfast|poha|idli|vada|sandwich|cookie|biscuit|samosa|dhokla|khaman|kachori|puff|upma|bonda|farsan|pastry|cake|wafer|khakhra|thepla|muthiya|handvo|pakoda|bhajiya|pav bhaji|chole/.test(txt) || ((itSub === 'high tea' || itSub === 'snacks' || itSub === 'breakfast' || itSub === 'tea, coffee & snacks' || slipCat === 'high tea') && !isTeaCoffee && !isLunch && !isDinner && !isThali);
+
+            if (isThali) thaliQty += q;
+            if (isLunch) lunchQty += q;
+            if (isDinner) dinnerQty += q;
+            if (isTeaCoffee) teaCoffeeQty += q;
+            if (isSnack) snacksHighTeaQty += q;
+        });
+    });
+
+    html += `<div class="mg-history-totalbar mg-totalbar-v99">
+        <span class="mg-tot-amt">💰 Total Amount: <b>₹${grandTotalAmount.toFixed(2)}</b></span>
+        <span>📅 Meetings: <b>${totalMeetings}</b> (🧾 ${guestSlipCount} · 💵 ${billCount})</span>
+        <span>🍛 Lunch: <b>${lunchQty}</b></span>
+        <span>🍽️ Dinner: <b>${dinnerQty}</b></span>
+        <span>🥘 Thali (થાળી): <b>${thaliQty}</b></span>
+        <span>☕ Tea / Coffee: <b>${teaCoffeeQty}</b></span>
+        <span>🍪 Snacks / High Tea: <b>${snacksHighTeaQty}</b></span>
+        <span>📦 Total Qty: <b>${totalQtyAll}</b></span>
+    </div>`;
     if(containerMain) containerMain.innerHTML = html;
     if(containerPopup) containerPopup.innerHTML = html;
+    if(typeof window.updateMgBulkToolbar === 'function') window.updateMgBulkToolbar();
 };
 
 
@@ -20947,6 +21617,10 @@ window.renderMgHistoryTable = function() {
                 const initBossDept = slip.BossDepartment || firstRec.BossDepartment || '';
                 const initRoomName = slip.RoomName || firstRec.RoomName || '';
                 const initItemDetails = slip.ItemDetails || firstRec.ItemDetails || '';
+                const initCategory = window.dauGetMeetingCategory(slip.Type || slip.Category || firstRec.Type || firstRec.Category || 'Meeting');
+                const initSubCat = window.dauNormalizeSubCategory(slip.SubCategory || firstRec.SubCategory || (initCategory === 'High Tea' ? 'High Tea' : 'Tea, Coffee & Snacks'));
+                const initDocType = window.dauNormalizeDocType(slip.DocumentType || firstRec.DocumentType || 'Guest Slip');
+                const initDeptCat = slip.DepartmentCategory || firstRec.DepartmentCategory || 'Office';
                 const venueOptions = (typeof venueList!=='undefined' ? venueList : []).map(v=>`<option value="${escAttr(v.name)}"></option>`).join('');
                 const itemRowsHtml = (slip.items||[]).map((it,i)=>`
                     <tr class="qmg-table-item" data-index="${i}">
@@ -20966,6 +21640,8 @@ window.renderMgHistoryTable = function() {
                       <tr><th>Boss Dept.</th><td><input id="qmg-bossdept" value="${escAttr(initBossDept)}"></td><th>Purpose</th><td><input id="qmg-purpose" value="${escAttr(slip.Purpose)}"></td></tr>
                       <tr><th>Served By</th><td><input id="qmg-served" value="${escAttr(slip.ServedBy)}"></td><th>Building</th><td><input id="qmg-venue" list="qmg-venues" value="${escAttr(slip.Location)}"><datalist id="qmg-venues">${venueOptions}</datalist></td></tr>
                       <tr><th>Room No.</th><td><input id="qmg-room" value="${escAttr(initRoomName)}"></td><th>Item Details</th><td><input id="qmg-itemdetails" value="${escAttr(initItemDetails)}"></td></tr>
+                      <tr><th>Category</th><td><select id="qmg-category" style="margin:0;height:30px;min-height:30px;padding:2px 6px;font-size:11px;"><option value="Meeting" ${initCategory==='Meeting'?'selected':''}>Meeting</option><option value="Event" ${initCategory==='Event'?'selected':''}>Event</option><option value="Workshop" ${initCategory==='Workshop'?'selected':''}>Workshop</option></select></td><th>Sub Category</th><td><select id="qmg-subcat" style="margin:0;height:30px;min-height:30px;padding:2px 6px;font-size:11px;"><option value="Tea, Coffee & Snacks" ${initSubCat==='Tea, Coffee & Snacks'?'selected':''}>Tea, Coffee & Snacks</option><option value="High Tea" ${initSubCat==='High Tea'?'selected':''}>High Tea</option><option value="Lunch" ${initSubCat==='Lunch'?'selected':''}>Lunch</option><option value="Dinner" ${initSubCat==='Dinner'?'selected':''}>Dinner</option></select></td></tr>
+                      <tr><th>Doc Type</th><td><select id="qmg-doctype" style="margin:0;height:30px;min-height:30px;padding:2px 6px;font-size:11px;"><option value="Guest Slip" ${initDocType==='Guest Slip'?'selected':''}>🧾 Guest Slip</option><option value="Bill" ${initDocType==='Bill'?'selected':''}>💵 Bill</option></select></td><th>Department</th><td><select id="qmg-dept" style="margin:0;height:30px;min-height:30px;padding:2px 6px;font-size:11px;"><option value="Office" ${initDeptCat==='Office'?'selected':''}>Office</option><option value="Placement" ${initDeptCat==='Placement'?'selected':''}>Placement</option><option value="SoL" ${initDeptCat==='SoL'?'selected':''}>SoL</option><option value="SoT" ${initDeptCat==='SoT'?'selected':''}>SoT</option><option value="Admission" ${initDeptCat==='Admission'?'selected':''}>Admission</option><option value="DAIICT Society" ${initDeptCat==='DAIICT Society'?'selected':''}>DAIICT Society</option></select></td></tr>
                       <tr><th>Physical Slip</th><td colspan="3"><label style="display:flex;align-items:center;gap:8px;font-weight:700;color:#047857"><input id="qmg-physical-checked" type="checkbox" ${((slip.items||[]).length && slip.items.every(it=>it.PhysicalSlipChecked===true||it.physicalSlipChecked===true))?'checked':''} style="width:18px;height:18px"> Physical Slip Checked</label></td></tr>
                     </tbody></table>
                     <div class="mg-quick-items-title" style="display:flex;align-items:center;justify-content:space-between;gap:10px">Items & Vendor Details <button type="button" id="qmg-add-item" class="sm" style="background:#0A56D0;color:#fff;border:0;white-space:nowrap">＋ Add New Item</button></div>
@@ -21038,8 +21714,10 @@ window.renderMgHistoryTable = function() {
                             updates['meetingsGuestsRecords/'+oldRec.id]=null;
                         }
                     });
-                    const slipCategory = slip.Type || slip.Category || firstRec.Type || firstRec.Category || 'Meeting';
-                    const slipDeptCat = slip.DepartmentCategory || firstRec.DepartmentCategory || 'Office';
+                    const slipCategory = modal.querySelector('#qmg-category')?.value || slip.Type || slip.Category || firstRec.Type || firstRec.Category || 'Meeting';
+                    const slipSubCategory = modal.querySelector('#qmg-subcat')?.value || slip.SubCategory || firstRec.SubCategory || 'Tea, Coffee & Snacks';
+                    const slipDocType = window.dauNormalizeDocType(modal.querySelector('#qmg-doctype')?.value || slip.DocumentType || firstRec.DocumentType || 'Guest Slip');
+                    const slipDeptCat = modal.querySelector('#qmg-dept')?.value || slip.DepartmentCategory || firstRec.DepartmentCategory || 'Office';
                     const slipNoVal = firstRec.SlipNo || slip.slipNo || '';
 
                     itemRows.forEach(r=>{
@@ -21066,6 +21744,12 @@ window.renderMgHistoryTable = function() {
                             updates[base+'Rate']=r.Rate;
                             updates[base+'Amount']=amount;
                             updates[base+'Vendor']=r.Vendor;
+                            updates[base+'Type']=slipCategory;
+                            updates[base+'Category']=slipCategory;
+                            updates[base+'isEvent']=slipCategory==='Event';
+                            updates[base+'SubCategory']=slipSubCategory;
+                            updates[base+'DocumentType']=slipDocType;
+                            updates[base+'DepartmentCategory']=slipDeptCat;
                             updates[base+'PhysicalSlipChecked']=physicalChecked;
                         } else if(eventParents.size === 0) {
                             // Newly added row on a meetingsGuestsRecords slip
@@ -21077,6 +21761,7 @@ window.renderMgHistoryTable = function() {
                                 Item:r.Item, Qty:r.Qty, Rate:r.Rate, Amount:amount, Unit:'Nos', Vendor:r.Vendor,
                                 PhysicalSlipChecked:physicalChecked, Status:'Approved', Timestamp:Date.now(),
                                 isEvent:slipCategory==='Event', Type:slipCategory, Category:slipCategory,
+                                SubCategory:slipSubCategory, DocumentType:slipDocType,
                                 SlipNo:slipNoVal
                             };
                         }
@@ -21101,8 +21786,8 @@ window.renderMgHistoryTable = function() {
                         }
                     });
                     itemRows.forEach(r => {
-                        if (r.Vendor && r.Item && Number.isFinite(Number(r.Rate)) && Number(r.Rate) >= 0) {
-                            window.upsertVendorCatalogRate(r.Vendor, r.Item, r.Rate, updates);
+                        if (r.Vendor && r.Item && Number.isFinite(Number(r.Rate)) && Number(r.Rate) >= 0 && window.isItemInVendorCatalog(r.Vendor, r.Item)) {
+                            window.upsertVendorCatalogRate(r.Vendor, r.Item, r.Rate, updates, false);
                         }
                     });
                     if(venue && typeof venueList!=='undefined' && !venueList.some(v=>String(v.name||'').trim().toLowerCase()===venue.toLowerCase())){
@@ -21117,14 +21802,18 @@ window.renderMgHistoryTable = function() {
             };
             window.toggleMgLocationSlipSelection = function(index, checked) {
                 if(!window.mgSelectedLocationSlipIndexes) window.mgSelectedLocationSlipIndexes=new Set();
-                if(checked) window.mgSelectedLocationSlipIndexes.add(Number(index));
-                else window.mgSelectedLocationSlipIndexes.delete(Number(index));
+                const idx = Number(index);
+                if(checked) window.mgSelectedLocationSlipIndexes.add(idx);
+                else window.mgSelectedLocationSlipIndexes.delete(idx);
+                document.querySelectorAll(`#mgHistoryPopupOverlay .mg-location-slip-check[data-slip-index="${idx}"]`).forEach(cb => { cb.checked = !!checked; });
+                if(typeof window.updateMgBulkToolbar === 'function') window.updateMgBulkToolbar();
             };
             window.toggleAllMgLocationSlipSelection = function(checked) {
                 const rows=window.mgCurrentViewSlips||[];
                 window.mgSelectedLocationSlipIndexes=new Set();
                 if(checked) rows.forEach((_,i)=>window.mgSelectedLocationSlipIndexes.add(i));
                 document.querySelectorAll('#mgHistoryPopupOverlay .mg-location-slip-check').forEach(cb=>cb.checked=!!checked);
+                if(typeof window.updateMgBulkToolbar === 'function') window.updateMgBulkToolbar();
             };
 
             // Bulk location correction: select rows in the history table, then update together.
@@ -21378,7 +22067,7 @@ window.viewMgSlip = function(encodedData) {
 
     const content = `
         <div class="slip-card" id="mgSlipPrintableArea" style="background:#fff; border:1px dashed #94a3b8; border-radius:2px; padding:12px; margin:auto; max-width:400px; font-family: 'Courier New', monospace; color:#000;">
-            <div class="slip-header" style="text-align:center; font-weight:bold; font-size:16px; text-decoration:underline; margin-bottom:4px;">GUEST SLIP</div>
+            <div class="slip-header" style="text-align:center; font-weight:bold; font-size:16px; text-decoration:underline; margin-bottom:4px;">${window.dauNormalizeDocType(slip.DocumentType || slip.items?.[0]?.DocumentType || 'Guest Slip').toUpperCase()}</div>
             <div style="text-align:center; font-size:12px; font-weight:bold; margin-bottom:10px; color:#d97706;">Slip No: #${slip.slipNo}</div>
             
             <div style="display:flex; justify-content:space-between; font-size:11px; margin-bottom:10px;">
@@ -21414,7 +22103,8 @@ window.viewMgSlip = function(encodedData) {
                 ${slip.BossDepartment ? `<div><b>Boss Department:</b> ${slip.BossDepartment}</div>` : ''}
                 ${slip.RoomName ? `<div><b>Room:</b> ${slip.RoomName}</div>` : ''}
                 ${slip.ItemDetails ? `<div><b>Item Details / Menu:</b> ${slip.ItemDetails}</div>` : ''}
-                <div><b>Category:</b> ${safeStr(window.dauGetMeetingCategory(slip.Type || slip.Category || slip.items?.[0]?.Type || 'Meeting'))}</div>
+                <div><b>Document Type:</b> ${safeStr(window.dauNormalizeDocType(slip.DocumentType || slip.items?.[0]?.DocumentType || 'Guest Slip'))}</div>
+                <div><b>Category:</b> ${safeStr(window.dauGetMeetingCategory(slip.Type || slip.Category || slip.items?.[0]?.Type || 'Meeting'))}${(slip.SubCategory || slip.items?.[0]?.SubCategory) ? ' · <b>Sub Cat:</b> ' + safeStr(slip.SubCategory || slip.items?.[0]?.SubCategory) : ''}</div>
                 <div><b>Purpose:</b> ${slip.Purpose}</div>
                 <div><b>Served By:</b> ${slip.ServedBy}</div>
             </div>
@@ -21798,7 +22488,13 @@ window.saveInlineSlip = function() {
                     const editInp = document.getElementById('mgEditModeSlipIds');
                     if(editInp) editInp.value = JSON.stringify(slip.idsToDelete);
                     const categorySelect = document.getElementById('mgEntryType');
-                    if(categorySelect) categorySelect.value = window.dauGetMeetingCategory(slip.Type || slip.Category || slip.items?.[0]?.Type || 'Meeting');
+                    const rawCat = window.dauGetMeetingCategory(slip.Type || slip.Category || slip.items?.[0]?.Type || 'Meeting');
+                    if(categorySelect) categorySelect.value = (rawCat === 'High Tea' ? 'Meeting' : rawCat);
+                    const subCatSelect = document.getElementById('mgSubCategory');
+                    const rawSubCat = window.dauNormalizeSubCategory(slip.SubCategory || slip.items?.[0]?.SubCategory || (rawCat === 'High Tea' ? 'High Tea' : 'Tea, Coffee & Snacks'));
+                    if(subCatSelect && rawSubCat) subCatSelect.value = rawSubCat;
+                    const docTypeSelect = document.getElementById('mgDocumentType');
+                    if(docTypeSelect) docTypeSelect.value = window.dauNormalizeDocType(slip.DocumentType || slip.items?.[0]?.DocumentType || 'Guest Slip');
                     const deptSelect = document.getElementById('mgDepartmentCategory');
                     if(deptSelect) deptSelect.value = slip.DepartmentCategory || slip.DeptCategory || slip.items?.[0]?.DepartmentCategory || 'Office';
                     if (typeof window.saveMgFormDraft === 'function') window.saveMgFormDraft();
@@ -24862,7 +25558,94 @@ select.dau-custom-select-source{
   function applyColumns(){const t=table();if(!t)return;const ids=colIds();const mobile=isMobile();const maxStart=Math.max(0,Math.ceil(ids.length/4-1)*4);const start=Math.max(0,Math.min(maxStart,Math.floor((window.mgMobileColumnIndex||0)/4)*4));window.mgMobileColumnIndex=mobile?start:0;const visible=new Set(mobile?ids.slice(start,start+4):ids);t.querySelectorAll('td[data-col]').forEach(td=>{td.classList.toggle('mg-mobile-hidden-cell',mobile&&!visible.has(td.dataset.col));});const nav=document.getElementById('mgMobileColumnNav');if(nav){nav.style.display=mobile?'flex':'none';}const label=document.getElementById('mgMobileColumnLabel');if(label)label.textContent=mobile?`Entries ${ids.length?start+1:0}–${Math.min(start+4,ids.length)} of ${ids.length}`:`${ids.length} entries`;const prev=document.getElementById('mgMobilePrevCol'),next=document.getElementById('mgMobileNextCol');if(prev)prev.disabled=!mobile||start<=0;if(next)next.disabled=!mobile||start+4>=ids.length;}
   window.mgMoveMobileColumn=movePage;window.mgApplyMobileColumnView=applyColumns;window.mgBindSpreadsheetTools=bind;
   window.mgSheetAction=async function(action){const td=selected();if(action==='copy')return copy(false);if(action==='cut')return copy(true);if(action==='paste')return paste();if(action==='undo'){if(!undoStack.length)return;redoStack.push(capture());restore(undoStack.pop());return;}if(action==='redo'){if(!redoStack.length)return;undoStack.push(capture());restore(redoStack.pop());return;}if(action==='add'){saveUndo();if(window.addMgRow)window.addMgRow();applyColumns();return;}if(action==='delete'){if(!td)return;const id=td.dataset.col;if(!id)return;if(colIds().length<=1)return;saveUndo();document.querySelectorAll('.col-cell-'+id).forEach(x=>x.remove());activeCell=null;applyColumns();if(window.calcMgGrandTotal)window.calcMgGrandTotal();return;}if(action==='find'){const q=prompt('Find text in Meetings & Guests:');if(!q)return;const found=Array.from(table()?.querySelectorAll('.mg-cmp-inp')||[]).find(el=>String(el.value).toLowerCase().includes(q.toLowerCase()));if(found){setActive(found.closest('td'));found.focus({preventScroll:true});found.scrollIntoView({block:'nearest',inline:'nearest'});}else if(window.appAlert)appAlert('Find','No matching entry found.');else alert('No matching entry found.');}};
-  function bind(){const t=table();if(!t||t===lastBoundTable)return;lastBoundTable=t;undoStack=[];redoStack=[];t.addEventListener('focusin',e=>{const td=e.target.closest('td[data-col]');if(td){activeCell=td;focusSnapshot=capture();setActive(td);}});t.addEventListener('pointerdown',e=>{const td=e.target.closest('td[data-col]');if(td){activeCell=td;setActive(td);}});t.addEventListener('input',e=>{if(e.target.matches('.mg-cmp-inp')){if(!t.dataset.undoPending){if(focusSnapshot)undoStack.push(focusSnapshot);else saveUndo();if(undoStack.length>60)undoStack.shift();redoStack=[];t.dataset.undoPending='1';setTimeout(()=>{t.dataset.undoPending='';focusSnapshot=capture();},350);}}});t.addEventListener('keydown',async e=>{if(!(e.ctrlKey||e.metaKey))return;const k=e.key.toLowerCase();if(k==='c'){e.preventDefault();await copy(false);}else if(k==='x'){e.preventDefault();await copy(true);}else if(k==='v'){e.preventDefault();await paste();}else if(k==='z'){e.preventDefault();window.mgSheetAction('undo');}else if(k==='y'){e.preventDefault();window.mgSheetAction('redo');}});applyColumns();}
+  function selectCellText(el){if(!el||el.tagName!=='INPUT')return;const tp=(el.type||'text').toLowerCase();if(tp==='text'||tp==='search'||tp==='number'||tp==='tel'){try{el.select();}catch(err){}}}
+  function moveCellByArrow(curTd, dr, dc){
+    const t=table(); if(!t||!curTd) return false;
+    const rows=Array.from(t.rows);
+    let r=rows.indexOf(curTd.parentElement);
+    const curRowCells=Array.from(curTd.parentElement.querySelectorAll('td[data-col]'));
+    let c=curRowCells.indexOf(curTd);
+    if(r<0||c<0) return false;
+    for(let step=1; step<=Math.max(rows.length, curRowCells.length); step++){
+      const nr=r+dr*step, nc=c+dc*step;
+      if(nr<0||nr>=rows.length||nc<0||nc>=curRowCells.length) return false;
+      const targetRow=rows[nr];
+      if(!targetRow || targetRow.id==='tr_action' || window.getComputedStyle(targetRow).display==='none') continue;
+      const targetCells=Array.from(targetRow.querySelectorAll('td[data-col]'));
+      const targetTd=targetCells[nc];
+      if(!targetTd || targetTd.classList.contains('mg-mobile-hidden-cell')) continue;
+      const el=editable(targetTd);
+      if(!el) continue;
+      const ac=document.getElementById('mgGlobalSmartAcList'); if(ac) ac.style.display='none';
+      window._mgSkipAcOnNav=true;
+      setActive(targetTd);
+      el.focus({preventScroll:true});
+      selectCellText(el);
+      el.scrollIntoView({block:'nearest',inline:'nearest'});
+      setTimeout(()=>{window._mgSkipAcOnNav=false;}, 60);
+      return true;
+    }
+    return false;
+  }
+  function bind(){
+    const t=table();if(!t||t===lastBoundTable)return;lastBoundTable=t;undoStack=[];redoStack=[];
+    t.addEventListener('focusin',e=>{
+      const td=e.target.closest('td[data-col]');
+      if(td){
+        activeCell=td;focusSnapshot=capture();setActive(td);
+        if(e.target.matches('.mg-cmp-inp')){
+          e.target._mgJustFocused=true;
+          selectCellText(e.target);
+          setTimeout(()=>{ if(document.activeElement===e.target) selectCellText(e.target); }, 0);
+        }
+      }
+    });
+    t.addEventListener('mouseup',e=>{
+      if(e.target.matches('.mg-cmp-inp') && e.target._mgJustFocused){
+        e.target._mgJustFocused=false;
+        e.preventDefault();
+        selectCellText(e.target);
+      }
+    });
+    t.addEventListener('click',e=>{
+      if(e.target.matches('.mg-cmp-inp') && e.target._mgJustFocused){
+        e.target._mgJustFocused=false;
+        selectCellText(e.target);
+      }
+    });
+    t.addEventListener('pointerdown',e=>{const td=e.target.closest('td[data-col]');if(td){activeCell=td;setActive(td);}});
+    t.addEventListener('input',e=>{if(e.target.matches('.mg-cmp-inp')){if(!t.dataset.undoPending){if(focusSnapshot)undoStack.push(focusSnapshot);else saveUndo();if(undoStack.length>60)undoStack.shift();redoStack=[];t.dataset.undoPending='1';setTimeout(()=>{t.dataset.undoPending='';focusSnapshot=capture();},350);}}});
+    t.addEventListener('keydown',async e=>{
+      const td=e.target.closest('td[data-col]');
+      if((e.ctrlKey||e.metaKey)){
+        const k=e.key.toLowerCase();
+        if(k==='c'){e.preventDefault();await copy(false);}
+        else if(k==='x'){e.preventDefault();await copy(true);}
+        else if(k==='v'){e.preventDefault();await paste();}
+        else if(k==='z'){e.preventDefault();window.mgSheetAction('undo');}
+        else if(k==='y'){e.preventDefault();window.mgSheetAction('redo');}
+        return;
+      }
+      if(!td || e.altKey) return;
+      const el=e.target;
+      if(e.key==='ArrowUp'){e.preventDefault();moveCellByArrow(td,-1,0);return;}
+      if(e.key==='ArrowDown' || (e.key==='Enter' && el.matches('.mg-cmp-inp'))){e.preventDefault();moveCellByArrow(td,1,0);return;}
+      if(e.key==='ArrowLeft' || e.key==='ArrowRight'){
+        const dir=e.key==='ArrowLeft'?-1:1;
+        const tp=(el.type||'text').toLowerCase();
+        if(tp==='date'||tp==='time'||el.readOnly){
+          e.preventDefault(); moveCellByArrow(td,0,dir); return;
+        }
+        const val=String(el.value||'');
+        const s=el.selectionStart, en=el.selectionEnd;
+        const allSelected=(s===0 && en===val.length);
+        if(val==='' || allSelected || (dir===-1 && s===0 && en===0) || (dir===1 && s===val.length && en===val.length)){
+          e.preventDefault(); moveCellByArrow(td,0,dir);
+        }
+      }
+    });
+    applyColumns();
+  }
   // Bind directly to the existing table. Avoid a document-wide MutationObserver:
   // it rescanned every spreadsheet cell after unrelated page updates and could freeze phones.
   window.addEventListener('resize',applyColumns,{passive:true});
@@ -27100,6 +27883,482 @@ table.pbr-delivery-tbl tr.pbr-total-row td {
   #adminReportDetailView .ard-field input,
   #adminReportDetailView .ard-field select { font-size: 8px !important; }
   #adminReportDetailView .ard-step-btn { width: 12px !important; min-width: 12px !important; flex: 0 0 12px !important; }
+}
+</style>
+
+<style id="dau-meetings-form-and-history-v1099">
+/* =====================================================================
+   DAU PANTRY SERVICE - MEETINGS FORM & HISTORY UPGRADE (v1.0.99)
+   ===================================================================== */
+
+/* 1. Meeting Form Selector Row (Dept, Category, Doc Type, Sub Category) */
+#adminScreen .mg-category-selector-row.mg-meta-selectors-v99,
+#pantryScreen .mg-category-selector-row.mg-meta-selectors-v99 {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  align-items: center !important;
+  gap: 3px 6px !important;
+  padding: 4px 6px !important;
+  margin: 0 !important;
+  overflow: hidden !important;
+}
+#adminScreen .mg-meta-selectors-v99 .mg-sel-pair,
+#pantryScreen .mg-meta-selectors-v99 .mg-sel-pair {
+  display: grid !important;
+  grid-template-columns: auto minmax(0, 1fr) !important;
+  align-items: center !important;
+  gap: 4px !important;
+  min-width: 0 !important;
+}
+#adminScreen .mg-meta-selectors-v99 label,
+#pantryScreen .mg-meta-selectors-v99 label {
+  font-size: 9.5px !important;
+  font-weight: 800 !important;
+  color: #1E40AF !important;
+  margin: 0 !important;
+  white-space: nowrap !important;
+}
+#adminScreen .mg-meta-selectors-v99 select,
+#pantryScreen .mg-meta-selectors-v99 select {
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  height: 25px !important;
+  min-height: 25px !important;
+  margin: 0 !important;
+  padding: 1px 14px 1px 5px !important;
+  font-size: 10.5px !important;
+  font-weight: 700 !important;
+  border-radius: 5px !important;
+}
+
+@media (min-width: 900px) {
+  #adminScreen .mg-form-layout,
+  #pantryScreen .mg-form-layout {
+    grid-template-columns: minmax(0, 1fr) 345px !important;
+  }
+}
+
+@media (max-width: 899px) {
+  #adminScreen .mg-form-layout,
+  #pantryScreen .mg-form-layout {
+    grid-template-rows: 30px 26px 54px minmax(0, 1fr) !important;
+  }
+  #adminScreen .mg-category-selector-row.mg-meta-selectors-v99,
+  #pantryScreen .mg-category-selector-row.mg-meta-selectors-v99 {
+    height: 54px !important;
+    min-height: 54px !important;
+    padding: 3px 5px !important;
+    gap: 3px 6px !important;
+  }
+  #adminScreen .mg-meta-selectors-v99 label,
+  #pantryScreen .mg-meta-selectors-v99 label {
+    font-size: 8.5px !important;
+  }
+  #adminScreen .mg-meta-selectors-v99 select,
+  #pantryScreen .mg-meta-selectors-v99 select {
+    height: 22px !important;
+    min-height: 22px !important;
+    font-size: 9.5px !important;
+    padding: 0 12px 0 4px !important;
+  }
+}
+
+/* 2. History Doc Type & Sub Category Badges */
+.mg-doc-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  font-size: 9.5px;
+  font-weight: 800;
+  white-space: nowrap;
+  line-height: 1.2;
+}
+.mg-doc-pill.slip {
+  background: #DBEAFE;
+  color: #1E40AF;
+  border: 1px solid #93C5FD;
+}
+.mg-doc-pill.bill {
+  background: #FEF3C7;
+  color: #92400E;
+  border: 1px solid #FCD34D;
+}
+.mg-subcat-pill {
+  display: inline-block;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: #F3E8FF;
+  color: #6B21A8;
+  border: 1px solid #DDD6FE;
+  font-size: 9.5px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+/* 3. History Filters Clean 2-Line Grid Layout (v1.0.100 — high specificity, zero wrapping to 3rd line) */
+#mgHistoryPopupOverlay .mg-history-filter-shell {
+  overflow: visible !important;
+  white-space: normal !important;
+  padding: 0 !important;
+  width: 100% !important;
+  max-width: 100% !important;
+}
+#mgHistoryPopupOverlay .mg-history-filter-shell .mg-history-filters.mg-history-filters-v99 {
+  display: grid !important;
+  grid-template-columns: repeat(8, minmax(0, 1fr)) !important;
+  gap: 6px !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  align-items: center !important;
+  overflow: visible !important;
+  box-sizing: border-box !important;
+}
+/* Override all legacy fixed-width & grid-span ID rules cleanly */
+#mgHistoryPopupOverlay .mg-history-filter-shell .mg-history-filters.mg-history-filters-v99 > #mgPopupMonthFilter,
+#mgHistoryPopupOverlay .mg-history-filter-shell .mg-history-filters.mg-history-filters-v99 > #mgPopupFromDate,
+#mgHistoryPopupOverlay .mg-history-filter-shell .mg-history-filters.mg-history-filters-v99 > #mgPopupToDate,
+#mgHistoryPopupOverlay .mg-history-filter-shell .mg-history-filters.mg-history-filters-v99 > #mgPopupHeadFilter,
+#mgHistoryPopupOverlay .mg-history-filter-shell .mg-history-filters.mg-history-filters-v99 > #mgPopupTypeFilter,
+#mgHistoryPopupOverlay .mg-history-filter-shell .mg-history-filters.mg-history-filters-v99 > #mgPopupSubCatFilter,
+#mgHistoryPopupOverlay .mg-history-filter-shell .mg-history-filters.mg-history-filters-v99 > #mgPopupDocTypeFilter,
+#mgHistoryPopupOverlay .mg-history-filter-shell .mg-history-filters.mg-history-filters-v99 > #mgPopupLocationFilter,
+#mgHistoryPopupOverlay .mg-history-filter-shell .mg-history-filters.mg-history-filters-v99 > #mgPopupPurposeFilter,
+#mgHistoryPopupOverlay .mg-history-filter-shell .mg-history-filters.mg-history-filters-v99 > #mgPopupVendorFilter,
+#mgHistoryPopupOverlay .mg-history-filter-shell .mg-history-filters.mg-history-filters-v99 > #mgPopupPantryFilter,
+#mgHistoryPopupOverlay .mg-history-filter-shell .mg-history-filters.mg-history-filters-v99 > #mgPopupSearchFilter {
+  display: block !important;
+  flex: none !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  height: 31px !important;
+  min-height: 31px !important;
+  margin: 0 !important;
+  padding: 4px 8px !important;
+  font-size: 11px !important;
+  line-height: 1.2 !important;
+  border: 1px solid #CBD5E1 !important;
+  border-radius: 6px !important;
+  background-color: #F8FAFC !important;
+  box-sizing: border-box !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+#mgHistoryPopupOverlay .mg-history-filter-shell .mg-history-filters.mg-history-filters-v99 > select {
+  padding-right: 22px !important;
+}
+#mgHistoryPopupOverlay .mg-history-filter-shell .mg-history-filters.mg-history-filters-v99 > button.mg-filter-action,
+#mgHistoryPopupOverlay .mg-history-filter-shell .mg-history-filters.mg-history-filters-v99 > button.mg-filter-action.fix,
+#mgHistoryPopupOverlay .mg-history-filter-shell .mg-history-filters.mg-history-filters-v99 > button.mg-filter-action.pending {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 4px !important;
+  flex: none !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  height: 31px !important;
+  min-height: 31px !important;
+  margin: 0 !important;
+  padding: 0 8px !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  border-radius: 6px !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  box-sizing: border-box !important;
+}
+#mgHistoryPopupOverlay .mg-history-filter-shell .mg-history-filters.mg-history-filters-v99 > #historyMgReviewBtn[style*="display:none"],
+#mgHistoryPopupOverlay .mg-history-filter-shell .mg-history-filters.mg-history-filters-v99 > #historyMgReviewBtn[style*="display: none"] {
+  display: none !important;
+}
+
+/* PC DESKTOP (min-width: 900px): STRICTLY 2 CLEAN EQUAL-GRID LINES */
+@media (min-width: 900px) {
+  /* Row 1: 8 Equal-Width Filters (Month/Year, From Date, To Date, Dept, Category, Sub Category, Doc Type, Location) */
+  #mgHistoryPopupOverlay .mg-history-filter-shell .mg-history-filters.mg-history-filters-v99 > #mgPopupMonthFilter    { grid-column: 1 / span 1 !important; grid-row: 1 !important; }
+  #mgHistoryPopupOverlay .mg-history-filter-shell .mg-history-filters.mg-history-filters-v99 > #mgPopupFromDate       { grid-column: 2 / span 1 !important; grid-row: 1 !important; }
+  #mgHistoryPopupOverlay .mg-history-filter-shell .mg-history-filters.mg-history-filters-v99 > #mgPopupToDate         { grid-column: 3 / span 1 !important; grid-row: 1 !important; }
+  #mgHistoryPopupOverlay .mg-history-filter-shell .mg-history-filters.mg-history-filters-v99 > #mgPopupHeadFilter     { grid-column: 4 / span 1 !important; grid-row: 1 !important; }
+  #mgHistoryPopupOverlay .mg-history-filter-shell .mg-history-filters.mg-history-filters-v99 > #mgPopupTypeFilter     { grid-column: 5 / span 1 !important; grid-row: 1 !important; }
+  #mgHistoryPopupOverlay .mg-history-filter-shell .mg-history-filters.mg-history-filters-v99 > #mgPopupSubCatFilter   { grid-column: 6 / span 1 !important; grid-row: 1 !important; }
+  #mgHistoryPopupOverlay .mg-history-filter-shell .mg-history-filters.mg-history-filters-v99 > #mgPopupDocTypeFilter  { grid-column: 7 / span 1 !important; grid-row: 1 !important; }
+  #mgHistoryPopupOverlay .mg-history-filter-shell .mg-history-filters.mg-history-filters-v99 > #mgPopupLocationFilter { grid-column: 8 / span 1 !important; grid-row: 1 !important; }
+
+  /* Row 2: Purpose, Vendor, Pantry Boy, Wide Search Box, Fix Purpose & Fix Location on ONE single line */
+  #mgHistoryPopupOverlay .mg-history-filter-shell .mg-history-filters.mg-history-filters-v99 > #mgPopupPurposeFilter  { grid-column: 1 / span 1 !important; grid-row: 2 !important; }
+  #mgHistoryPopupOverlay .mg-history-filter-shell .mg-history-filters.mg-history-filters-v99 > #mgPopupVendorFilter   { grid-column: 2 / span 1 !important; grid-row: 2 !important; }
+  #mgHistoryPopupOverlay .mg-history-filter-shell .mg-history-filters.mg-history-filters-v99 > #mgPopupPantryFilter   { grid-column: 3 / span 1 !important; grid-row: 2 !important; }
+  #mgHistoryPopupOverlay .mg-history-filter-shell .mg-history-filters.mg-history-filters-v99 > #mgPopupSearchFilter   { grid-column: 4 / span 3 !important; grid-row: 2 !important; background-color: #FFFFFF !important; }
+  #mgHistoryPopupOverlay .mg-history-filter-shell .mg-history-filters.mg-history-filters-v99 > button.mg-filter-action.fix[onclick*="openBulkReplacePurposeModal"] {
+    grid-column: 7 / span 1 !important;
+    grid-row: 2 !important;
+  }
+  #mgHistoryPopupOverlay .mg-history-filter-shell .mg-history-filters.mg-history-filters-v99 > button.mg-filter-action.fix[onclick*="openBulkFixMeetingLocation"] {
+    grid-column: 8 / span 1 !important;
+    grid-row: 2 !important;
+  }
+
+  /* If Pending Review button is visible, keep all Row 2 items cleanly on Row 2 without spilling to Row 3 */
+  #mgHistoryPopupOverlay .mg-history-filter-shell .mg-history-filters.mg-history-filters-v99:has(#historyMgReviewBtn:not([style*="display:none"]):not([style*="display: none"])) > #mgPopupSearchFilter {
+    grid-column: 4 / span 2 !important;
+    grid-row: 2 !important;
+  }
+  #mgHistoryPopupOverlay .mg-history-filter-shell .mg-history-filters.mg-history-filters-v99:has(#historyMgReviewBtn:not([style*="display:none"]):not([style*="display: none"])) > button.mg-filter-action.fix[onclick*="openBulkReplacePurposeModal"] {
+    grid-column: 6 / span 1 !important;
+    grid-row: 2 !important;
+  }
+  #mgHistoryPopupOverlay .mg-history-filter-shell .mg-history-filters.mg-history-filters-v99:has(#historyMgReviewBtn:not([style*="display:none"]):not([style*="display: none"])) > button.mg-filter-action.fix[onclick*="openBulkFixMeetingLocation"] {
+    grid-column: 7 / span 1 !important;
+    grid-row: 2 !important;
+  }
+  #mgHistoryPopupOverlay .mg-history-filter-shell .mg-history-filters.mg-history-filters-v99 > button#historyMgReviewBtn.mg-filter-action.pending {
+    grid-column: 8 / span 1 !important;
+    grid-row: 2 !important;
+  }
+}
+
+/* MOBILE (max-width: 899px): Clean 4-column grid overriding old 20-column rules */
+@media (max-width: 899px) {
+  #mgHistoryPopupOverlay .mg-history-filter-shell .mg-history-filters.mg-history-filters-v99 {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 4px !important;
+  }
+  #mgHistoryPopupOverlay .mg-history-filter-shell .mg-history-filters.mg-history-filters-v99 > #mgPopupMonthFilter,
+  #mgHistoryPopupOverlay .mg-history-filter-shell .mg-history-filters.mg-history-filters-v99 > #mgPopupFromDate,
+  #mgHistoryPopupOverlay .mg-history-filter-shell .mg-history-filters.mg-history-filters-v99 > #mgPopupToDate,
+  #mgHistoryPopupOverlay .mg-history-filter-shell .mg-history-filters.mg-history-filters-v99 > #mgPopupHeadFilter,
+  #mgHistoryPopupOverlay .mg-history-filter-shell .mg-history-filters.mg-history-filters-v99 > #mgPopupTypeFilter,
+  #mgHistoryPopupOverlay .mg-history-filter-shell .mg-history-filters.mg-history-filters-v99 > #mgPopupSubCatFilter,
+  #mgHistoryPopupOverlay .mg-history-filter-shell .mg-history-filters.mg-history-filters-v99 > #mgPopupDocTypeFilter,
+  #mgHistoryPopupOverlay .mg-history-filter-shell .mg-history-filters.mg-history-filters-v99 > #mgPopupLocationFilter,
+  #mgHistoryPopupOverlay .mg-history-filter-shell .mg-history-filters.mg-history-filters-v99 > #mgPopupPurposeFilter,
+  #mgHistoryPopupOverlay .mg-history-filter-shell .mg-history-filters.mg-history-filters-v99 > #mgPopupVendorFilter,
+  #mgHistoryPopupOverlay .mg-history-filter-shell .mg-history-filters.mg-history-filters-v99 > #mgPopupPantryFilter,
+  #mgHistoryPopupOverlay .mg-history-filter-shell .mg-history-filters.mg-history-filters-v99 > #mgPopupSearchFilter {
+    grid-column: span 1 !important;
+    grid-row: auto !important;
+    height: 26px !important;
+    min-height: 26px !important;
+    font-size: 8.5px !important;
+    padding: 2px 4px !important;
+  }
+  #mgHistoryPopupOverlay .mg-history-filter-shell .mg-history-filters.mg-history-filters-v99 > button.mg-filter-action.fix[onclick*="openBulkReplacePurposeModal"],
+  #mgHistoryPopupOverlay .mg-history-filter-shell .mg-history-filters.mg-history-filters-v99 > button.mg-filter-action.fix[onclick*="openBulkFixMeetingLocation"] {
+    grid-column: span 2 !important;
+    grid-row: auto !important;
+    height: 26px !important;
+    min-height: 26px !important;
+    font-size: 8.5px !important;
+  }
+  #mgHistoryPopupOverlay .mg-history-filter-shell .mg-history-filters.mg-history-filters-v99 > button#historyMgReviewBtn.mg-filter-action.pending {
+    grid-column: 1 / -1 !important;
+    grid-row: auto !important;
+    height: 26px !important;
+    min-height: 26px !important;
+    font-size: 8.5px !important;
+  }
+}
+
+/* 4. Bulk Action & Verification Toolbar */
+#mgHistoryPopupOverlay .mg-bulk-action-bar {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 6px !important;
+  margin-top: 6px !important;
+  padding: 5px 8px !important;
+  background: #F8FAFC !important;
+  border: 1px solid #CBD5E1 !important;
+  border-radius: 7px !important;
+}
+#mgHistoryPopupOverlay .mg-bulk-action-bar.has-selection {
+  background: #EFF6FF !important;
+  border-color: #60A5FA !important;
+  box-shadow: 0 2px 8px rgba(10, 86, 208, 0.12) !important;
+}
+#mgHistoryPopupOverlay .mg-bulk-selectall-lbl {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  font-size: 11px !important;
+  font-weight: 800 !important;
+  color: #17365D !important;
+  cursor: pointer !important;
+  margin: 0 !important;
+  white-space: nowrap !important;
+}
+#mgHistoryPopupOverlay .mg-bulk-selectall-lbl input {
+  width: 15px !important;
+  height: 15px !important;
+  min-height: 15px !important;
+  margin: 0 !important;
+  accent-color: #0A56D0 !important;
+}
+#mgHistoryPopupOverlay .mg-bulk-count-pill {
+  font-size: 10.5px !important;
+  font-weight: 800 !important;
+  color: #0A56D0 !important;
+  background: #DBEAFE !important;
+  padding: 2px 8px !important;
+  border-radius: 999px !important;
+  white-space: nowrap !important;
+}
+#mgHistoryPopupOverlay .mg-bulk-btns {
+  display: flex;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 5px !important;
+  margin-left: auto !important;
+}
+#mgHistoryPopupOverlay .mg-bulk-action-bar:not(.has-selection) .mg-bulk-btns {
+  display: none !important;
+}
+#mgHistoryPopupOverlay .mg-bulk-btn {
+  height: 27px !important;
+  min-height: 27px !important;
+  padding: 0 9px !important;
+  margin: 0 !important;
+  border-radius: 6px !important;
+  font-size: 10.5px !important;
+  font-weight: 800 !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+  cursor: pointer !important;
+}
+#mgHistoryPopupOverlay .mg-bulk-btn.verify { background: #059669 !important; color: #fff !important; }
+#mgHistoryPopupOverlay .mg-bulk-btn.unverify { background: #FEF3C7 !important; color: #92400E !important; border: 1px solid #FCD34D !important; }
+#mgHistoryPopupOverlay .mg-bulk-btn.edit { background: #0A56D0 !important; color: #fff !important; }
+#mgHistoryPopupOverlay .mg-bulk-btn.clear { background: #FEE2E2 !important; color: #DC2626 !important; border: 1px solid #FECACA !important; }
+@media (max-width: 700px) {
+  #mgHistoryPopupOverlay .mg-bulk-action-bar { padding: 4px 6px !important; gap: 4px !important; }
+  #mgHistoryPopupOverlay .mg-bulk-btns { margin-left: 0 !important; width: 100% !important; display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 4px !important; }
+  #mgHistoryPopupOverlay .mg-bulk-btn { width: 100% !important; font-size: 9px !important; height: 26px !important; min-height: 26px !important; padding: 0 4px !important; }
+}
+
+/* 5. Bulk Edit & Verify Modal Form Grid */
+.mg-bulk-grid-v99 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px 10px;
+}
+.mg-bulk-grid-v99 > div {
+  min-width: 0;
+}
+.mg-bulk-grid-v99 label {
+  display: block;
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #334155;
+  margin: 0 0 3px;
+}
+.mg-bulk-grid-v99 input,
+.mg-bulk-grid-v99 select {
+  width: 100% !important;
+  height: 32px !important;
+  min-height: 32px !important;
+  margin: 0 !important;
+  padding: 4px 7px !important;
+  font-size: 11.5px !important;
+  border: 1px solid #CBD5E1 !important;
+  border-radius: 6px !important;
+  background: #fff !important;
+}
+@media (max-width: 700px) {
+  .mg-bulk-grid-v99 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .mg-bulk-grid-v99 input,
+  .mg-bulk-grid-v99 select {
+    height: 34px !important;
+    min-height: 34px !important;
+    font-size: 12px !important;
+  }
+}
+
+/* 6. Enhanced Bottom Total Summary Bar */
+#mgHistoryPopupOverlay .mg-history-totalbar.mg-totalbar-v99 {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 6px !important;
+  padding: 8px 10px !important;
+  background: #FFFFFF !important;
+  border: 1.5px solid #BFDBFE !important;
+  border-radius: 9px !important;
+}
+#mgHistoryPopupOverlay .mg-history-totalbar.mg-totalbar-v99 .mg-tot-amt {
+  background: #ECFDF5 !important;
+  border: 1px solid #A7F3D0 !important;
+  color: #065F46 !important;
+  font-size: 12px !important;
+}
+#mgHistoryPopupOverlay .mg-history-totalbar.mg-totalbar-v99 .mg-tot-amt b {
+  color: #047857 !important;
+  font-size: 13px !important;
+}
+</style>
+
+<style id="dau-mobile-bottom-space-fix-v101">
+/* =====================================================================
+   DAU PANTRY SERVICE - MOBILE BOTTOM EMPTY SPACE FIX (v1.0.101)
+   Eliminates forced fixed height / extra bottom empty space on Mobile
+   ===================================================================== */
+@media (max-width: 899px) {
+  /* Manage Employees: let the list naturally fill & wrap content with zero extra empty space at bottom */
+  #adminContent:has(#employeeListContainer) {
+    padding-bottom: 4px !important;
+  }
+  #adminContent:has(#employeeListContainer) .a-card {
+    height: auto !important;
+    min-height: 0 !important;
+    margin-bottom: 0 !important;
+    padding-bottom: 6px !important;
+  }
+  #employeeListContainer {
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    flex: 0 0 auto !important;
+    overflow-y: visible !important;
+    margin-bottom: 0 !important;
+    padding-bottom: 4px !important;
+  }
+  #pastEmployeeListContainer {
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow-y: visible !important;
+  }
+
+  /* Other standard scrollable Admin & Pantry screens: trim excess bottom padding/margin */
+  #adminScreen #adminContentArea,
+  #pantryScreen #pantryContentArea {
+    padding-bottom: 4px !important;
+  }
+  #adminScreen #adminContent,
+  #pantryScreen #pantryContent {
+    padding-bottom: 6px !important;
+  }
+  #adminContent > .a-card:last-child,
+  #adminContent > .card:last-child,
+  #pantryContent > .card:last-child {
+    margin-bottom: 2px !important;
+  }
+  #adminContent .scroll-list-box:not(.venue-list-compact),
+  #pantryContent .scroll-list-box {
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    margin-bottom: 0 !important;
+  }
 }
 </style>
 
