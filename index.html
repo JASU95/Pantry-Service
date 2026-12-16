@@ -3,7 +3,7 @@
 <head>
 <script>
     // ⚠️ જ્યારે પણ તમે ગિટહબ પર નવો કોડ નાખો, ત્યારે આ વર્ઝન નંબર બદલી નાખવો (દા.ત. 1.0.1 થી 1.0.2)
-    const APP_VERSION = "1.0.101"; 
+    const APP_VERSION = "1.0.102"; 
     const currentAppVersion = localStorage.getItem('dau_pantry_version');
 
     if (currentAppVersion !== APP_VERSION) {
@@ -5595,322 +5595,533 @@
                 document.body.appendChild(modal);
             }
             // ============================================================
-            //  DUTY TRANSFER SECTION (DIRECT LOCATION TRANSFER & HISTORY)
+            //  SMART DUTY ASSIGNMENT (CLEAN RESPONSIVE PC & MOBILE UI)
             // ============================================================
             function renderDutyTransferSection() {
-    const cont = document.getElementById('subAdminContent');
-    if (!cont) return;
+                const cont = document.getElementById('subAdminContent');
+                if (!cont) return;
 
-                cont.innerHTML = `
-                    <!-- 1. DIRECT LOCATION TRANSFER (PERMANENT) -->
-                    <div class="card" style="border:2px solid #0A56D0; background:#EFF6FF; margin-bottom:16px;">
-                        <h4 style="color:#0A56D0; margin:0 0 12px 0; font-size:1rem;">📍 1. Direct Location Transfer (Permanent)</h4>
-                        <p style="font-size:.85rem; color:#44474E; margin-bottom:12px;">Transfer an entire location and all its employees directly to a new Pantry Boy in one click. No need to select names manually.</p>
+                const sanitizeLocKey = (name) => String(name || '')
+                    .replaceAll('.', '_').replaceAll('#', '_').replaceAll('$', '_')
+                    .replaceAll('[', '_').replaceAll(']', '_').replaceAll('/', '_');
 
-                        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
-                            <div style="flex:1; min-width:150px;">
-                                <label style="font-size:.75rem; color:#44474E; font-weight:600; display:block;">1. Select Location</label>
-                                <select id="bulkLocSelect" style="margin:0; padding:10px 12px; border-radius:8px; border:1px solid #CBD5E1; width:100%;">
-                                    <option value="">-- Choose Location --</option>
-                                    ${(window.getUniqueVenueList ? window.getUniqueVenueList() : venueList).map(v => `<option value="${safeStr(v.name)}">${safeStr(v.name)}</option>`).join('')}
-                                </select>
-                            </div>
-                            <div style="flex:1; min-width:150px;">
-                                <label style="font-size:.75rem; color:#0A56D0; font-weight:800; display:block;">2. Transfer TO Pantry Boy</label>
-                                <select id="bulkLocToPantry" multiple size="4" style="margin:0;padding:8px;border-radius:8px;border:2px solid #0A56D0;width:100%;background:#fff;color:#0A56D0;font-weight:bold;">
-                                    <option value="">-- Select Destination --</option>
-                                    ${pantryTeam.filter(p => !p.onLeave && p.status !== 'Inactive').map(p => `<option value="${p.id}">${safeStr(p.name)}</option>`).join('')}
-                                </select><small style="display:block;color:#64748B;margin-top:5px;">Select one or more Pantry Boys for this entire location.</small>
-                            </div>
-                        </div>
-                        <button id="btnBulkLocTransfer" class="success" style="width:100%; padding:14px; font-size:1rem; border-radius:12px; min-height:48px; background:#0A56D0; font-weight:bold; box-shadow:0 2px 4px rgba(10,86,208,0.3);">🔄 Transfer Entire Location</button>
-                    </div>
+                // Build clean deduplicated active Pantry Boys, Locations, and Employees
+                const activePantryBoys = (pantryTeam || [])
+                    .filter(p => p && p.status !== 'Inactive')
+                    .sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')));
 
-                    <!-- 2. PAST DUTY HISTORY -->
-                    <div class="card" style="border:2px solid #D97706; background:#FFFBEB; margin-bottom:16px;">
-                        <h4 style="color:#D97706; margin:0 0 8px 0; font-size:1rem;">🕰️ Past Month Duty History</h4>
-                        <p style="font-size:.85rem; color:#92400E; margin-bottom:12px;">Check which Pantry Boy was assigned to which locations/employees in any past month.</p>
-                        <div style="display:flex; gap:8px; margin-bottom:12px;">
-                            <input type="month" id="pastDutyMonth" value="${new Date().toISOString().slice(0,7)}" style="flex:1; padding:10px 12px; border-radius:8px; border:1px solid #FDE68A; outline:none; background:#fff;">
-                            <button id="btnFetchPastDuty" class="warning" style="flex:1; background:#D97706; color:#fff; border:none; border-radius:8px; font-weight:bold; cursor:pointer;">🔍 View History</button>
-                        </div>
-                        <div id="pastDutyResultContainer" class="scroll-list-box" style="max-height:300px; background:#fff; display:none; padding:8px; border:1px solid #FCD34D;"></div>
-                    </div>
+                const activeEmployees = (employeeList || [])
+                    .filter(e => e && !['Inactive', 'Retired', 'Left', 'Past'].includes(e.status) && e.onLeave !== true)
+                    .sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')));
 
-                    <!-- 3. TEMPORARY ROAMING ACCESS -->
-                    <div class="card" style="border:2px solid #10B981; background:#ECFDF5; margin-bottom:16px;">
-                        <h4 style="color:#047857; margin:0 0 12px 0; font-size:1rem;">🌟 Temporary / Roaming Guest Access</h4>
-                        <p style="font-size:.85rem; color:#44474E; margin-bottom:12px;">Grant a Pantry Boy temporary access to roaming employees (e.g. IT support) or for filling missing past entries. Revoke when done.</p>
-
-                        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
-                            <div style="flex:1; min-width:150px;">
-                                <label style="font-size:.75rem; color:#44474E; font-weight:600; display:block;">1. Select Pantry Boy</label>
-                                <select id="tempAccessPantry" style="margin:0; padding:10px 12px; border-radius:8px; border:1px solid #A7F3D0; width:100%;">
-                                    <option value="">-- Select Pantry Boy --</option>
-                                    ${pantryTeam.filter(p => !p.onLeave && p.status !== 'Inactive').map(p => `<option value="${p.id}">${safeStr(p.name)}</option>`).join('')}
-                                </select>
-                            </div>
-                            <div style="flex:1; min-width:150px;">
-                                <label style="font-size:.75rem; color:#44474E; font-weight:600; display:block;">2. Search Employee</label>
-                                <input type="text" id="tempAccessSearch" placeholder="🔍 Search name..." style="margin:0; padding:10px 12px; border-radius:8px; border:1px solid #A7F3D0; width:100%;">
-                            </div>
-                        </div>
-
-                        <div id="tempAccessEmployeeList" class="scroll-list-box" style="max-height:180px; background:#fff; margin-bottom:12px; border:1px solid #D1FAE5;"></div>
-
-                        <button id="grantTempAccessBtn" class="success" style="width:100%; padding:14px; font-size:1rem; border-radius:12px; min-height:48px; background:#10B981;">✅ Grant Temporary Access</button>
-
-                        <h4 style="font-size:.9rem; color:#047857; margin:16px 0 8px 0;">📋 Active Temporary Accesses</h4>
-                        <div id="activeTempAccessList" class="scroll-list-box" style="max-height:200px; background:#fff; border:1px solid #D1FAE5;"></div>
-                    </div>
-
-                    <!-- 4. INDIVIDUAL TRANSFER (COLLAPSED BY DEFAULT) -->
-                    <details class="card" style="border:1px solid #CBD5E1; background:#F8FAFC;">
-                        <summary style="color:#475569; font-size:0.9rem; font-weight:bold; cursor:pointer; outline:none; padding:4px 0;">👥 Advanced: Transfer Specific Employees Individually</summary>
-                        <div style="margin-top:12px; padding-top:12px; border-top:1px dashed #CBD5E1;">
-                            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
-                                <div style="flex:1; min-width:150px;">
-                                    <label style="font-size:.75rem; color:#44474E; font-weight:600; display:block;">Filter by Pantry Boy</label>
-                                    <select id="transferFromPantry" style="margin:0; padding:10px 12px; border-radius:8px; border:1px solid #CBD5E1; width:100%;">
-                                        <option value="">-- All Pantry Boys --</option>
-                                        ${pantryTeam.filter(p => !p.onLeave).map(p => `<option value="${p.id}">${safeStr(p.name)}</option>`).join('')}
-                                    </select>
-                                </div>
-                                <div style="flex:1; min-width:150px;">
-                                    <label style="font-size:.75rem; color:#44474E; font-weight:600; display:block;">Transfer TO</label>
-                                    <select id="transferToPantry" style="margin:0; padding:10px 12px; border-radius:8px; border:1px solid #CBD5E1; width:100%;">
-                                        <option value="">-- Select Destination --</option>
-                                        ${pantryTeam.filter(p => !p.onLeave).map(p => `<option value="${p.id}">${safeStr(p.name)}</option>`).join('')}
-                                    </select>
-                                </div>
-                            </div>
-                            <input type="text" id="transferSearch" placeholder="🔍 Search by name..." style="margin-bottom:12px; padding:10px 12px; border-radius:8px; border:1px solid #CBD5E1; width:100%; box-sizing:border-box;">
-                            <div style="display:flex; align-items:center; margin-bottom:8px; padding:0 4px;">
-                                <input type="checkbox" id="selectAllTransfer" style="width:18px; height:18px; margin:0 8px 0 0; accent-color:#7C3AED; cursor:pointer;">
-                                <label for="selectAllTransfer" style="font-weight:500; color:#44474E; font-size:.9rem; cursor:pointer;">Select All Visible</label>
-                            </div>
-                            <div id="transferEmployeeList" class="scroll-list-box" style="max-height:250px; background:#fff; border:1px solid #E2E8F0;"></div>
-                            <button id="transferEmployeesBtn" class="success" style="width:100%; margin-top:12px; padding:14px; border-radius:12px;">🔄 Transfer Selected</button>
-                        </div>
-                    </details>
-                `;
-
-                // 1. Direct Location Transfer Logic
-                document.getElementById('btnBulkLocTransfer').onclick = function() {
-                    const locName = document.getElementById('bulkLocSelect').value;
-                    const select = document.getElementById('bulkLocToPantry');
-                    const selectedPantryIds = Array.from(select.selectedOptions).map(o => o.value).filter(Boolean);
-                    if (!locName || !selectedPantryIds.length) return appAlert('Error', 'Please select a Location and at least one Pantry Boy.');
-                    const venue = venueList.find(v => v.name === locName);
-                    const locationKey = venue && venue.id ? venue.id : String(locName).replaceAll('.', '_').replaceAll('#', '_').replaceAll('$', '_').replaceAll('[', '_').replaceAll(']', '_').replaceAll('/', '_');
-                    const pantryNames = selectedPantryIds.map(id => pantryTeam.find(p => p.id === id)?.name || id).join(', ');
-                    appConfirm('Confirm Location Assignment', `Assign location "${locName}" to: ${pantryNames}? Employees will inherit this assignment automatically; their individual records will not be rewritten.`, () => {
-                        db.ref('locationPantryAssignments/' + locationKey).set({
-                            locationId: venue?.id || locationKey,
-                            locationName: locName,
-                            pantryIds: selectedPantryIds,
-                            updatedAt: Date.now()
-                        }).then(() => {
-                            appAlert('Success', `Location "${locName}" assigned to ${pantryNames}.`);
-                            document.getElementById('bulkLocSelect').value = '';
-                            Array.from(select.options).forEach(o => o.selected = false);
-                            renderTransferList();
-                        }).catch(err => appAlert('Error', err.message));
-                    });
-                };
-
-                // 2. Past Duty History Logic
-                document.getElementById('btnFetchPastDuty').onclick = function() {
-                    const monthVal = document.getElementById('pastDutyMonth').value;
-                    if(!monthVal) return appAlert('Error', 'Please select a month.');
-                    
-                    const container = document.getElementById('pastDutyResultContainer');
-                    container.style.display = 'block';
-                    container.innerHTML = '<div style="text-align:center; padding:20px; color:#D97706; font-weight:bold;">⏳ Fetching records...</div>';
-
-                    setTimeout(() => {
-                        // તે મહિનાના બધા લોગ્સ શોધવા
-                        const logsOfMonth = logsData.filter(l => l.date && parseDMYToYMD(l.date).startsWith(monthVal));
-                        if(logsOfMonth.length === 0) {
-                            container.innerHTML = '<p style="text-align:center; padding:12px; color:#64748B;">No duty records found for this month.</p>';
-                            return;
-                        }
-
-                        // પેન્ટ્રી બોય વાઇઝ ડેટા ભેગો કરવો
-                        const pantryDuties = {};
-                        logsOfMonth.forEach(log => {
-                            const pbId = log.pantryId || 'unknown';
-                            if(!pantryDuties[pbId]) {
-                                pantryDuties[pbId] = {
-                                    name: log.pantryName || 'Unknown PB',
-                                    employees: new Set(),
-                                    locations: new Set()
-                                };
-                            }
-                            pantryDuties[pbId].employees.add(log.employeeName);
-                            
-                            // લોકેશન શોધવા માટે
-                            const empObj = employeeList.find(e => e.id === log.employeeId);
-                            if(empObj && empObj.locationNode) {
-                                pantryDuties[pbId].locations.add(empObj.locationNode);
-                            } else if (log.locationNode) {
-                                pantryDuties[pbId].locations.add(log.locationNode);
-                            }
-                        });
-
-                        // UI બનાવવું
-                        let html = '';
-                        for(let pId in pantryDuties) {
-                            const data = pantryDuties[pId];
-                            const locs = Array.from(data.locations).filter(Boolean).join(', ') || 'Various / Unknown';
-                            const emps = Array.from(data.employees).sort().join(', ');
-
-                            html += `
-                            <div style="border:1px solid #FDE68A; background:#FFFDE7; border-radius:8px; padding:10px; margin-bottom:10px;">
-                                <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px dashed #FCD34D; padding-bottom:6px; margin-bottom:6px;">
-                                    <h5 style="margin:0; color:#B45309; font-size:14px;">👨‍🍳 ${safeStr(data.name)}</h5>
-                                    <span style="background:#FEF3C7; color:#D97706; padding:2px 8px; border-radius:12px; font-size:10px; font-weight:bold;">${data.employees.size} Employees</span>
-                                </div>
-                                <div style="font-size:11px; color:#92400E; margin-bottom:4px; line-height:1.4;"><b>📍 Locations Covered:</b> ${safeStr(locs)}</div>
-                                <div style="font-size:10px; color:#78350F; line-height:1.4;"><b>👥 Employees Served:</b> ${safeStr(emps)}</div>
-                            </div>`;
-                        }
-                        container.innerHTML = html;
-                    }, 50);
-                };
-
-                // 3. Temporary Access Logic
-                document.getElementById('tempAccessPantry').addEventListener('change', renderTempAccessSearch);
-                document.getElementById('tempAccessSearch').addEventListener('input', renderTempAccessSearch);
-
-                function renderTempAccessSearch() {
-                    const q = document.getElementById('tempAccessSearch').value.toLowerCase().trim();
-                    const pId = document.getElementById('tempAccessPantry').value;
-                    const container = document.getElementById('tempAccessEmployeeList');
-
-                    if (!pId) {
-                        container.innerHTML = '<p style="padding:12px; text-align:center; color:#64748B;">Select a Pantry Boy first.</p>';
-                        return;
+                const locByNorm = new Map();
+                const registerLocation = (name, id) => {
+                    const cleanName = String(name || '').trim();
+                    if (!cleanName) return;
+                    const norm = cleanName.replace(/\s+/g, ' ').toLowerCase();
+                    if (!locByNorm.has(norm)) {
+                        const key = id || sanitizeLocKey(cleanName);
+                        locByNorm.set(norm, { key, id: id || key, name: cleanName, norm, empIds: [] });
+                    } else if (id && !locByNorm.get(norm).id) {
+                        locByNorm.get(norm).id = id;
+                        locByNorm.get(norm).key = id;
                     }
-
-                    const filtered = employeeList.filter(e => !['Inactive','Retired','Left','Past'].includes(e.status) && e.onLeave !== true && e.assignedPantryId !== pId && (!q || e.name.toLowerCase().includes(q)));
-                    
-                    container.innerHTML = filtered.map(emp => `
-                        <div class="employee-item" style="padding:8px 12px; margin:4px 0; background:#F8FAFC; border-radius:8px; border:1px solid #E2E8F0; display:flex; justify-content:space-between; align-items:center;">
-                            <span style="font-size:12px;"><strong>${safeStr(emp.name)}</strong> <span style="color:#64748B;">[${safeStr(emp.locationNode || 'No Loc')}]</span></span>
-                            <input type="checkbox" class="temp-access-checkbox" data-id="${emp.id}" style="width:16px; height:16px; accent-color:#10B981; cursor:pointer;">
-                        </div>
-                    `).join('');
-                }
-
-                document.getElementById('grantTempAccessBtn').onclick = function() {
-                    const pId = document.getElementById('tempAccessPantry').value;
-                    if (!pId) return appAlert('Error', 'Select a Pantry Boy.');
-                    const checks = document.querySelectorAll('.temp-access-checkbox:checked');
-                    if (!checks.length) return appAlert('Error', 'Select at least one employee.');
-                    
-                    const updates = {};
-                    checks.forEach(cb => {
-                        updates['employees/' + cb.dataset.id + '/tempPantryIds/' + pId] = true;
-                    });
-                    
-                    db.ref().update(updates).then(() => {
-                        appAlert('Success', 'Temporary access granted!');
-                        renderTempAccessSearch();
-                        renderActiveTempAccess();
-                    });
                 };
-
-                function renderActiveTempAccess() {
-                    const container = document.getElementById('activeTempAccessList');
-                    let html = '';
-                    employeeList.forEach(emp => {
-                        if(emp.tempPantryIds) {
-                            Object.keys(emp.tempPantryIds).forEach(pbId => {
-                                if(emp.tempPantryIds[pbId] === true) {
-                                    const pb = pantryTeam.find(p => p.id === pbId);
-                                    const pbName = pb ? pb.name : 'Unknown PB';
-                                    html += `
-                                        <div style="padding:8px 12px; margin:4px 0; background:#FFF; border-radius:8px; border:1px solid #A7F3D0; display:flex; justify-content:space-between; align-items:center;">
-                                            <span style="font-size:12px;"><strong>${safeStr(emp.name)}</strong> <span style="color:#059669; font-weight:bold;">→ ${pbName}</span></span>
-                                            <button onclick="window.revokeTempAccess('${emp.id}', '${pbId}')" style="background:#FEE2E2; color:#DC3545; border:1px solid #FECACA; border-radius:6px; padding:4px 8px; font-size:10px; font-weight:bold; cursor:pointer;">✕ Revoke</button>
-                                        </div>
-                                    `;
-                                }
-                            });
-                        }
-                    });
-                    container.innerHTML = html || '<p style="padding:12px; text-align:center; color:#64748B;">No active temporary accesses.</p>';
-                }
-
-                window.revokeTempAccess = function(empId, pbId) {
-                    db.ref('employees/' + empId + '/tempPantryIds/' + pbId).remove().then(() => {
-                        appAlert('Revoked', 'Temporary access removed.');
-                        renderActiveTempAccess();
-                    });
-                };
-
-                renderActiveTempAccess();
-
-                // 4. Individual Transfer Logic
-                document.getElementById('transferFromPantry').addEventListener('change', renderTransferList);
-                document.getElementById('transferSearch').addEventListener('input', renderTransferList);
-                
-                document.getElementById('selectAllTransfer').addEventListener('change', function() {
-                    document.querySelectorAll('.transfer-checkbox').forEach(cb => cb.checked = this.checked);
+                (venueList || []).forEach(v => registerLocation(v?.name, v?.id));
+                Object.entries(locationPantryAssignments || {}).forEach(([k, v]) => {
+                    if (v && v.locationName) registerLocation(v.locationName, v.locationId || k);
+                });
+                activeEmployees.forEach(emp => {
+                    if (emp.locationNode) registerLocation(emp.locationNode, '');
                 });
 
-                document.getElementById('transferEmployeesBtn').onclick = function() {
-                    const toId = document.getElementById('transferToPantry').value;
-                    if (!toId) return appAlert('Error', 'Please select destination (To Pantry Boy).');
+                const empLocKeyMap = new Map();
+                activeEmployees.forEach(emp => {
+                    const norm = String(emp.locationNode || '').trim().replace(/\s+/g, ' ').toLowerCase();
+                    if (norm && locByNorm.has(norm)) {
+                        const locObj = locByNorm.get(norm);
+                        locObj.empIds.push(emp.id);
+                        empLocKeyMap.set(emp.id, locObj.key);
+                    }
+                });
 
-                    const selected = document.querySelectorAll('.transfer-checkbox:checked');
-                    if (!selected.length) return appAlert('Error', 'Select employees to transfer.');
+                const allLocations = Array.from(locByNorm.values())
+                    .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
 
-                    const toName = pantryTeam.find(p => p.id === toId)?.name || 'Unknown';
+                const locKeyToObj = new Map(allLocations.map(l => [l.key, l]));
 
-                    appConfirm('Confirm Transfer', `Transfer ${selected.length} employees to ${toName}?`, () => {
-                        const updates = {};
-                        selected.forEach(cb => {
-                            updates[cb.dataset.id + '/assignedPantryId'] = toId;
-                        });
-                        db.ref('employees').update(updates).then(() => {
-                            appAlert('Success', `${selected.length} employees transferred successfully!`);
-                            renderTransferList();
-                        }).catch(err => appAlert('Error', err.message));
+                const getRulePantryIds = (locKey) => {
+                    const rec = (locationPantryAssignments || {})[locKey];
+                    if (!rec) return [];
+                    const raw = rec.pantryIds || (rec.pantryId ? [rec.pantryId] : []);
+                    if (Array.isArray(raw)) return raw.filter(Boolean).map(String);
+                    if (raw && typeof raw === 'object') return Object.keys(raw).filter(k => raw[k]).map(String);
+                    return [];
+                };
+
+                // State for current Smart Duty Assignment session
+                let selectedPantryId = window._sdaSelectedPantryId && activePantryBoys.some(p => String(p.id) === String(window._sdaSelectedPantryId))
+                    ? String(window._sdaSelectedPantryId)
+                    : '';
+                let selectedLocationKeys = new Set();
+                let selectedEmployeeIds = new Set();
+                let empViewMode = 'all'; // 'all' | 'selected'
+
+                const escAttr = (s) => String(s == null ? '' : s)
+                    .replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+                cont.innerHTML = `
+                  <div id="smartDutyWorkspace" class="sda-workspace">
+                    <!-- Top Pantry Boy Selector & Action Bar -->
+                    <div class="sda-header-card">
+                      <div class="sda-header-left">
+                        <div class="sda-title-row">
+                          <span class="sda-icon-badge">🔄</span>
+                          <div>
+                            <h4 class="sda-title">Smart Duty Assignment</h4>
+                            <p class="sda-subtitle">Select a Pantry Boy to pre-load &amp; update assigned Locations and Employees</p>
+                          </div>
+                        </div>
+                      </div>
+                      <div class="sda-header-controls">
+                        <div class="sda-select-wrap">
+                          <label for="sdaPantrySelect">Select Pantry Boy</label>
+                          <select id="sdaPantrySelect">
+                            <option value="">-- Choose Pantry Boy --</option>
+                            ${activePantryBoys.map(p => `<option value="${escAttr(p.id)}" ${String(p.id) === selectedPantryId ? 'selected' : ''}>${safeStr(p.name)}${p.onLeave ? ' (On Leave)' : ''}</option>`).join('')}
+                          </select>
+                        </div>
+                        <div class="sda-live-stats" id="sdaLiveStats">
+                          <span class="sda-stat-pill loc">📍 <b id="sdaStatLocCount">0</b> Locations</span>
+                          <span class="sda-stat-pill emp">👥 <b id="sdaStatEmpCount">0</b> Employees</span>
+                        </div>
+                        <button type="button" id="sdaSaveDutyBtnTop" class="sda-save-btn" disabled>💾 Save / Update Duty</button>
+                      </div>
+                    </div>
+
+                    <!-- Placeholder when no Pantry Boy is selected -->
+                    <div id="sdaEmptyPrompt" class="sda-empty-state">
+                      <div class="sda-empty-icon">👨‍🍳</div>
+                      <strong>Select a Pantry Boy above to manage their duty</strong>
+                      <span>Currently assigned Locations &amp; Employees will automatically appear pre-selected.</span>
+                    </div>
+
+                    <!-- Responsive 2-Column Workspace (PC: Side-by-Side, Mobile: Stacked Cards) -->
+                    <div id="sdaPanelsGrid" class="sda-panels-grid" style="display:none;">
+                      <!-- Panel 1: Assign Locations -->
+                      <section class="sda-panel sda-loc-panel">
+                        <div class="sda-panel-head">
+                          <div class="sda-panel-title">
+                            <span>📍 Assign Locations</span>
+                            <span class="sda-count-badge" id="sdaLocBadge">0 / ${allLocations.length}</span>
+                          </div>
+                          <div class="sda-mini-actions">
+                            <button type="button" id="sdaLocSelectAllBtn" class="sda-mini-btn">✓ All</button>
+                            <button type="button" id="sdaLocClearBtn" class="sda-mini-btn danger">✕ Clear</button>
+                          </div>
+                        </div>
+                        <div class="sda-panel-filter">
+                          <input type="text" id="sdaLocSearch" placeholder="🔍 Search locations...">
+                        </div>
+                        <div id="sdaLocList" class="sda-checklist"></div>
+                      </section>
+
+                      <!-- Panel 2: Assign Employees -->
+                      <section class="sda-panel sda-emp-panel">
+                        <div class="sda-panel-head">
+                          <div class="sda-panel-title">
+                            <span>👥 Assign Employees</span>
+                            <span class="sda-count-badge" id="sdaEmpBadge">0 / ${activeEmployees.length}</span>
+                          </div>
+                          <div class="sda-mini-actions">
+                            <button type="button" id="sdaEmpToggleViewBtn" class="sda-mini-btn view">Show Selected</button>
+                            <button type="button" id="sdaEmpSelectVisBtn" class="sda-mini-btn">✓ Visible</button>
+                            <button type="button" id="sdaEmpClearVisBtn" class="sda-mini-btn danger">✕ Visible</button>
+                          </div>
+                        </div>
+                        <div class="sda-panel-filter sda-emp-filter-row">
+                          <input type="text" id="sdaEmpSearch" placeholder="🔍 Search employee name...">
+                          <select id="sdaEmpLocFilter">
+                            <option value="">📍 All Locations</option>
+                            ${allLocations.map(l => `<option value="${escAttr(l.key)}">${safeStr(l.name)} (${l.empIds.length})</option>`).join('')}
+                            <option value="__UNASSIGNED__">No Location</option>
+                          </select>
+                        </div>
+                        <div id="sdaEmpList" class="sda-checklist"></div>
+                      </section>
+                    </div>
+
+                    <!-- Mobile / Bottom Action Bar -->
+                    <div id="sdaBottomSaveBar" class="sda-bottom-save-bar" style="display:none;">
+                      <button type="button" id="sdaSaveDutyBtnBottom" class="sda-save-btn">💾 Save / Update Duty</button>
+                    </div>
+                  </div>
+                `;
+
+                const pantrySelect = document.getElementById('sdaPantrySelect');
+                const emptyPrompt = document.getElementById('sdaEmptyPrompt');
+                const panelsGrid = document.getElementById('sdaPanelsGrid');
+                const bottomSaveBar = document.getElementById('sdaBottomSaveBar');
+                const saveBtnTop = document.getElementById('sdaSaveDutyBtnTop');
+                const saveBtnBottom = document.getElementById('sdaSaveDutyBtnBottom');
+                const locSearchInput = document.getElementById('sdaLocSearch');
+                const empSearchInput = document.getElementById('sdaEmpSearch');
+                const empLocFilter = document.getElementById('sdaEmpLocFilter');
+                const locListEl = document.getElementById('sdaLocList');
+                const empListEl = document.getElementById('sdaEmpList');
+                const toggleViewBtn = document.getElementById('sdaEmpToggleViewBtn');
+
+                function updateCounters() {
+                    const locCount = selectedLocationKeys.size;
+                    const empCount = selectedEmployeeIds.size;
+                    const statLoc = document.getElementById('sdaStatLocCount');
+                    const statEmp = document.getElementById('sdaStatEmpCount');
+                    const locBadge = document.getElementById('sdaLocBadge');
+                    const empBadge = document.getElementById('sdaEmpBadge');
+                    if (statLoc) statLoc.textContent = String(locCount);
+                    if (statEmp) statEmp.textContent = String(empCount);
+                    if (locBadge) locBadge.textContent = `${locCount} / ${allLocations.length}`;
+                    if (empBadge) empBadge.textContent = `${empCount} / ${activeEmployees.length}`;
+                }
+
+                function loadPantrySelection(pId) {
+                    selectedPantryId = String(pId || '');
+                    window._sdaSelectedPantryId = selectedPantryId;
+                    selectedLocationKeys = new Set();
+                    selectedEmployeeIds = new Set();
+                    empViewMode = 'all';
+                    if (toggleViewBtn) {
+                        toggleViewBtn.textContent = 'Show Selected';
+                        toggleViewBtn.classList.remove('active');
+                    }
+
+                    if (!selectedPantryId) {
+                        emptyPrompt.style.display = 'flex';
+                        panelsGrid.style.display = 'none';
+                        bottomSaveBar.style.display = 'none';
+                        saveBtnTop.disabled = true;
+                        updateCounters();
+                        return;
+                    }
+
+                    // 1. Pre-select currently assigned Employees
+                    activeEmployees.forEach(emp => {
+                        if (window.isEmployeeAssignedToPantry(emp, selectedPantryId)) {
+                            selectedEmployeeIds.add(emp.id);
+                        }
+                    });
+
+                    // 2. Pre-select currently assigned Locations (explicit rule in locationPantryAssignments)
+                    allLocations.forEach(loc => {
+                        const ruleIds = getRulePantryIds(loc.key);
+                        if (ruleIds.includes(selectedPantryId)) {
+                            selectedLocationKeys.add(loc.key);
+                        }
+                    });
+
+                    emptyPrompt.style.display = 'none';
+                    panelsGrid.style.display = 'grid';
+                    bottomSaveBar.style.display = 'flex';
+                    saveBtnTop.disabled = false;
+                    renderLocationsChecklist();
+                    renderEmployeesChecklist();
+                    updateCounters();
+                }
+
+                function getVisibleLocations() {
+                    const q = (locSearchInput?.value || '').trim().toLowerCase();
+                    if (!q) return allLocations;
+                    return allLocations.filter(l => l.name.toLowerCase().includes(q));
+                }
+
+                function renderLocationsChecklist() {
+                    if (!locListEl) return;
+                    const visible = getVisibleLocations();
+                    if (!visible.length) {
+                        locListEl.innerHTML = `<div class="sda-list-empty">No matching locations found.</div>`;
+                        return;
+                    }
+                    // Show selected locations first for quick visibility, then alphabetical
+                    const ordered = [...visible].sort((a, b) => {
+                        const as = selectedLocationKeys.has(a.key) ? 0 : 1;
+                        const bs = selectedLocationKeys.has(b.key) ? 0 : 1;
+                        if (as !== bs) return as - bs;
+                        return a.name.localeCompare(b.name, undefined, { numeric: true });
+                    });
+                    locListEl.innerHTML = ordered.map(loc => {
+                        const checked = selectedLocationKeys.has(loc.key);
+                        return `
+                          <label class="sda-check-item ${checked ? 'is-checked' : ''}">
+                            <input type="checkbox" class="sda-loc-cb" data-key="${escAttr(loc.key)}" ${checked ? 'checked' : ''}>
+                            <span class="sda-item-main">
+                              <strong class="sda-item-name">📍 ${safeStr(loc.name)}</strong>
+                            </span>
+                            <span class="sda-item-meta-pill">${loc.empIds.length} emp</span>
+                          </label>
+                        `;
+                    }).join('');
+                }
+
+                function getVisibleEmployees() {
+                    const q = (empSearchInput?.value || '').trim().toLowerCase();
+                    const locF = empLocFilter?.value || '';
+                    return activeEmployees.filter(emp => {
+                        if (empViewMode === 'selected' && !selectedEmployeeIds.has(emp.id)) return false;
+                        if (locF === '__UNASSIGNED__') {
+                            if (empLocKeyMap.has(emp.id)) return false;
+                        } else if (locF) {
+                            if (empLocKeyMap.get(emp.id) !== locF) return false;
+                        }
+                        if (q) {
+                            const hay = `${emp.name || ''} ${emp.locationNode || ''} ${emp.department || ''} ${emp.category || ''} ${emp.roomNo || ''}`.toLowerCase();
+                            if (!hay.includes(q)) return false;
+                        }
+                        return true;
+                    });
+                }
+
+                function renderEmployeesChecklist() {
+                    if (!empListEl) return;
+                    const visible = getVisibleEmployees();
+                    if (!visible.length) {
+                        empListEl.innerHTML = `<div class="sda-list-empty">${empViewMode === 'selected' ? 'No employees selected yet.' : 'No matching employees found.'}</div>`;
+                        return;
+                    }
+                    const ordered = [...visible].sort((a, b) => {
+                        const as = selectedEmployeeIds.has(a.id) ? 0 : 1;
+                        const bs = selectedEmployeeIds.has(b.id) ? 0 : 1;
+                        if (as !== bs) return as - bs;
+                        return String(a.name || '').localeCompare(String(b.name || ''));
+                    });
+                    empListEl.innerHTML = ordered.map(emp => {
+                        const checked = selectedEmployeeIds.has(emp.id);
+                        const empLocKey = empLocKeyMap.get(emp.id) || '';
+                        const viaLoc = !!(empLocKey && selectedLocationKeys.has(empLocKey));
+                        const locName = emp.locationNode ? safeStr(emp.locationNode) : 'No Location';
+                        const subBits = [locName, emp.category, emp.department].filter(Boolean).join(' · ');
+                        const tagHtml = checked
+                            ? (viaLoc
+                                ? '<span class="sda-tag via-loc">📍 via Loc</span>'
+                                : '<span class="sda-tag direct">✓ Direct</span>')
+                            : (viaLoc ? '<span class="sda-tag excluded">Excluded</span>' : '');
+                        return `
+                          <label class="sda-check-item ${checked ? 'is-checked' : ''}">
+                            <input type="checkbox" class="sda-emp-cb" data-id="${escAttr(emp.id)}" ${checked ? 'checked' : ''}>
+                            <span class="sda-item-main">
+                              <strong class="sda-item-name">${safeStr(emp.name)}</strong>
+                              <small class="sda-item-sub">${subBits}</small>
+                            </span>
+                            ${tagHtml}
+                          </label>
+                        `;
+                    }).join('');
+                }
+
+                // Event delegation for Locations checklist
+                locListEl.addEventListener('change', (e) => {
+                    const cb = e.target.closest('.sda-loc-cb');
+                    if (!cb) return;
+                    const key = cb.dataset.key;
+                    const locObj = locKeyToObj.get(key);
+                    if (cb.checked) {
+                        selectedLocationKeys.add(key);
+                        if (locObj) locObj.empIds.forEach(eid => selectedEmployeeIds.add(eid));
+                    } else {
+                        selectedLocationKeys.delete(key);
+                        if (locObj) locObj.empIds.forEach(eid => selectedEmployeeIds.delete(eid));
+                    }
+                    cb.closest('.sda-check-item')?.classList.toggle('is-checked', cb.checked);
+                    renderEmployeesChecklist();
+                    updateCounters();
+                });
+
+                // Event delegation for Employees checklist
+                empListEl.addEventListener('change', (e) => {
+                    const cb = e.target.closest('.sda-emp-cb');
+                    if (!cb) return;
+                    const empId = cb.dataset.id;
+                    if (cb.checked) selectedEmployeeIds.add(empId);
+                    else selectedEmployeeIds.delete(empId);
+                    renderEmployeesChecklist();
+                    updateCounters();
+                });
+
+                // Search & filter listeners
+                pantrySelect.addEventListener('change', () => loadPantrySelection(pantrySelect.value));
+                locSearchInput.addEventListener('input', renderLocationsChecklist);
+                empSearchInput.addEventListener('input', renderEmployeesChecklist);
+                empLocFilter.addEventListener('change', renderEmployeesChecklist);
+
+                // Quick Select / Clear buttons for Locations
+                document.getElementById('sdaLocSelectAllBtn').onclick = () => {
+                    getVisibleLocations().forEach(loc => {
+                        selectedLocationKeys.add(loc.key);
+                        loc.empIds.forEach(eid => selectedEmployeeIds.add(eid));
+                    });
+                    renderLocationsChecklist();
+                    renderEmployeesChecklist();
+                    updateCounters();
+                };
+                document.getElementById('sdaLocClearBtn').onclick = () => {
+                    getVisibleLocations().forEach(loc => {
+                        selectedLocationKeys.delete(loc.key);
+                        loc.empIds.forEach(eid => selectedEmployeeIds.delete(eid));
+                    });
+                    renderLocationsChecklist();
+                    renderEmployeesChecklist();
+                    updateCounters();
+                };
+
+                // Quick Select / Clear / View toggle for Employees
+                toggleViewBtn.onclick = () => {
+                    empViewMode = empViewMode === 'all' ? 'selected' : 'all';
+                    toggleViewBtn.textContent = empViewMode === 'selected' ? 'Show All' : 'Show Selected';
+                    toggleViewBtn.classList.toggle('active', empViewMode === 'selected');
+                    renderEmployeesChecklist();
+                };
+                document.getElementById('sdaEmpSelectVisBtn').onclick = () => {
+                    getVisibleEmployees().forEach(emp => selectedEmployeeIds.add(emp.id));
+                    renderEmployeesChecklist();
+                    updateCounters();
+                };
+                document.getElementById('sdaEmpClearVisBtn').onclick = () => {
+                    getVisibleEmployees().forEach(emp => selectedEmployeeIds.delete(emp.id));
+                    renderEmployeesChecklist();
+                    updateCounters();
+                };
+
+                // Save / Update Duty handler
+                const handleSaveDuty = () => {
+                    if (!selectedPantryId) return appAlert('Select Pantry Boy', 'Please select a Pantry Boy first.');
+                    const pbObj = activePantryBoys.find(p => String(p.id) === selectedPantryId);
+                    const pbName = pbObj ? pbObj.name : 'Selected Pantry Boy';
+                    const updates = {};
+
+                    // 1. Update locationPantryAssignments cleanly (preserving other pantry boys on each location)
+                    allLocations.forEach(loc => {
+                        const existingIds = getRulePantryIds(loc.key);
+                        const wasAssigned = existingIds.includes(selectedPantryId);
+                        const isNowSelected = selectedLocationKeys.has(loc.key);
+
+                        if (isNowSelected && !wasAssigned) {
+                            const nextIds = [...new Set([...existingIds, selectedPantryId])];
+                            updates['locationPantryAssignments/' + loc.key] = {
+                                locationId: loc.id || loc.key,
+                                locationName: loc.name,
+                                pantryIds: nextIds,
+                                updatedAt: Date.now()
+                            };
+                        } else if (!isNowSelected && wasAssigned) {
+                            const nextIds = existingIds.filter(id => id !== selectedPantryId);
+                            if (nextIds.length > 0) {
+                                updates['locationPantryAssignments/' + loc.key] = {
+                                    locationId: loc.id || loc.key,
+                                    locationName: loc.name,
+                                    pantryIds: nextIds,
+                                    updatedAt: Date.now()
+                                };
+                            } else {
+                                updates['locationPantryAssignments/' + loc.key] = null;
+                            }
+                        }
+                    });
+
+                    // 2. Update individual Employee assignments & exclusions cleanly
+                    activeEmployees.forEach(emp => {
+                        const empLocKey = empLocKeyMap.get(emp.id) || '';
+                        const coveredBySelectedLoc = !!(empLocKey && selectedLocationKeys.has(empLocKey));
+                        const isNowSelected = selectedEmployeeIds.has(emp.id);
+
+                        const rawMulti = emp.assignedPantryIds;
+                        const directSet = new Set();
+                        if (Array.isArray(rawMulti)) rawMulti.forEach(id => id && directSet.add(String(id)));
+                        else if (rawMulti && typeof rawMulti === 'object') Object.keys(rawMulti).forEach(id => { if (rawMulti[id] === true) directSet.add(String(id)); });
+
+                        const hadDirect = directSet.has(selectedPantryId);
+                        const hadLegacy = String(emp.assignedPantryId || '') === selectedPantryId;
+                        const hadTemp = !!(emp.tempPantryIds && emp.tempPantryIds[selectedPantryId] === true);
+                        const hadExcluded = !!(emp.excludedPantryIds && emp.excludedPantryIds[selectedPantryId] === true);
+
+                        if (isNowSelected) {
+                            if (hadExcluded) {
+                                updates[`employees/${emp.id}/excludedPantryIds/${selectedPantryId}`] = null;
+                            }
+                            if (!coveredBySelectedLoc) {
+                                if (!hadDirect) {
+                                    if (Array.isArray(rawMulti)) {
+                                        const mapObj = {};
+                                        directSet.forEach(id => { mapObj[id] = true; });
+                                        mapObj[selectedPantryId] = true;
+                                        updates[`employees/${emp.id}/assignedPantryIds`] = mapObj;
+                                    } else {
+                                        updates[`employees/${emp.id}/assignedPantryIds/${selectedPantryId}`] = true;
+                                    }
+                                }
+                                if (!emp.assignedPantryId) {
+                                    updates[`employees/${emp.id}/assignedPantryId`] = selectedPantryId;
+                                }
+                            }
+                        } else {
+                            if (hadDirect) {
+                                if (Array.isArray(rawMulti)) {
+                                    const mapObj = {};
+                                    directSet.forEach(id => { if (id !== selectedPantryId) mapObj[id] = true; });
+                                    updates[`employees/${emp.id}/assignedPantryIds`] = Object.keys(mapObj).length ? mapObj : null;
+                                } else {
+                                    updates[`employees/${emp.id}/assignedPantryIds/${selectedPantryId}`] = null;
+                                }
+                            }
+                            if (hadTemp) {
+                                updates[`employees/${emp.id}/tempPantryIds/${selectedPantryId}`] = null;
+                            }
+                            if (hadLegacy) {
+                                const fallbackId = Array.from(directSet).find(id => id !== selectedPantryId) || '';
+                                updates[`employees/${emp.id}/assignedPantryId`] = fallbackId;
+                            }
+                            if (coveredBySelectedLoc) {
+                                if (!hadExcluded) {
+                                    updates[`employees/${emp.id}/excludedPantryIds/${selectedPantryId}`] = true;
+                                }
+                            } else if (hadExcluded) {
+                                updates[`employees/${emp.id}/excludedPantryIds/${selectedPantryId}`] = null;
+                            }
+                        }
+                    });
+
+                    const keysCount = Object.keys(updates).length;
+                    if (!keysCount) {
+                        return appAlert('No Changes', `No duty changes detected for ${safeStr(pbName)}.`);
+                    }
+
+                    saveBtnTop.disabled = true;
+                    saveBtnBottom.disabled = true;
+                    saveBtnTop.textContent = '⏳ Saving...';
+                    saveBtnBottom.textContent = '⏳ Saving...';
+
+                    db.ref().update(updates).then(() => {
+                        saveBtnTop.disabled = false;
+                        saveBtnBottom.disabled = false;
+                        saveBtnTop.textContent = '💾 Save / Update Duty';
+                        saveBtnBottom.textContent = '💾 Save / Update Duty';
+                        appAlert('Duty Updated ✅', `${safeStr(pbName)} now has <b>${selectedLocationKeys.size}</b> Location(s) and <b>${selectedEmployeeIds.size}</b> Employee(s) assigned.`);
+                        if (typeof renderPantryList === 'function' && document.getElementById('pantryListContainer')) {
+                            renderPantryList();
+                        }
+                    }).catch(err => {
+                        saveBtnTop.disabled = false;
+                        saveBtnBottom.disabled = false;
+                        saveBtnTop.textContent = '💾 Save / Update Duty';
+                        saveBtnBottom.textContent = '💾 Save / Update Duty';
+                        appAlert('Save Error', err.message || 'Unable to update duty.');
                     });
                 };
 
-                function renderTransferList() {
-                    const fromId = document.getElementById('transferFromPantry').value;
-                    const search = document.getElementById('transferSearch')?.value.toLowerCase().trim() || '';
+                saveBtnTop.onclick = handleSaveDuty;
+                saveBtnBottom.onclick = handleSaveDuty;
 
-                    if (!fromId) {
-                        document.getElementById('transferEmployeeList').innerHTML = '<p style="padding:12px; text-align:center; color:#64748B;">Select a Pantry Boy to fetch employees.</p>';
-                        return;
-                    }
-
-                    const filtered = employeeList.filter(emp => {
-                        if (emp.assignedPantryId !== fromId) return false;
-                        if (search && !(emp.name || '').toLowerCase().includes(search)) return false;
-                        if (emp.status === 'Inactive') return false;
-                        return true;
-                    });
-
-                    if (!filtered.length) {
-                        document.getElementById('transferEmployeeList').innerHTML = `<p style="padding:12px; text-align:center; color:#64748B;">No employees found.</p>`;
-                        return;
-                    }
-
-                    const container = document.getElementById('transferEmployeeList');
-                    container.innerHTML = filtered.map(emp => `
-                        <div class="employee-item" style="padding:10px 14px; margin:4px 0; background:#F8FAFC; border-radius:8px; border:1px solid #E2E8F0; display:flex; justify-content:space-between; align-items:center;">
-                            <span><strong>${safeStr(emp.name)}</strong> <span style="color:#64748B; font-size:.8rem;">[${safeStr(emp.locationNode || 'No Loc')}]</span></span>
-                            <input type="checkbox" class="transfer-checkbox" data-id="${emp.id}" style="width:18px; height:18px; accent-color:#7C3AED; cursor:pointer;">
-                        </div>
-                    `).join('');
-
-                    document.getElementById('selectAllTransfer').checked = false;
+                // Restore previously selected Pantry Boy if any
+                if (selectedPantryId) {
+                    loadPantrySelection(selectedPantryId);
                 }
             }
 
@@ -10207,26 +10418,32 @@
             window.getEmployeePantryIds = function(emp) {
                 const ids = new Set();
                 if (!emp) return [];
+                const excluded = emp.excludedPantryIds || {};
+                const isExcluded = (pid) => !!(pid && excluded[String(pid)] === true);
                 let hasLocationRule = false;
                 if (emp.locationNode) {
-                    const venue = (venueList || []).find(v => v.name === emp.locationNode);
+                    const locNorm = String(emp.locationNode).trim().toLowerCase();
+                    const venue = (venueList || []).find(v => String(v?.name || '').trim().toLowerCase() === locNorm);
                     const key = venue && venue.id ? venue.id : String(emp.locationNode).replaceAll('.', '_').replaceAll('#', '_').replaceAll('$', '_').replaceAll('[', '_').replaceAll(']', '_').replaceAll('/', '_');
                     const loc = (locationPantryAssignments || {})[key];
                     const pids = loc && (loc.pantryIds || (loc.pantryId ? [loc.pantryId] : []));
                     if (loc) hasLocationRule = true;
-                    if (Array.isArray(pids)) pids.forEach(id => id && ids.add(String(id)));
-                    else if (pids && typeof pids === 'object') Object.keys(pids).forEach(id => { if (pids[id]) ids.add(String(id)); });
+                    if (Array.isArray(pids)) pids.forEach(id => { if (id && !isExcluded(id)) ids.add(String(id)); });
+                    else if (pids && typeof pids === 'object') Object.keys(pids).forEach(id => { if (pids[id] && !isExcluded(id)) ids.add(String(id)); });
                 }
                 // Explicit multi-person access is retained; a location rule replaces the old single-person legacy assignment.
                 const multi = emp.assignedPantryIds || {};
-                if (Array.isArray(multi)) multi.forEach(id => id && ids.add(String(id)));
-                else Object.keys(multi).forEach(id => { if (multi[id] === true) ids.add(String(id)); });
-                if (!hasLocationRule && emp.assignedPantryId) ids.add(String(emp.assignedPantryId));
+                if (Array.isArray(multi)) multi.forEach(id => { if (id && !isExcluded(id)) ids.add(String(id)); });
+                else Object.keys(multi).forEach(id => { if (multi[id] === true && !isExcluded(id)) ids.add(String(id)); });
+                if (!hasLocationRule && emp.assignedPantryId && !isExcluded(emp.assignedPantryId)) ids.add(String(emp.assignedPantryId));
                 return Array.from(ids);
             };
             window.isEmployeeAssignedToPantry = function(emp, pantryId) {
-                return !!emp && !!pantryId && (window.getEmployeePantryIds(emp).includes(String(pantryId)) ||
-                    !!(emp.tempPantryIds && emp.tempPantryIds[pantryId] === true));
+                if (!emp || !pantryId) return false;
+                const pid = String(pantryId);
+                if (emp.excludedPantryIds && emp.excludedPantryIds[pid] === true) return false;
+                return window.getEmployeePantryIds(emp).includes(pid) ||
+                    !!(emp.tempPantryIds && emp.tempPantryIds[pid] === true);
             };
 
             // Regular Delivery Report classification helpers:
@@ -28358,6 +28575,515 @@ table.pbr-delivery-tbl tr.pbr-total-row td {
     min-height: 0 !important;
     max-height: none !important;
     margin-bottom: 0 !important;
+  }
+}
+</style>
+
+<style id="dau-smart-duty-assignment-v102">
+/* =====================================================================
+   DAU PANTRY SERVICE - SMART DUTY ASSIGNMENT (v1.0.102)
+   Responsive: PC Side-by-Side 2-Column Grid | Mobile Stacked Cards
+   ===================================================================== */
+.sda-workspace {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  box-sizing: border-box;
+  font-family: 'Inter', system-ui, sans-serif;
+}
+.sda-workspace * {
+  box-sizing: border-box;
+}
+
+/* Header Card */
+.sda-header-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: linear-gradient(135deg, #FFFFFF, #F4F8FF);
+  border: 1.5px solid #BFDBFE;
+  border-radius: 12px;
+  padding: 12px 14px;
+  box-shadow: 0 2px 10px rgba(10, 86, 208, 0.06);
+}
+.sda-title-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.sda-icon-badge {
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  border-radius: 10px;
+  background: #DBEAFE;
+  color: #0A56D0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+}
+.sda-title {
+  margin: 0 !important;
+  font-size: 15px !important;
+  font-weight: 800 !important;
+  color: #17365D !important;
+  line-height: 1.2;
+}
+.sda-subtitle {
+  margin: 2px 0 0 !important;
+  font-size: 11px !important;
+  color: #5B708B !important;
+  line-height: 1.3;
+}
+.sda-header-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+}
+.sda-select-wrap {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.sda-select-wrap label {
+  display: block;
+  font-size: 11px;
+  font-weight: 800;
+  color: #1E40AF;
+  margin: 0 0 4px;
+}
+.sda-select-wrap select {
+  width: 100% !important;
+  height: 38px !important;
+  min-height: 38px !important;
+  margin: 0 !important;
+  padding: 6px 28px 6px 10px !important;
+  border: 1.5px solid #0A56D0 !important;
+  border-radius: 9px !important;
+  background: #FFFFFF !important;
+  color: #17365D !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+}
+.sda-live-stats {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.sda-stat-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 9px;
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.sda-stat-pill.loc {
+  background: #EFF6FF;
+  color: #1D4ED8;
+  border: 1px solid #BFDBFE;
+}
+.sda-stat-pill.emp {
+  background: #ECFDF5;
+  color: #047857;
+  border: 1px solid #A7F3D0;
+}
+.sda-save-btn {
+  height: 38px !important;
+  min-height: 38px !important;
+  padding: 0 18px !important;
+  margin: 0 !important;
+  border-radius: 9px !important;
+  border: 0 !important;
+  background: linear-gradient(135deg, #0A56D0, #1D6AE5) !important;
+  color: #FFFFFF !important;
+  font-size: 12.5px !important;
+  font-weight: 800 !important;
+  white-space: nowrap;
+  box-shadow: 0 3px 10px rgba(10, 86, 208, 0.25) !important;
+}
+.sda-save-btn:disabled {
+  opacity: 0.45 !important;
+  box-shadow: none !important;
+}
+
+/* Empty State */
+.sda-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 6px;
+  padding: 34px 16px;
+  background: #FFFFFF;
+  border: 1.5px dashed #BFDBFE;
+  border-radius: 12px;
+  color: #475569;
+}
+.sda-empty-icon {
+  font-size: 32px;
+  line-height: 1;
+}
+.sda-empty-state strong {
+  font-size: 13.5px;
+  color: #17365D;
+}
+.sda-empty-state span {
+  font-size: 11.5px;
+  color: #64748B;
+}
+
+/* Panels Grid */
+.sda-panels-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+  gap: 12px;
+  align-items: stretch;
+  width: 100%;
+  min-height: 0;
+}
+.sda-panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: #FFFFFF;
+  border: 1px solid #D4E1F5;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+}
+.sda-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 9px 11px;
+  background: #F4F8FF;
+  border-bottom: 1px solid #DBEAFE;
+}
+.sda-panel-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 800;
+  color: #17365D;
+}
+.sda-count-badge {
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #DBEAFE;
+  color: #0A56D0;
+}
+.sda-emp-panel .sda-panel-head {
+  background: #F0FDF9;
+  border-bottom-color: #CCFBF1;
+}
+.sda-emp-panel .sda-count-badge {
+  background: #D1FAE5;
+  color: #047857;
+}
+.sda-mini-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: nowrap;
+}
+.sda-mini-btn {
+  height: 25px !important;
+  min-height: 25px !important;
+  padding: 0 8px !important;
+  margin: 0 !important;
+  border-radius: 6px !important;
+  background: #FFFFFF !important;
+  color: #0A56D0 !important;
+  border: 1px solid #BFDBFE !important;
+  font-size: 10px !important;
+  font-weight: 700 !important;
+  white-space: nowrap;
+  box-shadow: none !important;
+}
+.sda-mini-btn.danger {
+  color: #DC2626 !important;
+  border-color: #FECACA !important;
+  background: #FFF5F5 !important;
+}
+.sda-mini-btn.view.active {
+  background: #0A56D0 !important;
+  color: #FFFFFF !important;
+  border-color: #0A56D0 !important;
+}
+
+/* Search & Filter Inputs inside Panels */
+.sda-panel-filter {
+  padding: 8px 10px;
+  border-bottom: 1px solid #EEF2F7;
+  background: #FAFBFD;
+}
+.sda-panel-filter input,
+.sda-panel-filter select {
+  width: 100% !important;
+  height: 33px !important;
+  min-height: 33px !important;
+  margin: 0 !important;
+  padding: 5px 9px !important;
+  border: 1px solid #CBD5E1 !important;
+  border-radius: 7px !important;
+  font-size: 12px !important;
+  background: #FFFFFF !important;
+  color: #1E293B !important;
+}
+.sda-emp-filter-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 6px;
+}
+
+/* Checklists */
+.sda-checklist {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 8px 10px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  max-height: calc(100dvh - 335px);
+  min-height: 220px;
+}
+.sda-list-empty {
+  text-align: center;
+  padding: 20px 10px;
+  font-size: 12px;
+  color: #64748B;
+  font-weight: 600;
+}
+.sda-check-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 10px;
+  border: 1px solid #E2E8F0;
+  border-radius: 9px;
+  background: #FFFFFF;
+  cursor: pointer;
+  margin: 0 !important;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+.sda-check-item:hover {
+  border-color: #93C5FD;
+  background: #F8FBFF;
+}
+.sda-check-item.is-checked {
+  background: #EFF6FF;
+  border-color: #60A5FA;
+}
+.sda-emp-panel .sda-check-item.is-checked {
+  background: #ECFDF5;
+  border-color: #34D399;
+}
+.sda-check-item input[type="checkbox"] {
+  width: 17px !important;
+  height: 17px !important;
+  min-height: 17px !important;
+  flex: 0 0 17px;
+  margin: 0 !important;
+  accent-color: #0A56D0;
+  cursor: pointer;
+}
+.sda-emp-panel .sda-check-item input[type="checkbox"] {
+  accent-color: #059669;
+}
+.sda-item-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+.sda-item-name {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #1E293B;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sda-item-sub {
+  font-size: 10px;
+  color: #64748B;
+  line-height: 1.25;
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sda-item-meta-pill {
+  flex: 0 0 auto;
+  font-size: 10px;
+  font-weight: 700;
+  color: #475569;
+  background: #F1F5F9;
+  border: 1px solid #E2E8F0;
+  border-radius: 999px;
+  padding: 2px 7px;
+  white-space: nowrap;
+}
+.sda-tag {
+  flex: 0 0 auto;
+  font-size: 9.5px;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.sda-tag.via-loc {
+  background: #DBEAFE;
+  color: #1D4ED8;
+}
+.sda-tag.direct {
+  background: #D1FAE5;
+  color: #047857;
+}
+.sda-tag.excluded {
+  background: #FEE2E2;
+  color: #B91C1C;
+}
+
+.sda-bottom-save-bar {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 2px;
+}
+
+/* PC DESKTOP (min-width: 900px): Clean Side-by-Side 2-Column Layout */
+@media (min-width: 900px) {
+  .sda-header-card {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+  }
+  .sda-header-controls {
+    flex-wrap: nowrap;
+    align-items: flex-end;
+    gap: 10px;
+  }
+  .sda-select-wrap {
+    flex: 0 0 230px;
+  }
+  .sda-bottom-save-bar {
+    display: none !important;
+  }
+  .sda-checklist {
+    max-height: calc(100dvh - 305px);
+    min-height: 260px;
+  }
+}
+
+/* MOBILE (max-width: 899px): Clean Stacked Cards, Zero Extra Space */
+@media (max-width: 899px) {
+  .sda-workspace {
+    gap: 8px;
+  }
+  .sda-header-card {
+    padding: 10px;
+    gap: 8px;
+  }
+  .sda-icon-badge {
+    width: 32px;
+    height: 32px;
+    flex-basis: 32px;
+    font-size: 16px;
+  }
+  .sda-title {
+    font-size: 13.5px !important;
+  }
+  .sda-subtitle {
+    font-size: 10px !important;
+  }
+  .sda-header-controls {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 7px;
+  }
+  .sda-select-wrap {
+    flex: none;
+    width: 100%;
+  }
+  .sda-live-stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  .sda-stat-pill {
+    justify-content: center;
+    height: 30px;
+    font-size: 11px;
+  }
+  #sdaSaveDutyBtnTop {
+    display: none !important;
+  }
+  .sda-panels-grid {
+    grid-template-columns: 1fr !important;
+    gap: 8px;
+  }
+  .sda-panel-head {
+    padding: 8px 9px;
+  }
+  .sda-panel-title {
+    font-size: 12px;
+  }
+  .sda-panel-filter {
+    padding: 6px 8px;
+  }
+  .sda-emp-filter-row {
+    grid-template-columns: 1fr 1fr;
+    gap: 5px;
+  }
+  .sda-panel-filter input,
+  .sda-panel-filter select {
+    height: 32px !important;
+    min-height: 32px !important;
+    font-size: 11px !important;
+    padding: 4px 7px !important;
+  }
+  .sda-checklist {
+    max-height: 250px;
+    min-height: 0;
+    padding: 6px 8px;
+    gap: 4px;
+  }
+  .sda-check-item {
+    padding: 7px 8px;
+    gap: 8px;
+  }
+  .sda-item-name {
+    font-size: 11.5px;
+  }
+  .sda-bottom-save-bar {
+    position: sticky;
+    bottom: 0;
+    z-index: 20;
+    padding: 6px 0 2px;
+    background: linear-gradient(to top, #F1F5F9 80%, rgba(241, 245, 249, 0));
+  }
+  .sda-bottom-save-bar .sda-save-btn {
+    width: 100% !important;
+    height: 42px !important;
+    min-height: 42px !important;
+    font-size: 13px !important;
   }
 }
 </style>
