@@ -3,7 +3,7 @@
 <head>
 <script>
     // ⚠️ જ્યારે પણ તમે ગિટહબ પર નવો કોડ નાખો, ત્યારે આ વર્ઝન નંબર બદલી નાખવો (દા.ત. 1.0.1 થી 1.0.2)
-    const APP_VERSION = "1.0.102"; 
+    const APP_VERSION = "1.0.103"; 
     const currentAppVersion = localStorage.getItem('dau_pantry_version');
 
     if (currentAppVersion !== APP_VERSION) {
@@ -3652,7 +3652,7 @@
             function openAppModal(title, message, isConfirm, onConfirm) {
                 const modal = document.createElement('div');
                 modal.className = 'popup-overlay';
-                modal.style.zIndex = '999999999'; // આ લાઈન નવી ઉમેરી જેથી એલર્ટ/કન્ફર્મેશન હંમેશા સૌથી ઉપર જ દેખાય
+                modal.style.zIndex = '2147483647'; // હંમેશા તમામ મોડલ અને ડ્રોપડાઉનની ઉપર દેખાવા માટે
                 modal.innerHTML = `
               <div class="popup-card" style="text-align:center;">
                 <h3 style="color:#0A56D0; margin-top:0; margin-bottom:12px; font-size:1.2rem;">${title}</h3>
@@ -7586,6 +7586,7 @@
             function renderVendorView(vendorName) {
                 const appDiv = document.getElementById('app');
                 appDiv.classList.remove('hidden');
+                appDiv.classList.add('ext-vendor-portal-app');
                 appDiv.style.maxWidth = '100%';
                 appDiv.style.background = '#FFFFFF';
                 appDiv.style.padding = '20px';
@@ -7594,11 +7595,11 @@
                 appDiv.style.overflowY = 'auto';
 
                 appDiv.innerHTML = `
-              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; flex-wrap:wrap; gap:12px;">
-                <h2 style="color:#0A56D0; font-size:1.3rem; margin:0;">📋 ${vendorName} — Statement Portal</h2>
-                <button onclick="window.location.href='${BASE_URL}'" style="background:#E2E8F0; color:#1E293B; border:none; padding:8px 20px; border-radius:8px; font-size:.9rem; min-height:40px; cursor:pointer;">✕ Exit</button>
+              <div class="ext-vp-header" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; flex-wrap:wrap; gap:12px;">
+                <h2 class="ext-vp-title" style="color:#0A56D0; font-size:1.3rem; margin:0;">📋 ${safeStr(vendorName)} — Statement Portal</h2>
+                <button class="ext-vp-exit-btn" onclick="window.location.href='${BASE_URL}'" style="background:#E2E8F0; color:#1E293B; border:none; padding:8px 20px; border-radius:8px; font-size:.9rem; min-height:40px; cursor:pointer;">✕ Exit</button>
               </div>
-              <div id="vendorViewContent" style="background:#fff; border-radius:8px; border:1px solid #CBD5E1; overflow:auto; padding:16px;"></div>
+              <div id="vendorViewContent" class="ext-vp-content" style="background:#fff; border-radius:8px; border:1px solid #CBD5E1; overflow:auto; padding:16px;"></div>
             `;
 
                 const content = document.getElementById('vendorViewContent');
@@ -7688,31 +7689,33 @@
                     });
                     
                     let controlHtml = `
-                        <div class="merged-filter-row" style="margin-bottom:16px; background:#F8FAFC; padding:14px; border-radius:12px; border:1px solid #CBD5E1; display:flex; gap:16px; align-items:center; flex-wrap:wrap;">
-                            <div style="flex:1; min-width:180px; text-align:left;">
-                                <label style="font-size:0.82rem; font-weight:700; color:#44474E; display:block; margin-bottom:4px;">📅 Select Month:</label>
-                                <input type="month" id="extVendorStatementMonthFilter" value="${currentStatementMonth}" style="margin:0; padding:11px; border-radius:8px; border:1px solid #CBD5E1; font-size:0.95rem; width:100%; font-weight:500; background:#fff; cursor:pointer;">
+                        <div class="merged-filter-row ext-vp-filter-card" style="margin-bottom:16px; background:#F8FAFC; padding:14px; border-radius:12px; border:1px solid #CBD5E1; display:flex; gap:16px; align-items:center; flex-wrap:wrap;">
+                            <div class="ext-vp-filter-bar" style="display:flex; gap:16px; align-items:center; flex-wrap:wrap; width:100%;">
+                                <div class="ext-vp-field ext-vp-month-box" style="flex:1; min-width:180px; text-align:left;">
+                                    <label class="ext-vp-lbl" style="font-size:0.82rem; font-weight:700; color:#44474E; display:block; margin-bottom:4px;">📅 Select Month:</label>
+                                    <input type="month" id="extVendorStatementMonthFilter" value="${currentStatementMonth}" style="margin:0; padding:11px; border-radius:8px; border:1px solid #CBD5E1; font-size:0.95rem; width:100%; font-weight:500; background:#fff; cursor:pointer;">
+                                </div>
+                                <div class="ext-vp-field ext-vp-dept-box" style="flex:1; min-width:240px; text-align:left;">
+                                    <label class="ext-vp-lbl" style="font-size:0.82rem; font-weight:700; color:#44474E; display:block; margin-bottom:4px;">📊 Select Department Head:</label>
+                                    <select id="extVendorAccountHeadFilter" style="margin:0; padding:11px; border-radius:8px; border:1px solid #CBD5E1; font-size:0.95rem; width:100%; font-weight:500; background:#fff; cursor:pointer;">
+                                        <option value="All" ${selectedHead==='All'?'selected':''}>All Combined View</option>
+                                        <option value="SoL" ${selectedHead==='SoL'?'selected':''}>SoL</option>
+                                        <option value="Admissions" ${selectedHead==='Admissions'?'selected':''}>Admissions</option>
+                                        <option value="Placement" ${selectedHead==='Placement'?'selected':''}>Placement</option>
+                                        <option value="Office" ${selectedHead==='Office'?'selected':''}>Office</option>
+                                    </select>
+                                </div>
+                                <div class="ext-vp-actions" style="padding-top:18px; display:flex; gap:10px; align-items:center;">
+                                    <label class="ext-vp-bill-lbl" style="display:flex; align-items:center; gap:7px; padding:0 12px; min-height:44px; border:2px solid #0A56D0; border-radius:8px; color:#0A56D0; font-weight:700; background:#fff; cursor:pointer; white-space:nowrap;">
+                                        <input type="checkbox" id="extVendorBillCheck" style="width:18px; height:18px; margin:0; accent-color:#0A56D0;">
+                                        <span>🧾 Bill</span>
+                                    </label>
+                                    <button type="button" id="extGenerateVendorPrintBtn" class="success ext-vp-gen-btn" style="min-height:44px; padding:0 24px; border-radius:8px; font-weight:700; background:#0A56D0; font-size:0.9rem; cursor:pointer;">🖨️ Generate</button>
+                                </div>
                             </div>
-                            <div style="flex:1; min-width:240px; text-align:left;">
-                                <label style="font-size:0.82rem; font-weight:700; color:#44474E; display:block; margin-bottom:4px;">📊 Select Department Head:</label>
-                                <select id="extVendorAccountHeadFilter" style="margin:0; padding:11px; border-radius:8px; border:1px solid #CBD5E1; font-size:0.95rem; width:100%; font-weight:500; background:#fff; cursor:pointer;">
-                                    <option value="All" ${selectedHead==='All'?'selected':''}>All Combined View</option>
-                                    <option value="SoL" ${selectedHead==='SoL'?'selected':''}>SoL</option>
-                                    <option value="Admissions" ${selectedHead==='Admissions'?'selected':''}>Admissions</option>
-                                    <option value="Placement" ${selectedHead==='Placement'?'selected':''}>Placement</option>
-                                    <option value="Office" ${selectedHead==='Office'?'selected':''}>Office</option>
-                                </select>
-                            </div>
-                            <div style="padding-top:18px; display:flex; gap:10px; align-items:center;">
-                                <label style="display:flex; align-items:center; gap:7px; padding:0 12px; min-height:44px; border:2px solid #0A56D0; border-radius:8px; color:#0A56D0; font-weight:700; background:#fff; cursor:pointer; white-space:nowrap;">
-                                    <input type="checkbox" id="extVendorBillCheck" style="width:18px; height:18px; margin:0; accent-color:#0A56D0;">
-                                    🧾 Bill
-                                </label>
-                                <button type="button" id="extGenerateVendorPrintBtn" class="success" style="min-height:44px; padding:0 24px; border-radius:8px; font-weight:700; background:#0A56D0; font-size:0.9rem; cursor:pointer;">🖨️ Generate</button>
-                            </div>
-                            <div id="extVendorBankDetailsSection" style="display:none; margin-top:14px; padding-top:12px; border-top:1px dashed #CBD5E1; text-align:left; width:100%;">
+                            <div id="extVendorBankDetailsSection" class="ext-vp-bank-box" style="display:none; margin-top:14px; padding-top:12px; border-top:1px dashed #CBD5E1; text-align:left; width:100%;">
                                 <span style="font-size:0.8rem; font-weight:700; color:#1E3A8A; display:block; margin-bottom:8px;">🏦 Optional Bank Remittance Details (For Invoice Output):</span>
-                                <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:8px;">
+                                <div class="ext-vp-bank-grid" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:8px;">
                                     <input type="text" id="extBankName" placeholder="Bank Name" style="padding:8px; font-size:0.82rem; margin:0; border-radius:6px; border:1px solid #CBD5E1;">
                                     <input type="text" id="extBankAccountNo" placeholder="Account Number" style="padding:8px; font-size:0.82rem; margin:0; border-radius:6px; border:1px solid #CBD5E1;">
                                     <input type="text" id="extBankIFSC" placeholder="IFSC Code" style="padding:8px; font-size:0.82rem; margin:0; border-radius:6px; border:1px solid #CBD5E1; text-transform:uppercase;">
@@ -7729,20 +7732,21 @@
                         let sr = 1;
                         let grandTotal = 0;
                         tableHtml = `
-                            <table class="vendor-desktop-table" id="extTargetPrintableStatementTable" style="width:100%; border-collapse:collapse; font-size:0.9rem;">
+                            <div class="ext-vp-table-wrap">
+                            <table class="vendor-desktop-table ext-vp-table ${vendorName === 'All Vendors' ? 'has-vendor-col' : ''}" id="extTargetPrintableStatementTable" style="width:100%; border-collapse:collapse; font-size:0.9rem;">
                                 <thead>
                                     <tr>
-                                        <th>S.R.</th>
-                                        <th>Date</th>
-                                        ${vendorName === 'All Vendors' ? '<th>Vendor</th>' : ''}
-                                        <th>Item Name</th>
-                                        <th>Qty</th>
-                                        <th>Rate</th>
-                                        <th>Amount</th>
-                                        <th>Requested By</th>
-                                        <th>Meeting / Event Purpose</th>
-                                        <th>Department</th>
-                                        <th>Pantry Boy</th> 
+                                        <th class="ext-c-sr">S.R.</th>
+                                        <th class="ext-c-date">Date</th>
+                                        ${vendorName === 'All Vendors' ? '<th class="ext-c-ven">Vendor</th>' : ''}
+                                        <th class="ext-c-item">Item Name</th>
+                                        <th class="ext-c-qty">Qty</th>
+                                        <th class="ext-c-rate">Rate</th>
+                                        <th class="ext-c-amt">Amount</th>
+                                        <th class="ext-c-req">Requested By</th>
+                                        <th class="ext-c-purp">Meeting / Event Purpose</th>
+                                        <th class="ext-c-dept">Department</th>
+                                        <th class="ext-c-pb">Pantry Boy</th> 
                                     </tr>
                                 </thead>
                                 <tbody>`;
@@ -7755,27 +7759,29 @@
 
                             tableHtml += `
                                 <tr>
-                                    <td>${sr++}</td>
-                                    <td>${safeStr(row.date)}</td>
-                                    ${vendorName === 'All Vendors' ? `<td style="color:#D97706; font-weight:700;">${safeStr(row.vendor)}</td>` : ''}
-                                    <td><strong>${safeStr(row.itemName)}</strong></td>
-                                    <td>${row.qty}</td>
-                                    <td>₹${row.rate}</td>
-                                    <td>₹${row.amount.toFixed(2)}</td>
-                                    <td>${safeStr(row.requestedBy)}</td>
-                                    <td>${safeStr(row.meeting)}</td>
-                                    <td><span style="background:${headBadgeColor}; color:#fff; padding:3px 12px; border-radius:100px; font-size:0.75rem; font-weight:600;">${row.accountHead}</span></td>
-                                    <td>${safeStr(row.servedBy)}</td>
+                                    <td class="ext-c-sr">${sr++}</td>
+                                    <td class="ext-c-date" title="${safeStr(row.date)}">${safeStr(row.date)}</td>
+                                    ${vendorName === 'All Vendors' ? `<td class="ext-c-ven" title="${safeStr(row.vendor)}" style="color:#D97706; font-weight:700;">${safeStr(row.vendor)}</td>` : ''}
+                                    <td class="ext-c-item" title="${safeStr(row.itemName)}"><strong>${safeStr(row.itemName)}</strong></td>
+                                    <td class="ext-c-qty">${row.qty}</td>
+                                    <td class="ext-c-rate">₹${row.rate}</td>
+                                    <td class="ext-c-amt">₹${row.amount.toFixed(2)}</td>
+                                    <td class="ext-c-req" title="${safeStr(row.requestedBy)}">${safeStr(row.requestedBy)}</td>
+                                    <td class="ext-c-purp" title="${safeStr(row.meeting)}">${safeStr(row.meeting)}</td>
+                                    <td class="ext-c-dept"><span class="ext-dept-badge" style="background:${headBadgeColor}; color:#fff; padding:3px 12px; border-radius:100px; font-size:0.75rem; font-weight:600;">${row.accountHead}</span></td>
+                                    <td class="ext-c-pb" title="${safeStr(row.servedBy)}">${safeStr(row.servedBy)}</td>
                                 </tr>`;
                         });
                         tableHtml += `
-                                <tr style="font-weight:700; background:#F1F5F9; font-size:0.95rem;">
+                                <tr class="ext-vp-total-row" style="font-weight:700; background:#F1F5F9; font-size:0.95rem;">
                                     <td colspan="${vendorName === 'All Vendors' ? 6 : 5}" style="text-align:right; padding-right:12px;">GRAND TOTAL</td>
-                                    <td style="color:#0A56D0; font-weight:800;">₹${grandTotal.toFixed(2)}</td>
-                                    <td colspan="4"></td> 
+                                    <td class="ext-c-amt" style="color:#0A56D0; font-weight:800;">₹${grandTotal.toFixed(2)}</td>
+                                    <td class="ext-c-req"></td>
+                                    <td colspan="3"></td> 
                                 </tr>
                                 </tbody>
-                            </table>`;
+                            </table>
+                            </div>`;
                     }
 
                     content.innerHTML = controlHtml + tableHtml;
@@ -17734,6 +17740,9 @@ window.adminExportMonthlyGrid = function(format, overrideMonth, overrideSupply, 
                     if (modal && !modal.classList.contains('hidden') && window.openEventHistoryModal) {
                         window.openEventHistoryModal();
                     }
+                    if ((document.getElementById('mgHistoryListMain') || document.getElementById('mgHistoryListPopup')) && !document.getElementById('mgBulkEditModal') && !document.getElementById('mgQuickEditModal') && typeof window.renderMgHistoryTable === 'function') {
+                        window.renderMgHistoryTable();
+                    }
                 } catch(e) {}
             });
             db.ref('extraLogs').on('value', snap => { extraLogsData = parseSnap(snap);
@@ -18880,7 +18889,7 @@ window.checkPantryBoyDutyAccessToday = function(pantryId) {
             let mgRecordsData = [];
             db.ref('meetingsGuestsRecords').on('value', snap => {
                 mgRecordsData = parseSnap(snap);
-                if (document.getElementById('mgHistoryTableBody') || document.getElementById('mgHistoryListMain')) {
+                if ((document.getElementById('mgHistoryTableBody') || document.getElementById('mgHistoryListMain') || document.getElementById('mgHistoryListPopup')) && !document.getElementById('mgBulkEditModal') && !document.getElementById('mgQuickEditModal')) {
                     window.renderMgHistoryTable();
                 }
                 // આ નવી લાઈન ઉમેરાઈ છે જેથી Pending Section લાઈવ અપડેટ થાય
@@ -21081,17 +21090,21 @@ window.openBulkEditMgModal = function() {
     const selectedIndexes = Array.from(window.mgSelectedLocationSlipIndexes || []).filter(i => rows[i]);
     if (!selectedIndexes.length) return appAlert('Select Entries', 'Please tick the checkbox beside one or more entries first.');
 
+    // Snapshot selected slips immediately so background refreshes never break the selection
+    const selectedSlips = selectedIndexes.map(i => rows[i]).filter(Boolean);
+
     document.getElementById('mgBulkEditModal')?.remove();
     const modal = document.createElement('div');
     modal.className = 'popup-overlay mg-history-child-modal';
     modal.id = 'mgBulkEditModal';
-    modal.style.cssText = 'position:fixed;inset:0;z-index:2147483001;padding:10px;background:rgba(15,23,42,.62);display:flex;align-items:center;justify-content:center;overflow:hidden;';
+    // Keep z-index below #dauSelectPopup (2147483640) and appAlert (2147483647) so dropdowns & alerts ALWAYS appear on top!
+    modal.style.cssText = 'position:fixed;inset:0;z-index:2147482000;padding:10px;background:rgba(15,23,42,.62);display:flex;align-items:center;justify-content:center;overflow:hidden;';
 
     const escAttr = v => String(v == null ? '' : v).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-    const empOpts = (typeof employeeList !== 'undefined' ? employeeList : []).map(e => `<option value="${escAttr(e.name)}"></option>`).join('');
-    const venueOpts = (typeof venueList !== 'undefined' ? venueList : []).map(v => `<option value="${escAttr(v.name)}"></option>`).join('');
-    const vendorOpts = [...new Set((typeof canteenList !== 'undefined' ? canteenList.map(c => c.name) : []).concat(['DAU Direct Purchase']))].map(v => `<option value="${escAttr(v)}"></option>`).join('');
-    const pantryList = ['Multiple Pantry Boys', 'Through Vendor'].concat((typeof pantryTeam !== 'undefined' ? pantryTeam.filter(p => p.status !== 'Inactive').map(p => p.name) : []));
+    const empOpts = (typeof employeeList !== 'undefined' ? employeeList : []).filter(e => e && e.name).map(e => `<option value="${escAttr(e.name)}"></option>`).join('');
+    const venueOpts = (typeof venueList !== 'undefined' ? venueList : []).filter(v => v && v.name).map(v => `<option value="${escAttr(v.name)}"></option>`).join('');
+    const vendorOpts = [...new Set((typeof canteenList !== 'undefined' ? canteenList.map(c => c.name) : []).concat(['DAU Direct Purchase']))].filter(Boolean).map(v => `<option value="${escAttr(v)}"></option>`).join('');
+    const pantryList = [...new Set(['Multiple Pantry Boys', 'Through Vendor'].concat((typeof pantryTeam !== 'undefined' ? pantryTeam.filter(p => p && p.status !== 'Inactive' && p.name).map(p => p.name) : [])))];
     const roomSet = new Set();
     (employeeList || []).forEach(e => { [e.roomNo, e.room, e.cabin].forEach(rv => String(rv || '').split(',').forEach(t => { if (t.trim()) roomSet.add(t.trim()); })); });
     (mgRecordsData || []).forEach(r => { [r.RoomName, r.RoomNumber, r.Room].forEach(rv => String(rv || '').split(',').forEach(t => { if (t.trim()) roomSet.add(t.trim()); })); });
@@ -21100,32 +21113,32 @@ window.openBulkEditMgModal = function() {
     modal.innerHTML = `
       <div class="mg-quick-edit-panel" style="width:min(960px,98vw);max-height:94dvh;">
         <div class="mg-quick-edit-head">
-          <strong>✏️ Bulk Edit & Verify (${selectedIndexes.length} Selected)</strong>
+          <strong>✏️ Bulk Edit &amp; Verify (${selectedSlips.length} Selected)</strong>
           <button type="button" class="danger sm" id="bmg-close">✕</button>
         </div>
         <div class="mg-quick-edit-body" style="padding:10px 12px;">
           <p style="margin:0 0 8px;font-size:11px;color:#475569;background:#EFF6FF;border:1px solid #BFDBFE;border-radius:6px;padding:6px 8px;">
-            Fill ONLY the fields you want to change across all <b>${selectedIndexes.length}</b> selected entries. Blank / "(No Change)" fields remain untouched.
+            Fill ONLY the fields you want to change across all <b>${selectedSlips.length}</b> selected entries. Blank / "(No Change)" fields remain untouched.
           </p>
           <datalist id="bmg-emps">${empOpts}</datalist>
           <datalist id="bmg-venues">${venueOpts}</datalist>
           <datalist id="bmg-vendors">${vendorOpts}</datalist>
           <div class="mg-bulk-grid-v99">
-            <div><label>Physical Slip Checked</label>
+            <div><label for="bmg-physical">Physical Slip Checked</label>
               <select id="bmg-physical">
                 <option value="">— No Change —</option>
                 <option value="true">☑️ Mark Checked (Verified)</option>
                 <option value="false">⬜ Mark Pending</option>
               </select>
             </div>
-            <div><label>Document Type (Guest Slip / Bill)</label>
+            <div><label for="bmg-doctype">Document Type (Guest Slip / Bill)</label>
               <select id="bmg-doctype">
                 <option value="">— No Change —</option>
                 <option value="Guest Slip">🧾 Guest Slip</option>
                 <option value="Bill">💵 Bill</option>
               </select>
             </div>
-            <div><label>Category</label>
+            <div><label for="bmg-category">Category</label>
               <select id="bmg-category">
                 <option value="">— No Change —</option>
                 <option value="Meeting">Meeting</option>
@@ -21133,16 +21146,16 @@ window.openBulkEditMgModal = function() {
                 <option value="Workshop">Workshop</option>
               </select>
             </div>
-            <div><label>Sub Category</label>
+            <div><label for="bmg-subcat">Sub Category</label>
               <select id="bmg-subcat">
                 <option value="">— No Change —</option>
-                <option value="Tea, Coffee & Snacks">Tea, Coffee & Snacks</option>
+                <option value="Tea, Coffee & Snacks">Tea, Coffee &amp; Snacks</option>
                 <option value="High Tea">High Tea</option>
                 <option value="Lunch">Lunch</option>
                 <option value="Dinner">Dinner</option>
               </select>
             </div>
-            <div><label>Department</label>
+            <div><label for="bmg-dept">Department</label>
               <select id="bmg-dept">
                 <option value="">— No Change —</option>
                 <option value="Office">Office</option>
@@ -21153,44 +21166,44 @@ window.openBulkEditMgModal = function() {
                 <option value="DAIICT Society">DAIICT Society</option>
               </select>
             </div>
-            <div><label>Date</label><input type="date" id="bmg-date"></div>
-            <div><label>Time</label><input type="time" id="bmg-time"></div>
-            <div><label>Req By</label><input type="text" id="bmg-req" list="bmg-emps" placeholder="Leave blank for no change"></div>
-            <div><label>Boss / Senior</label><input type="text" id="bmg-boss" list="bmg-emps" placeholder="Leave blank for no change"></div>
-            <div><label>Boss Dept.</label><input type="text" id="bmg-bossdept" placeholder="Leave blank for no change"></div>
-            <div><label>Purpose</label><input type="text" id="bmg-purpose" placeholder="Leave blank for no change"></div>
+            <div><label for="bmg-date">Date</label><input type="date" id="bmg-date"></div>
+            <div><label for="bmg-time">Time</label><input type="time" id="bmg-time"></div>
+            <div><label for="bmg-req">Req By</label><input type="text" id="bmg-req" list="bmg-emps" placeholder="Leave blank for no change"></div>
+            <div><label for="bmg-boss">Boss / Senior</label><input type="text" id="bmg-boss" list="bmg-emps" placeholder="Leave blank for no change"></div>
+            <div><label for="bmg-bossdept">Boss Dept.</label><input type="text" id="bmg-bossdept" placeholder="Leave blank for no change"></div>
+            <div><label for="bmg-purpose">Purpose</label><input type="text" id="bmg-purpose" placeholder="Leave blank for no change"></div>
             <div>
-              <label>Served By (comma multi-select)</label>
-              <div style="display:flex;gap:4px;">
-                <input type="text" id="bmg-served" placeholder="e.g. Name 1, Name 2" style="flex:1;">
-                <select id="bmg-served-pick" style="width:95px;flex:0 0 95px;" title="Append Pantry Boy">
+              <label for="bmg-served">Served By (comma multi-select)</label>
+              <div class="bmg-combo-row">
+                <input type="text" id="bmg-served" placeholder="e.g. Name 1, Name 2">
+                <select id="bmg-served-pick" class="bmg-add-pick" title="Add Pantry Boy">
                   <option value="">+ Add</option>
                   ${pantryList.map(p => `<option value="${escAttr(p)}">${safeStr(p)}</option>`).join('')}
                 </select>
               </div>
             </div>
-            <div><label>Building (Location)</label><input type="text" id="bmg-venue" list="bmg-venues" placeholder="Leave blank for no change"></div>
+            <div><label for="bmg-venue">Building (Location)</label><input type="text" id="bmg-venue" list="bmg-venues" placeholder="Leave blank for no change"></div>
             <div>
-              <label>Room No. (comma multi-select)</label>
-              <div style="display:flex;gap:4px;">
-                <input type="text" id="bmg-room" placeholder="e.g. CEP-101, CEP-102" style="flex:1;">
-                <select id="bmg-room-pick" style="width:95px;flex:0 0 95px;" title="Append Room No.">
+              <label for="bmg-room">Room No. (comma multi-select)</label>
+              <div class="bmg-combo-row">
+                <input type="text" id="bmg-room" placeholder="e.g. CEP-101, CEP-102">
+                <select id="bmg-room-pick" class="bmg-add-pick" title="Add Room No.">
                   <option value="">+ Add</option>
                   ${roomList.map(r => `<option value="${escAttr(r)}">${safeStr(r)}</option>`).join('')}
                 </select>
               </div>
             </div>
-            <div><label>Vendor</label><input type="text" id="bmg-vendor" list="bmg-vendors" placeholder="Leave blank for no change"></div>
-            <div><label>Item</label><input type="text" id="bmg-item" placeholder="Leave blank for no change"></div>
-            <div><label>Item Details / Menu</label><input type="text" id="bmg-itemdetails" placeholder="Leave blank for no change"></div>
-            <div><label>Quantity (Qty)</label><input type="number" id="bmg-qty" min="0" step="1" placeholder="No change"></div>
-            <div><label>Rate (₹)</label><input type="number" id="bmg-rate" min="0" step="0.01" placeholder="No change"></div>
-            <div><label>Amount (₹) <small style="font-weight:500;color:#64748B;">(auto if Qty/Rate set)</small></label><input type="number" id="bmg-amount" min="0" step="0.01" placeholder="Auto / Override"></div>
+            <div><label for="bmg-vendor">Vendor</label><input type="text" id="bmg-vendor" list="bmg-vendors" placeholder="Leave blank for no change"></div>
+            <div><label for="bmg-item">Item</label><input type="text" id="bmg-item" placeholder="Leave blank for no change"></div>
+            <div><label for="bmg-itemdetails">Item Details / Menu</label><input type="text" id="bmg-itemdetails" placeholder="Leave blank for no change"></div>
+            <div><label for="bmg-qty">Quantity (Qty)</label><input type="number" id="bmg-qty" min="0" step="1" placeholder="No change"></div>
+            <div><label for="bmg-rate">Rate (₹)</label><input type="number" id="bmg-rate" min="0" step="0.01" placeholder="No change"></div>
+            <div><label for="bmg-amount">Amount (₹) <small style="font-weight:500;color:#64748B;">(auto if Qty/Rate set)</small></label><input type="number" id="bmg-amount" min="0" step="0.01" placeholder="Auto / Override"></div>
           </div>
         </div>
         <div class="mg-quick-edit-footer">
           <button type="button" class="danger" id="bmg-cancel">Cancel</button>
-          <button type="button" class="success" id="bmg-save">💾 Apply to ${selectedIndexes.length} Selected</button>
+          <button type="button" class="success" id="bmg-save">💾 Apply to ${selectedSlips.length} Selected</button>
         </div>
       </div>
     `;
@@ -21201,23 +21214,53 @@ window.openBulkEditMgModal = function() {
     modal.querySelector('#bmg-cancel').onclick = close;
     modal.onclick = e => { if (e.target === modal) close(); };
 
+    // Working comma multi-select (+ Add dropdown) for Served By & Room No.
     const bindCommaAppend = (selId, inpId) => {
         const sel = modal.querySelector('#' + selId);
         const inp = modal.querySelector('#' + inpId);
         if (!sel || !inp) return;
-        sel.onchange = () => {
-            const v = sel.value.trim();
+        const appendValue = () => {
+            const v = String(sel.value || '').trim();
             if (!v) return;
-            const arr = inp.value.split(',').map(x => x.trim()).filter(Boolean);
+            const arr = String(inp.value || '').split(',').map(x => x.trim()).filter(Boolean);
             if (!arr.some(x => x.toLowerCase() === v.toLowerCase())) arr.push(v);
             inp.value = arr.join(', ');
             sel.value = '';
+            Array.from(sel.options).forEach((o, i) => { o.selected = (i === 0); });
         };
+        sel.addEventListener('change', appendValue);
     };
     bindCommaAppend('bmg-served-pick', 'bmg-served');
     bindCommaAppend('bmg-room-pick', 'bmg-room');
 
-    modal.querySelector('#bmg-save').onclick = () => {
+    // Live auto-calculation of Amount (Qty × Rate)
+    const qtyInp = modal.querySelector('#bmg-qty');
+    const rateInp = modal.querySelector('#bmg-rate');
+    const amtInp = modal.querySelector('#bmg-amount');
+    let amountManualOverride = false;
+
+    const recalcBulkAmountPreview = () => {
+        const qStr = qtyInp.value.trim();
+        const rStr = rateInp.value.trim();
+        if (qStr !== '' && rStr !== '') {
+            const qNum = parseFloat(qStr);
+            const rNum = parseFloat(rStr);
+            if (Number.isFinite(qNum) && Number.isFinite(rNum)) {
+                amtInp.value = (qNum * rNum).toFixed(2);
+                amountManualOverride = false;
+            }
+        } else if (!amountManualOverride) {
+            amtInp.value = '';
+        }
+    };
+    qtyInp.addEventListener('input', recalcBulkAmountPreview);
+    rateInp.addEventListener('input', recalcBulkAmountPreview);
+    amtInp.addEventListener('input', () => {
+        amountManualOverride = amtInp.value.trim() !== '';
+    });
+
+    const saveBtn = modal.querySelector('#bmg-save');
+    saveBtn.onclick = async () => {
         const physicalVal = modal.querySelector('#bmg-physical').value;
         const docTypeVal = modal.querySelector('#bmg-doctype').value;
         const catVal = modal.querySelector('#bmg-category').value;
@@ -21235,12 +21278,17 @@ window.openBulkEditMgModal = function() {
         const venVal = modal.querySelector('#bmg-vendor').value.trim();
         const itemVal = modal.querySelector('#bmg-item').value.trim();
         const itemDetVal = modal.querySelector('#bmg-itemdetails').value.trim();
-        const qtyRaw = modal.querySelector('#bmg-qty').value.trim();
-        const rateRaw = modal.querySelector('#bmg-rate').value.trim();
-        const amtRaw = modal.querySelector('#bmg-amount').value.trim();
+        const qtyRaw = qtyInp.value.trim();
+        const rateRaw = rateInp.value.trim();
+        const amtRaw = amtInp.value.trim();
 
-        const hasAny = Boolean(physicalVal || docTypeVal || catVal || subCatVal || deptVal || dateVal || timeVal || reqVal || bossVal || bossDeptVal || purpVal || srvVal || venueVal || roomVal || venVal || itemVal || itemDetVal || qtyRaw !== '' || rateRaw !== '' || amtRaw !== '');
-        if (!hasAny) return appAlert('No Changes', 'Please fill at least one field to update.');
+        const hasAny = Boolean(
+            physicalVal || docTypeVal || catVal || subCatVal || deptVal ||
+            dateVal || timeVal || reqVal || bossVal || bossDeptVal ||
+            purpVal || srvVal || venueVal || roomVal || venVal ||
+            itemVal || itemDetVal || qtyRaw !== '' || rateRaw !== '' || amtRaw !== ''
+        );
+        if (!hasAny) return appAlert('No Changes', 'Please fill or select at least one field to update.');
 
         const dateFormatted = dateVal ? convertYMDtoDMY(dateVal) : '';
         const dayStr = dateFormatted && typeof getDayOfWeek === 'function' ? getDayOfWeek(dateFormatted) : '';
@@ -21248,81 +21296,142 @@ window.openBulkEditMgModal = function() {
         const touchedEventParents = new Set();
         const isLegacy = (it) => !!(it && (it.isOldEvent === true || it.isOld === true || Boolean(it.originalId) || String(it.id || '').startsWith('event_')));
 
-        selectedIndexes.forEach(idx => {
-            const slip = rows[idx];
+        // Optimistic local patches so History table + Total Summary refresh immediately
+        const mgLocalPatches = new Map();
+        const evLocalPatches = new Map();
+
+        selectedSlips.forEach(slip => {
             (slip.items || []).forEach(rec => {
-                const effQty = qtyRaw !== '' ? (parseFloat(qtyRaw) || 0) : (Number(rec.Qty ?? rec.qty) || 0);
-                const effRate = rateRaw !== '' ? (parseFloat(rateRaw) || 0) : (Number(rec.Rate ?? rec.rate) || 0);
-                const effAmt = amtRaw !== '' ? (parseFloat(amtRaw) || 0) : ((qtyRaw !== '' || rateRaw !== '') ? (effQty * effRate) : (Number(rec.Amount ?? rec.amount) || (effQty * effRate)));
+                const oldQty = Number(rec.Qty ?? rec.qty) || 0;
+                const oldRate = Number(rec.Rate ?? rec.rate) || 0;
+                const oldAmt = Number(rec.Amount ?? rec.amount);
+                const effQty = qtyRaw !== '' ? (parseFloat(qtyRaw) || 0) : oldQty;
+                const effRate = rateRaw !== '' ? (parseFloat(rateRaw) || 0) : oldRate;
+                let effAmt;
+                if (amtRaw !== '' && (amountManualOverride || (qtyRaw === '' && rateRaw === ''))) {
+                    effAmt = parseFloat(amtRaw) || 0;
+                } else if (qtyRaw !== '' || rateRaw !== '') {
+                    effAmt = Number((effQty * effRate).toFixed(2));
+                } else {
+                    effAmt = Number.isFinite(oldAmt) ? oldAmt : Number((effQty * effRate).toFixed(2));
+                }
+                const shouldUpdateAmt = (qtyRaw !== '' || rateRaw !== '' || amtRaw !== '');
 
                 if (isLegacy(rec)) {
-                    const parentId = rec.originalId || String(rec.id || '').replace(/_\d+$/, '');
-                    const itemIndex = Number.isInteger(Number(rec.eventItemIndex)) ? Number(rec.eventItemIndex) : Number(String(rec.id || '').split('_').pop());
+                    const parentId = rec.originalId || (String(rec.id || '').replace(/_\d+$/, ''));
                     if (!parentId) return;
+                    const evObj = (eventLogsData || []).find(e => String(e.id) === String(parentId));
+                    const hasItemsArr = !!(evObj && Array.isArray(evObj.items) && evObj.items.length > 0);
+                    const itemIndex = Number.isInteger(Number(rec.eventItemIndex))
+                        ? Number(rec.eventItemIndex)
+                        : (hasItemsArr ? Number(String(rec.id || '').split('_').pop()) : -1);
+
                     touchedEventParents.add(parentId);
-                    if (dateFormatted) updates[`eventLogs/${parentId}/date`] = dateFormatted;
-                    if (timeVal) updates[`eventLogs/${parentId}/time`] = timeVal;
-                    if (reqVal) updates[`eventLogs/${parentId}/orderedBy`] = reqVal;
-                    if (purpVal) updates[`eventLogs/${parentId}/eventName`] = purpVal;
-                    if (srvVal) updates[`eventLogs/${parentId}/servedByName`] = srvVal;
-                    if (deptVal) updates[`eventLogs/${parentId}/DepartmentCategory`] = deptVal;
+                    if (!evLocalPatches.has(parentId)) evLocalPatches.set(parentId, { parent: {}, items: {} });
+                    const pPatch = evLocalPatches.get(parentId);
+
+                    if (dateFormatted) { updates[`eventLogs/${parentId}/date`] = dateFormatted; pPatch.parent.date = dateFormatted; }
+                    if (timeVal) { updates[`eventLogs/${parentId}/time`] = timeVal; pPatch.parent.time = timeVal; }
+                    if (reqVal) { updates[`eventLogs/${parentId}/orderedBy`] = reqVal; pPatch.parent.orderedBy = reqVal; }
+                    if (purpVal) { updates[`eventLogs/${parentId}/eventName`] = purpVal; pPatch.parent.eventName = purpVal; }
+                    if (srvVal) { updates[`eventLogs/${parentId}/servedByName`] = srvVal; pPatch.parent.servedByName = srvVal; }
+                    if (deptVal) { updates[`eventLogs/${parentId}/DepartmentCategory`] = deptVal; pPatch.parent.DepartmentCategory = deptVal; }
                     if (catVal) {
                         updates[`eventLogs/${parentId}/entryType`] = catVal;
                         updates[`eventLogs/${parentId}/Type`] = catVal;
                         updates[`eventLogs/${parentId}/Category`] = catVal;
                         updates[`eventLogs/${parentId}/isEvent`] = catVal === 'Event';
+                        pPatch.parent.entryType = catVal;
+                        pPatch.parent.Type = catVal;
+                        pPatch.parent.Category = catVal;
+                        pPatch.parent.isEvent = catVal === 'Event';
                     }
-                    if (subCatVal) updates[`eventLogs/${parentId}/SubCategory`] = subCatVal;
-                    if (docTypeVal) updates[`eventLogs/${parentId}/DocumentType`] = docTypeVal;
-                    if (bossVal) updates[`eventLogs/${parentId}/BossName`] = bossVal;
-                    if (bossDeptVal) updates[`eventLogs/${parentId}/BossDepartment`] = bossDeptVal;
-                    if (roomVal) updates[`eventLogs/${parentId}/RoomName`] = roomVal;
-                    if (Number.isInteger(itemIndex) && itemIndex >= 0) {
+                    if (subCatVal) { updates[`eventLogs/${parentId}/SubCategory`] = subCatVal; pPatch.parent.SubCategory = subCatVal; }
+                    if (docTypeVal) { updates[`eventLogs/${parentId}/DocumentType`] = docTypeVal; pPatch.parent.DocumentType = docTypeVal; }
+                    if (bossVal) { updates[`eventLogs/${parentId}/BossName`] = bossVal; pPatch.parent.BossName = bossVal; }
+                    if (bossDeptVal) { updates[`eventLogs/${parentId}/BossDepartment`] = bossDeptVal; pPatch.parent.BossDepartment = bossDeptVal; }
+                    if (roomVal) { updates[`eventLogs/${parentId}/RoomName`] = roomVal; pPatch.parent.RoomName = roomVal; }
+                    if (itemDetVal) { updates[`eventLogs/${parentId}/ItemDetails`] = itemDetVal; pPatch.parent.ItemDetails = itemDetVal; }
+
+                    if (hasItemsArr && Number.isInteger(itemIndex) && itemIndex >= 0 && itemIndex < evObj.items.length) {
                         const ib = `eventLogs/${parentId}/items/${itemIndex}/`;
-                        if (physicalVal) updates[ib + 'PhysicalSlipChecked'] = physicalVal === 'true';
-                        if (dateFormatted) updates[ib + 'itemSpecificDate'] = dateFormatted;
-                        if (srvVal) updates[ib + 'servedBy'] = srvVal;
-                        if (venueVal) updates[ib + 'locationNode'] = venueVal;
-                        if (roomVal) updates[ib + 'RoomName'] = roomVal;
-                        if (venVal) updates[ib + 'vendor'] = venVal;
-                        if (itemVal) updates[ib + 'name'] = itemVal;
-                        if (itemDetVal) updates[ib + 'ItemDetails'] = itemDetVal;
-                        if (qtyRaw !== '') updates[ib + 'qty'] = effQty;
-                        if (rateRaw !== '') updates[ib + 'rate'] = effRate;
-                        if (qtyRaw !== '' || rateRaw !== '' || amtRaw !== '') updates[ib + 'amount'] = effAmt;
+                        if (!pPatch.items[itemIndex]) pPatch.items[itemIndex] = {};
+                        const ip = pPatch.items[itemIndex];
+                        if (physicalVal) { updates[ib + 'PhysicalSlipChecked'] = physicalVal === 'true'; ip.PhysicalSlipChecked = physicalVal === 'true'; }
+                        if (dateFormatted) { updates[ib + 'itemSpecificDate'] = dateFormatted; ip.itemSpecificDate = dateFormatted; }
+                        if (srvVal) { updates[ib + 'servedBy'] = srvVal; ip.servedBy = srvVal; }
+                        if (venueVal) { updates[ib + 'locationNode'] = venueVal; ip.locationNode = venueVal; }
+                        if (roomVal) { updates[ib + 'RoomName'] = roomVal; ip.RoomName = roomVal; }
+                        if (venVal) { updates[ib + 'vendor'] = venVal; ip.vendor = venVal; }
+                        if (itemVal) { updates[ib + 'name'] = itemVal; ip.name = itemVal; }
+                        if (itemDetVal) { updates[ib + 'ItemDetails'] = itemDetVal; ip.ItemDetails = itemDetVal; }
+                        if (qtyRaw !== '') { updates[ib + 'qty'] = effQty; ip.qty = effQty; }
+                        if (rateRaw !== '') { updates[ib + 'rate'] = effRate; ip.rate = effRate; }
+                        if (shouldUpdateAmt) { updates[ib + 'amount'] = effAmt; ip.amount = effAmt; }
+                    } else {
+                        // Legacy single-object eventLog without items[] array
+                        if (physicalVal) { updates[`eventLogs/${parentId}/PhysicalSlipChecked`] = physicalVal === 'true'; pPatch.parent.PhysicalSlipChecked = physicalVal === 'true'; }
+                        if (venueVal) { updates[`eventLogs/${parentId}/location`] = venueVal; pPatch.parent.location = venueVal; }
+                        if (venVal) { updates[`eventLogs/${parentId}/canteenSource`] = venVal; pPatch.parent.canteenSource = venVal; }
+                        if (itemVal) { updates[`eventLogs/${parentId}/refreshmentSummary`] = itemVal; pPatch.parent.refreshmentSummary = itemVal; }
+                        if (shouldUpdateAmt) { updates[`eventLogs/${parentId}/amount`] = effAmt; pPatch.parent.amount = effAmt; }
                     }
                 } else if (rec.id) {
                     const b = `meetingsGuestsRecords/${rec.id}/`;
-                    if (physicalVal) updates[b + 'PhysicalSlipChecked'] = physicalVal === 'true';
-                    if (docTypeVal) updates[b + 'DocumentType'] = docTypeVal;
+                    if (!mgLocalPatches.has(rec.id)) mgLocalPatches.set(rec.id, {});
+                    const mp = mgLocalPatches.get(rec.id);
+
+                    if (physicalVal) { updates[b + 'PhysicalSlipChecked'] = physicalVal === 'true'; mp.PhysicalSlipChecked = physicalVal === 'true'; }
+                    if (docTypeVal) { updates[b + 'DocumentType'] = docTypeVal; mp.DocumentType = docTypeVal; }
                     if (catVal) {
                         updates[b + 'Type'] = catVal;
                         updates[b + 'Category'] = catVal;
                         updates[b + 'isEvent'] = catVal === 'Event';
+                        mp.Type = catVal; mp.Category = catVal; mp.isEvent = catVal === 'Event';
                     }
-                    if (subCatVal) updates[b + 'SubCategory'] = subCatVal;
-                    if (deptVal) updates[b + 'DepartmentCategory'] = deptVal;
+                    if (subCatVal) { updates[b + 'SubCategory'] = subCatVal; mp.SubCategory = subCatVal; }
+                    if (deptVal) { updates[b + 'DepartmentCategory'] = deptVal; mp.DepartmentCategory = deptVal; }
                     if (dateVal) {
                         updates[b + 'RawDate'] = dateVal;
                         updates[b + 'DateFormatted'] = dateFormatted;
                         updates[b + 'Day'] = dayStr;
+                        mp.RawDate = dateVal; mp.DateFormatted = dateFormatted; mp.Day = dayStr;
                     }
-                    if (timeVal) updates[b + 'Time'] = timeVal;
-                    if (reqVal) updates[b + 'ReqName'] = reqVal;
-                    if (bossVal) updates[b + 'BossName'] = bossVal;
-                    if (bossDeptVal) updates[b + 'BossDepartment'] = bossDeptVal;
-                    if (purpVal) updates[b + 'Purpose'] = purpVal;
-                    if (srvVal) updates[b + 'ServedBy'] = srvVal;
-                    if (venueVal) updates[b + 'Location'] = venueVal;
-                    if (roomVal) updates[b + 'RoomName'] = roomVal;
-                    if (venVal) updates[b + 'Vendor'] = venVal;
-                    if (itemVal) updates[b + 'Item'] = itemVal;
-                    if (itemDetVal) updates[b + 'ItemDetails'] = itemDetVal;
-                    if (qtyRaw !== '') updates[b + 'Qty'] = effQty;
-                    if (rateRaw !== '') updates[b + 'Rate'] = effRate;
-                    if (qtyRaw !== '' || rateRaw !== '' || amtRaw !== '') updates[b + 'Amount'] = effAmt;
+                    if (timeVal) { updates[b + 'Time'] = timeVal; mp.Time = timeVal; }
+                    if (reqVal) { updates[b + 'ReqName'] = reqVal; mp.ReqName = reqVal; }
+                    if (bossVal) { updates[b + 'BossName'] = bossVal; mp.BossName = bossVal; }
+                    if (bossDeptVal) { updates[b + 'BossDepartment'] = bossDeptVal; mp.BossDepartment = bossDeptVal; }
+                    if (purpVal) { updates[b + 'Purpose'] = purpVal; mp.Purpose = purpVal; }
+                    if (srvVal) { updates[b + 'ServedBy'] = srvVal; mp.ServedBy = srvVal; }
+                    if (venueVal) { updates[b + 'Location'] = venueVal; mp.Location = venueVal; }
+                    if (roomVal) { updates[b + 'RoomName'] = roomVal; mp.RoomName = roomVal; }
+                    if (venVal) { updates[b + 'Vendor'] = venVal; mp.Vendor = venVal; }
+                    if (itemVal) { updates[b + 'Item'] = itemVal; mp.Item = itemVal; }
+                    if (itemDetVal) { updates[b + 'ItemDetails'] = itemDetVal; mp.ItemDetails = itemDetVal; }
+                    if (qtyRaw !== '') { updates[b + 'Qty'] = effQty; mp.Qty = effQty; }
+                    if (rateRaw !== '') { updates[b + 'Rate'] = effRate; mp.Rate = effRate; }
+                    if (shouldUpdateAmt) { updates[b + 'Amount'] = effAmt; mp.Amount = effAmt; }
                 }
             });
+        });
+
+        // Recalculate parent total amount for any touched eventLogs that have items[]
+        touchedEventParents.forEach(parentId => {
+            const evObj = (eventLogsData || []).find(e => String(e.id) === String(parentId));
+            const patch = evLocalPatches.get(parentId);
+            if (evObj && Array.isArray(evObj.items) && evObj.items.length > 0 && patch && Object.keys(patch.items).length > 0) {
+                let newParentTotal = 0;
+                evObj.items.forEach((it, idx) => {
+                    const ip = patch.items[idx] || {};
+                    const q = ip.qty !== undefined ? ip.qty : (Number(it.qty) || 0);
+                    const r = ip.rate !== undefined ? ip.rate : (Number(it.rate) || 0);
+                    const a = ip.amount !== undefined ? ip.amount : (Number(it.amount) || (q * r));
+                    newParentTotal += Number(a) || 0;
+                });
+                const roundedTotal = Number(newParentTotal.toFixed(2));
+                updates[`eventLogs/${parentId}/amount`] = roundedTotal;
+                patch.parent.amount = roundedTotal;
+            }
         });
 
         if (venueVal && typeof venueList !== 'undefined' && !venueList.some(v => String(v.name || '').trim().toLowerCase() === venueVal.toLowerCase())) {
@@ -21333,13 +21442,52 @@ window.openBulkEditMgModal = function() {
             window.upsertVendorCatalogRate(venVal, itemVal, parseFloat(rateRaw) || 0, updates, false);
         }
 
-        if (!Object.keys(updates).length) return appAlert('No Editable Records', 'Could not locate editable records for selection.');
-        db.ref().update(updates).then(() => {
+        const updateEntries = Object.entries(updates);
+        if (!updateEntries.length) return appAlert('No Editable Records', 'Could not locate editable records for selection.');
+
+        const origBtnText = saveBtn.textContent;
+        saveBtn.disabled = true;
+        saveBtn.textContent = '⏳ Saving...';
+
+        try {
+            // Chunk large Firebase multi-path updates (e.g., 100+ selected entries) for 100% reliability
+            const CHUNK_SIZE = 300;
+            for (let i = 0; i < updateEntries.length; i += CHUNK_SIZE) {
+                const chunkObj = Object.fromEntries(updateEntries.slice(i, i + CHUNK_SIZE));
+                await db.ref().update(chunkObj);
+            }
+
+            // Apply patches directly to in-memory arrays so History table & Total Summary update immediately
+            if (Array.isArray(mgRecordsData) && mgLocalPatches.size > 0) {
+                mgRecordsData.forEach(rec => {
+                    const mp = mgLocalPatches.get(rec.id);
+                    if (mp) Object.assign(rec, mp);
+                });
+            }
+            if (Array.isArray(eventLogsData) && evLocalPatches.size > 0) {
+                eventLogsData.forEach(ev => {
+                    const ep = evLocalPatches.get(ev.id);
+                    if (!ep) return;
+                    Object.assign(ev, ep.parent);
+                    if (Array.isArray(ev.items)) {
+                        Object.entries(ep.items).forEach(([idxStr, ip]) => {
+                            const idxNum = Number(idxStr);
+                            if (ev.items[idxNum]) Object.assign(ev.items[idxNum], ip);
+                        });
+                    }
+                });
+            }
+
             close();
             window.mgSelectedLocationSlipIndexes = new Set();
-            appAlert('Bulk Updated', `Updated ${selectedIndexes.length} selected meeting entry group(s) successfully!`);
             if (typeof window.renderMgHistoryTable === 'function') window.renderMgHistoryTable();
-        }).catch(err => appAlert('Save Error', err.message));
+            if (typeof window.updateMgBulkToolbar === 'function') window.updateMgBulkToolbar();
+            appAlert('Bulk Updated ✅', `Updated ${selectedSlips.length} selected meeting entry group(s) successfully!`);
+        } catch (err) {
+            saveBtn.disabled = false;
+            saveBtn.textContent = origBtnText;
+            appAlert('Save Error', err?.message || 'Unable to save bulk changes. Please try again.');
+        }
     };
 };
 
@@ -25450,7 +25598,7 @@ select.dau-custom-select-source{
   padding-right:17px!important;cursor:pointer!important;
 }
 #dauSelectPopup{
-  position:fixed;z-index:2147483000;display:none;flex-direction:column;
+  position:fixed;z-index:2147483640!important;display:none;flex-direction:column;
   width:min(270px,calc(100vw - 24px));max-width:calc(100vw - 24px);
   max-height:min(330px,42vh);background:#fff;border:1px solid #d6deea;
   border-radius:11px;box-shadow:0 10px 30px rgba(15,23,42,.24);
@@ -28488,6 +28636,28 @@ table.pbr-delivery-tbl tr.pbr-total-row td {
   border-radius: 6px !important;
   background: #fff !important;
 }
+.mg-bulk-grid-v99 .bmg-combo-row {
+  display: flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  width: 100% !important;
+}
+.mg-bulk-grid-v99 .bmg-combo-row input {
+  flex: 1 1 0 !important;
+  min-width: 0 !important;
+  width: auto !important;
+}
+.mg-bulk-grid-v99 .bmg-combo-row select.bmg-add-pick {
+  flex: 0 0 88px !important;
+  width: 88px !important;
+  min-width: 88px !important;
+  max-width: 88px !important;
+  background: #EFF6FF !important;
+  color: #0A56D0 !important;
+  border-color: #93C5FD !important;
+  font-weight: 800 !important;
+  padding: 2px 16px 2px 6px !important;
+}
 @media (max-width: 700px) {
   .mg-bulk-grid-v99 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -29084,6 +29254,289 @@ table.pbr-delivery-tbl tr.pbr-total-row td {
     height: 42px !important;
     min-height: 42px !important;
     font-size: 13px !important;
+  }
+}
+</style>
+
+<style id="dau-ext-vendor-portal-mobile-fit-v103">
+/* =====================================================================
+   VENDOR EXTERNAL LINK — STATEMENT PORTAL MOBILE SINGLE-SCREEN FIT (v1.0.103)
+   Desktop (>=900px) remains untouched/normal; Mobile (<900px) fits all
+   controls in a single compact top line + all 9 columns side-by-side
+   with zero horizontal scroll, sticky <thead>, and vertical-only scroll.
+   ===================================================================== */
+@media (max-width: 899px) {
+  #app.ext-vendor-portal-app {
+    display: flex !important;
+    flex-direction: column !important;
+    width: 100vw !important;
+    max-width: 100vw !important;
+    height: 100dvh !important;
+    min-height: 100dvh !important;
+    max-height: 100dvh !important;
+    padding: 4px !important;
+    overflow: hidden !important;
+    background: #F8FAFC !important;
+    box-sizing: border-box !important;
+  }
+
+  /* Compact Single-Line Top Header (Vendor Name — Statement Portal + Exit) */
+  #app.ext-vendor-portal-app .ext-vp-header {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 6px !important;
+    margin: 0 0 4px 0 !important;
+    padding: 3px 6px !important;
+    background: #FFFFFF !important;
+    border: 1px solid #CBD5E1 !important;
+    border-radius: 7px !important;
+    flex: 0 0 auto !important;
+    min-height: 30px !important;
+  }
+  #app.ext-vendor-portal-app .ext-vp-title {
+    font-size: 11.5px !important;
+    font-weight: 800 !important;
+    line-height: 1.15 !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+  }
+  #app.ext-vendor-portal-app .ext-vp-exit-btn {
+    flex: 0 0 auto !important;
+    height: 24px !important;
+    min-height: 24px !important;
+    padding: 0 8px !important;
+    margin: 0 !important;
+    border-radius: 5px !important;
+    font-size: 10px !important;
+    font-weight: 700 !important;
+    white-space: nowrap !important;
+  }
+
+  /* Main Container fills remaining viewport height */
+  #app.ext-vendor-portal-app #vendorViewContent.ext-vp-content {
+    display: flex !important;
+    flex-direction: column !important;
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    padding: 4px !important;
+    border-radius: 7px !important;
+    overflow: hidden !important;
+    background: #FFFFFF !important;
+  }
+
+  /* Single Horizontal Line Filter Bar (Month, Dept, Bill, Generate) */
+  #app.ext-vendor-portal-app .ext-vp-filter-card {
+    flex: 0 0 auto !important;
+    margin: 0 0 4px 0 !important;
+    padding: 4px !important;
+    border-radius: 6px !important;
+    gap: 4px !important;
+  }
+  #app.ext-vendor-portal-app .ext-vp-filter-bar {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    gap: 3px !important;
+    width: 100% !important;
+    overflow: hidden !important;
+  }
+  #app.ext-vendor-portal-app .ext-vp-lbl {
+    display: none !important;
+  }
+  #app.ext-vendor-portal-app .ext-vp-month-box {
+    flex: 1.15 1 0 !important;
+    min-width: 0 !important;
+  }
+  #app.ext-vendor-portal-app .ext-vp-dept-box {
+    flex: 1.15 1 0 !important;
+    min-width: 0 !important;
+  }
+  #app.ext-vendor-portal-app .ext-vp-actions {
+    flex: 0 0 auto !important;
+    padding-top: 0 !important;
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    gap: 3px !important;
+  }
+  #app.ext-vendor-portal-app #extVendorStatementMonthFilter,
+  #app.ext-vendor-portal-app #extVendorAccountHeadFilter {
+    width: 100% !important;
+    min-width: 0 !important;
+    height: 28px !important;
+    min-height: 28px !important;
+    padding: 2px 4px !important;
+    margin: 0 !important;
+    font-size: 9.5px !important;
+    font-weight: 700 !important;
+    border-radius: 5px !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+  #app.ext-vendor-portal-app #extVendorAccountHeadFilter {
+    padding-right: 14px !important;
+  }
+  #app.ext-vendor-portal-app .ext-vp-bill-lbl {
+    height: 28px !important;
+    min-height: 28px !important;
+    padding: 0 5px !important;
+    gap: 3px !important;
+    border-width: 1.5px !important;
+    border-radius: 5px !important;
+    font-size: 9.5px !important;
+    white-space: nowrap !important;
+    margin: 0 !important;
+  }
+  #app.ext-vendor-portal-app .ext-vp-bill-lbl input {
+    width: 13px !important;
+    height: 13px !important;
+    min-height: 13px !important;
+    margin: 0 !important;
+  }
+  #app.ext-vendor-portal-app .ext-vp-gen-btn {
+    height: 28px !important;
+    min-height: 28px !important;
+    padding: 0 7px !important;
+    margin: 0 !important;
+    border-radius: 5px !important;
+    font-size: 9.5px !important;
+    font-weight: 800 !important;
+    white-space: nowrap !important;
+  }
+
+  /* Compact Bank Details row when Bill checkbox is ticked */
+  #app.ext-vendor-portal-app .ext-vp-bank-box {
+    margin-top: 4px !important;
+    padding-top: 4px !important;
+  }
+  #app.ext-vendor-portal-app .ext-vp-bank-box > span {
+    font-size: 8.5px !important;
+    margin-bottom: 3px !important;
+  }
+  #app.ext-vendor-portal-app .ext-vp-bank-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 3px !important;
+  }
+  #app.ext-vendor-portal-app .ext-vp-bank-grid input {
+    height: 25px !important;
+    min-height: 25px !important;
+    padding: 2px 5px !important;
+    font-size: 9.5px !important;
+  }
+
+  /* Vertical-Only Scrollable Table Wrapper (Zero Horizontal Scroll) */
+  #app.ext-vendor-portal-app .ext-vp-table-wrap {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    width: 100% !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    -webkit-overflow-scrolling: touch !important;
+    border: 1px solid #CBD5E1 !important;
+    border-radius: 6px !important;
+    background: #FFFFFF !important;
+  }
+
+  /* Fit ALL 9 Columns Side-by-Side on Mobile Screen — Zero Horizontal Scroll, Zero Wrapping */
+  #app.ext-vendor-portal-app table.ext-vp-table {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    table-layout: fixed !important;
+    border-collapse: separate !important;
+    border-spacing: 0 !important;
+    font-size: clamp(7px, 2.05vw, 8.5px) !important;
+  }
+  #app.ext-vendor-portal-app table.ext-vp-table thead th {
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 6 !important;
+    background: #EFF6FF !important;
+    color: #0A56D0 !important;
+    border-top: 0 !important;
+    border-left: 0 !important;
+    border-right: 1px solid #CBD5E1 !important;
+    border-bottom: 1.5px solid #93C5FD !important;
+    padding: 4px 2px !important;
+    font-size: clamp(6.8px, 1.95vw, 8.2px) !important;
+    font-weight: 800 !important;
+    line-height: 1.15 !important;
+    text-align: center !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+  #app.ext-vendor-portal-app table.ext-vp-table tbody td {
+    border-top: 0 !important;
+    border-left: 0 !important;
+    border-right: 1px solid #E2E8F0 !important;
+    border-bottom: 1px solid #E2E8F0 !important;
+    padding: 4px 2px !important;
+    font-size: clamp(7px, 2.05vw, 8.5px) !important;
+    line-height: 1.2 !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    vertical-align: middle !important;
+  }
+  #app.ext-vendor-portal-app table.ext-vp-table th:last-child,
+  #app.ext-vendor-portal-app table.ext-vp-table td:last-child {
+    border-right: 0 !important;
+  }
+
+  /* Hide Requested By column on mobile so all 9 core columns fit comfortably without horizontal scroll */
+  #app.ext-vendor-portal-app table.ext-vp-table .ext-c-req {
+    display: none !important;
+  }
+
+  /* Tight Percentage Column Widths summing to 100% across the 9 columns */
+  #app.ext-vendor-portal-app table.ext-vp-table:not(.has-vendor-col) .ext-c-sr   { width: 5.5% !important; text-align: center !important; }
+  #app.ext-vendor-portal-app table.ext-vp-table:not(.has-vendor-col) .ext-c-date { width: 12.5% !important; text-align: center !important; }
+  #app.ext-vendor-portal-app table.ext-vp-table:not(.has-vendor-col) .ext-c-item { width: 16.5% !important; text-align: left !important; }
+  #app.ext-vendor-portal-app table.ext-vp-table:not(.has-vendor-col) .ext-c-qty  { width: 5.5% !important; text-align: center !important; }
+  #app.ext-vendor-portal-app table.ext-vp-table:not(.has-vendor-col) .ext-c-rate { width: 8.5% !important; text-align: right !important; }
+  #app.ext-vendor-portal-app table.ext-vp-table:not(.has-vendor-col) .ext-c-amt  { width: 10.5% !important; text-align: right !important; font-weight: 700 !important; }
+  #app.ext-vendor-portal-app table.ext-vp-table:not(.has-vendor-col) .ext-c-purp { width: 17% !important; text-align: left !important; }
+  #app.ext-vendor-portal-app table.ext-vp-table:not(.has-vendor-col) .ext-c-dept { width: 10.5% !important; text-align: center !important; }
+  #app.ext-vendor-portal-app table.ext-vp-table:not(.has-vendor-col) .ext-c-pb   { width: 13.5% !important; text-align: left !important; }
+
+  /* If All Vendors view is opened on mobile, allocate widths cleanly across 10 columns */
+  #app.ext-vendor-portal-app table.ext-vp-table.has-vendor-col .ext-c-sr   { width: 5% !important; text-align: center !important; }
+  #app.ext-vendor-portal-app table.ext-vp-table.has-vendor-col .ext-c-date { width: 11% !important; text-align: center !important; }
+  #app.ext-vendor-portal-app table.ext-vp-table.has-vendor-col .ext-c-ven  { width: 11% !important; text-align: left !important; }
+  #app.ext-vendor-portal-app table.ext-vp-table.has-vendor-col .ext-c-item { width: 14.5% !important; text-align: left !important; }
+  #app.ext-vendor-portal-app table.ext-vp-table.has-vendor-col .ext-c-qty  { width: 5% !important; text-align: center !important; }
+  #app.ext-vendor-portal-app table.ext-vp-table.has-vendor-col .ext-c-rate { width: 8% !important; text-align: right !important; }
+  #app.ext-vendor-portal-app table.ext-vp-table.has-vendor-col .ext-c-amt  { width: 10% !important; text-align: right !important; font-weight: 700 !important; }
+  #app.ext-vendor-portal-app table.ext-vp-table.has-vendor-col .ext-c-purp { width: 14.5% !important; text-align: left !important; }
+  #app.ext-vendor-portal-app table.ext-vp-table.has-vendor-col .ext-c-dept { width: 9.5% !important; text-align: center !important; }
+  #app.ext-vendor-portal-app table.ext-vp-table.has-vendor-col .ext-c-pb   { width: 11.5% !important; text-align: left !important; }
+
+  #app.ext-vendor-portal-app table.ext-vp-table .ext-dept-badge {
+    display: inline-block !important;
+    padding: 1px 4px !important;
+    font-size: clamp(6.5px, 1.85vw, 7.8px) !important;
+    border-radius: 999px !important;
+    line-height: 1.2 !important;
+    max-width: 100% !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    vertical-align: middle !important;
+  }
+  #app.ext-vendor-portal-app table.ext-vp-table tr.ext-vp-total-row td {
+    position: sticky !important;
+    bottom: 0 !important;
+    z-index: 4 !important;
+    background: #EFF6FF !important;
+    border-top: 1.5px solid #93C5FD !important;
+    font-size: clamp(7.5px, 2.15vw, 9px) !important;
+    padding: 5px 3px !important;
   }
 }
 </style>
