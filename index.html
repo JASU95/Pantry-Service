@@ -3,7 +3,7 @@
 <head>
 <script>
     // ⚠️ જ્યારે પણ તમે ગિટહબ પર નવો કોડ નાખો, ત્યારે આ વર્ઝન નંબર બદલી નાખવો (દા.ત. 1.0.1 થી 1.0.2)
-    const APP_VERSION = "1.0.103"; 
+    const APP_VERSION = "1.0.105"; 
     const currentAppVersion = localStorage.getItem('dau_pantry_version');
 
     if (currentAppVersion !== APP_VERSION) {
@@ -2779,7 +2779,7 @@
         #adminContent .pb-location-employees span{display:block;padding:3px 0;font-size:10px;color:#334155;border-bottom:1px solid #edf1f5}
         #adminContent .pb-location-employees span:last-child{border-bottom:0}
         @media(min-width:900px){#adminContent .pb-toolbar{flex-wrap:nowrap}#adminContent .pb-toolbar .pb-tab-group{flex:0 1 auto;width:auto}#adminContent .pb-toolbar .pb-action-group{width:auto;flex:1;border:0;border-left:1px solid #edf1f5;padding:0 0 0 7px}#adminContent .pb-toolbar button{flex:0 0 auto}#adminContent .pb-team-list{grid-template-columns:repeat(auto-fit,minmax(300px,1fr));max-height:calc(100vh - 230px)}}
-        @media(max-width:520px){#adminContent .pb-toolbar .pb-tab-group{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%}#adminContent .pb-toolbar .pb-action-group{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}#adminContent .pb-toolbar button{padding:5px 3px;font-size:9px;min-width:0}#adminContent .pb-toolbar .pb-select-count{grid-column:1/-1;margin:0;text-align:right}#adminContent .pb-team-list{grid-template-columns:1fr;max-height:calc(100dvh - 250px)}}
+        @media(max-width:520px){#adminContent .pb-toolbar .pb-tab-group{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}#adminContent .pb-toolbar .pb-action-group{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}#adminContent .pb-toolbar button{padding:5px 3px;font-size:9px;min-width:0}#adminContent .pb-toolbar .pb-select-count{grid-column:1/-1;margin:0;text-align:right}#adminContent .pb-team-list{grid-template-columns:1fr;max-height:calc(100dvh - 250px)}}
 </style>
 	
 
@@ -4701,9 +4701,13 @@
                 const raw = String(value || '').trim();
                 const v = raw.toLowerCase();
                 if (!v) return '';
+                if (v === 'only tea coffee' || v === 'only tea/coffee' || v === 'only tea & coffee' || v === 'only tea / coffee') {
+                    return 'Only Tea Coffee';
+                }
                 if (v === 'high tea' || v === 'hightea') return 'High Tea';
-                if (v === 'lunch') return 'Lunch';
-                if (v === 'dinner') return 'Dinner';
+                if (v === 'lunch / dinner' || v === 'lunch/dinner' || v === 'lunch & dinner' || v === 'lunch' || v === 'dinner') {
+                    return 'Lunch / Dinner';
+                }
                 if (v === 'tea, coffee & snacks' || v === 'tea/coffee' || v === 'tea / coffee' || v === 'tea & coffee' || v === 'tea' || v === 'coffee' || v === 'snacks' || v === 'snack' || v === 'breakfast') {
                     return 'Tea, Coffee & Snacks';
                 }
@@ -5678,9 +5682,13 @@
                         <div class="sda-title-row">
                           <span class="sda-icon-badge">🔄</span>
                           <div>
-                            <h4 class="sda-title">Smart Duty Assignment</h4>
-                            <p class="sda-subtitle">Select a Pantry Boy to pre-load &amp; update assigned Locations and Employees</p>
+                            <h4 class="sda-title">Smart Duty &amp; Location Assignment</h4>
+                            <p class="sda-subtitle">Manage Pantry Boy duties &amp; campus locations in one place</p>
                           </div>
+                        </div>
+                        <div class="sda-mode-switch" role="tablist" style="display:inline-flex;gap:4px;margin-top:6px;background:#EFF6FF;border:1px solid #BFDBFE;border-radius:8px;padding:3px;">
+                          <button type="button" id="sdaModePantryBtn" class="sda-mode-btn active" style="min-height:26px!important;height:26px!important;padding:0 10px!important;border-radius:6px!important;font-size:10.5px!important;font-weight:800!important;border:0!important;background:#0A56D0!important;color:#fff!important;margin:0!important;">👨‍🍳 By Pantry Boy</button>
+                          <button type="button" id="sdaModeLocBtn" class="sda-mode-btn" style="min-height:26px!important;height:26px!important;padding:0 10px!important;border-radius:6px!important;font-size:10.5px!important;font-weight:800!important;border:0!important;background:transparent!important;color:#1E40AF!important;margin:0!important;">📍 By Location</button>
                         </div>
                       </div>
                       <div class="sda-header-controls">
@@ -6118,6 +6126,85 @@
 
                 saveBtnTop.onclick = handleSaveDuty;
                 saveBtnBottom.onclick = handleSaveDuty;
+
+                // Integrated "By Location" view inside merged Duty & Location tab
+                const byLocWrap = document.createElement('div');
+                byLocWrap.id = 'sdaByLocationPanel';
+                byLocWrap.style.display = 'none';
+                byLocWrap.innerHTML = `
+                  <div class="sda-panel" style="padding:12px;">
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+                      <div>
+                        <strong style="font-size:13px;color:#17365D;">📍 Assign Pantry Boy(s) by Location</strong>
+                        <div style="font-size:11px;color:#64748B;">Select a location to pre-load and update its assigned Pantry Boy(s).</div>
+                      </div>
+                    </div>
+                    <label for="sdaDirectLocSelect" style="display:block;font-size:11px;font-weight:800;color:#1E40AF;margin-bottom:4px;">1. Select Building / Location</label>
+                    <select id="sdaDirectLocSelect" style="width:100%;margin:0 0 10px;min-height:36px;height:36px;font-weight:700;">
+                      <option value="">-- Choose Location --</option>
+                      ${allLocations.map(l => `<option value="${escAttr(l.key)}">${safeStr(l.name)} (${l.empIds.length} emp)</option>`).join('')}
+                    </select>
+                    <label style="display:block;font-size:11px;font-weight:800;color:#1E40AF;margin-bottom:5px;">2. Select Pantry Boy(s)</label>
+                    <div id="sdaDirectLocPantryGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:6px;background:#F8FAFC;border:1px solid #D4E1F5;border-radius:9px;padding:8px;max-height:280px;overflow:auto;">
+                      ${activePantryBoys.map(p => `<label class="sda-check-item" style="padding:7px 9px;"><input type="checkbox" class="sda-direct-pb-cb" value="${escAttr(p.id)}"><span class="sda-item-main"><strong class="sda-item-name">${safeStr(p.name)}</strong></span></label>`).join('')}
+                    </div>
+                    <div style="display:flex;justify-content:flex-end;margin-top:10px;">
+                      <button type="button" id="sdaDirectLocSaveBtn" class="sda-save-btn">💾 Save Location Assignment</button>
+                    </div>
+                  </div>
+                `;
+                document.getElementById('smartDutyWorkspace').appendChild(byLocWrap);
+
+                const modePbBtn = document.getElementById('sdaModePantryBtn');
+                const modeLocBtn = document.getElementById('sdaModeLocBtn');
+                const headerControlsEl = document.querySelector('#smartDutyWorkspace .sda-header-controls');
+                const setSdaMode = (mode) => {
+                    const isLoc = mode === 'location';
+                    modePbBtn.style.background = isLoc ? 'transparent' : '#0A56D0';
+                    modePbBtn.style.color = isLoc ? '#1E40AF' : '#fff';
+                    modeLocBtn.style.background = isLoc ? '#0A56D0' : 'transparent';
+                    modeLocBtn.style.color = isLoc ? '#fff' : '#1E40AF';
+                    if (headerControlsEl) headerControlsEl.style.display = isLoc ? 'none' : '';
+                    byLocWrap.style.display = isLoc ? 'block' : 'none';
+                    if (isLoc) {
+                        emptyPrompt.style.display = 'none';
+                        panelsGrid.style.display = 'none';
+                        bottomSaveBar.style.display = 'none';
+                    } else {
+                        loadPantrySelection(selectedPantryId);
+                    }
+                };
+                modePbBtn.onclick = () => setSdaMode('pantry');
+                modeLocBtn.onclick = () => setSdaMode('location');
+
+                const directLocSel = document.getElementById('sdaDirectLocSelect');
+                directLocSel.addEventListener('change', () => {
+                    const k = directLocSel.value;
+                    const assignedIds = k ? getRulePantryIds(k) : [];
+                    byLocWrap.querySelectorAll('.sda-direct-pb-cb').forEach(cb => {
+                        const chk = assignedIds.includes(String(cb.value));
+                        cb.checked = chk;
+                        cb.closest('.sda-check-item')?.classList.toggle('is-checked', chk);
+                    });
+                });
+                byLocWrap.querySelector('#sdaDirectLocPantryGrid').addEventListener('change', (e) => {
+                    const cb = e.target.closest('.sda-direct-pb-cb');
+                    if (cb) cb.closest('.sda-check-item')?.classList.toggle('is-checked', cb.checked);
+                });
+                document.getElementById('sdaDirectLocSaveBtn').onclick = () => {
+                    const locKey = directLocSel.value;
+                    if (!locKey) return appAlert('Required', 'Please select a location first.');
+                    const locObj = locKeyToObj.get(locKey);
+                    const ids = Array.from(byLocWrap.querySelectorAll('.sda-direct-pb-cb:checked')).map(c => c.value).filter(Boolean);
+                    const payload = ids.length
+                        ? { locationId: locObj?.id || locKey, locationName: locObj?.name || locKey, pantryIds: ids, updatedAt: Date.now() }
+                        : null;
+                    db.ref('locationPantryAssignments/' + locKey).set(payload).then(() => {
+                        appAlert('Saved ✅', ids.length
+                            ? `Updated Pantry Boy(s) for ${safeStr(locObj?.name || locKey)}.`
+                            : `Cleared location assignment for ${safeStr(locObj?.name || locKey)}.`);
+                    }).catch(err => appAlert('Error', err.message));
+                };
 
                 // Restore previously selected Pantry Boy if any
                 if (selectedPantryId) {
@@ -11042,18 +11129,14 @@
             `;
 
                 document.getElementById('homeAdminBtn').onclick = () => {
+                    window._adminTabHistory = [];
                     const desktopWorkspace = window.matchMedia('(min-width: 900px)').matches;
-                    document.getElementById('adminContentArea').classList.toggle('hidden', !desktopWorkspace);
-                    document.getElementById('adminMenuArea').classList.remove('hidden');
-                    document.getElementById('adminContent').innerHTML = '';
+                    document.getElementById('adminContentArea').classList.remove('hidden');
+                    document.getElementById('adminMenuArea').classList.toggle('hidden', !desktopWorkspace);
+                    document.getElementById('adminMenuArea').classList.remove('sidebar-open');
                     document.getElementById('adminBackBtn').style.display = 'none';
-                    activeAdminTab = null;
-                    if (desktopWorkspace) return;
-
-                    adminScreen.classList.add('hidden');
-                    loginScreen.classList.remove('hidden');
-                    currentUser = null;
-                    if (typeof renderLogin === 'function') renderLogin(true);
+                    activeAdminTab = 'employees';
+                    if (typeof renderAdminTab === 'function') renderAdminTab('employees');
                 };
 
                 document.getElementById('logoutAdmin').onclick = () => {
@@ -11082,13 +11165,47 @@
                     menuArea.classList.toggle('sidebar-open', !menuArea.classList.contains('hidden'));
                 };
 
-                const goBack = () => {
-                    activeAdminTab = null;
+                window._adminTabHistory = [];
+                const navigateAdminTab = (tab, pushHistory = true) => {
+                    if (!tab) return;
                     const desktopWorkspace = window.matchMedia('(min-width: 900px)').matches;
-                    contentArea.classList.toggle('hidden', !desktopWorkspace);
-                    menuArea.classList.remove('hidden');
-                    menuArea.classList.remove('sidebar-open');
-                    document.getElementById('adminContent').innerHTML = '';
+                    if (pushHistory && activeAdminTab && activeAdminTab !== tab) {
+                        window._adminTabHistory.push(activeAdminTab);
+                        if (window._adminTabHistory.length > 20) window._adminTabHistory.shift();
+                    }
+                    if (!desktopWorkspace) {
+                        menuArea.classList.add('hidden');
+                        menuArea.classList.remove('sidebar-open');
+                    } else {
+                        menuArea.classList.remove('hidden');
+                    }
+                    contentArea.classList.remove('hidden');
+                    activeAdminTab = tab;
+                    document.getElementById('adminBackBtn').style.display =
+                        (!desktopWorkspace && (window._adminTabHistory.length > 0 || tab !== 'employees'))
+                            ? 'inline-flex'
+                            : 'none';
+                    if (typeof renderAdminTab === 'function') renderAdminTab(tab);
+                };
+
+                const goBack = () => {
+                    const desktopWorkspace = window.matchMedia('(min-width: 900px)').matches;
+                    // Never clear adminContent and hide contentArea while mobile menu is off-canvas (which caused white screen!)
+                    const prevTab = (window._adminTabHistory || []).pop();
+                    if (prevTab && prevTab !== activeAdminTab) {
+                        navigateAdminTab(prevTab, false);
+                        return;
+                    }
+                    if (activeAdminTab !== 'employees') {
+                        navigateAdminTab('employees', false);
+                        return;
+                    }
+                    // Already on Home/Employees tab: keep content visible & toggle sidebar menu cleanly on mobile
+                    contentArea.classList.remove('hidden');
+                    if (!desktopWorkspace) {
+                        menuArea.classList.remove('hidden');
+                        menuArea.classList.add('sidebar-open');
+                    }
                     document.getElementById('adminBackBtn').style.display = 'none';
                 };
 
@@ -11097,12 +11214,7 @@
                 document.querySelectorAll('#adminMenuArea .dash-btn').forEach(btn => {
                     btn.addEventListener('click', (e) => {
                         const tab = e.currentTarget.dataset.tab;
-                        const desktopWorkspace = window.matchMedia('(min-width: 900px)').matches;
-                        if (!desktopWorkspace) { menuArea.classList.add('hidden'); menuArea.classList.remove('sidebar-open'); }
-                        contentArea.classList.remove('hidden');
-                        document.getElementById('adminBackBtn').style.display = desktopWorkspace ? 'none' : 'inline-flex';
-                        if(typeof renderAdminTab === 'function') renderAdminTab(tab);
-                        activeAdminTab = tab;
+                        navigateAdminTab(tab, true);
                     });
                 });
 
@@ -11142,10 +11254,7 @@
                               <div class="pb-toolbar" id="pantryBoysToolbar">
                                 <div class="pb-tab-group">
                                   <button class="pb-tab-btn active" onclick="window.runSubTab('team', this)">👥 Team</button>
-                                  <button class="pb-tab-btn" onclick="window.runSubTab('leave', this)">🏖 Leave</button>
-                                  <button class="pb-tab-btn" onclick="window.runSubTab('transfer', this)">🔄 Change Duty</button>
-                                  <button class="pb-tab-btn" onclick="window.runSubTab('weekend', this)">📅 Wknd</button>
-                                  <button class="pb-tab-btn" onclick="window.runSubTab('location', this)">📍 Location</button>
+                                  <button class="pb-tab-btn" onclick="window.runSubTab('transfer', this)">🔄 Duty &amp; Location</button>
                                 </div>
                                 <div class="pb-action-group">
                                   <button id="pbAddBtn" style="background:#0a56d0;color:#fff;">＋ Add New</button>
@@ -11162,25 +11271,7 @@
                         window.runSubTab = function(tabName, btnElement) {
                             document.querySelectorAll('#pantryBoysToolbar .pb-tab-btn').forEach(b => b.classList.toggle('active', b === btnElement));
                             if (tabName === 'team') renderPantryListAdmin();
-                            else if (tabName === 'leave') renderLeaveControlRoomAdmin();
-                            else if (tabName === 'transfer') renderDutyTransferSection();
-                            else if (tabName === 'location') renderDirectLocationAssignmentAdmin();
-                            else if (tabName === 'weekend') {
-                                document.getElementById('subAdminContent').innerHTML = `
-                                  <div class="card" style="padding:10px;background:#F0F7FF;">
-                                    <h4 style="color:#1E3A8A;margin:0 0 8px;font-size:13px;">📅 Weekend & Holiday Duty Allocation</h4>
-                                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:8px;">
-                                      <div><label style="font-size:10px;font-weight:700;">Pantry Boy</label><select id="wDutyPantrySelect"><option value="">-- Staff --</option>${pantryTeam.map(p => `<option value="${p.id}">${safeStr(p.name)}</option>`).join('')}</select></div>
-                                      <div><label style="font-size:10px;font-weight:700;">Duty Day</label><select id="wDutyDayType"><option value="Saturday">Saturday</option><option value="Sunday">Sunday</option><option value="Holiday">Holiday</option></select></div>
-                                    </div>
-                                    <input type="text" id="wDutyEmpSearch" placeholder="🔍 Search Employees...">
-                                    <div style="display:flex;align-items:center;margin-bottom:6px;"><input type="checkbox" id="wDutySelectAll" style="width:15px;height:15px;margin:0 6px 0 0;"><label for="wDutySelectAll" style="font-size:11px;font-weight:bold;">Select All Visible</label></div>
-                                    <div id="wDutyEmployeeList" class="scroll-list-box" style="max-height:200px;background:#fff;"></div>
-                                    <button id="saveWeekendDutyBtn" class="success" style="width:100%;min-height:32px;margin-top:8px;font-size:11px;">💾 Allot Duties</button>
-                                  </div>
-                                  <div class="card" style="margin-top:8px;padding:10px;"><h4 style="color:#0A56D0;font-size:12px;margin:0 0 8px;">📋 Current Roster Summary</h4><div id="wDutyLiveSummaryContainer" style="max-height:300px;overflow-y:auto;"></div></div>`;
-                                window.renderWeekendDutyInterface();
-                            }
+                            else if (tabName === 'transfer' || tabName === 'location') renderDutyTransferSection();
                         };
                         document.getElementById('pbAddBtn').onclick = () => openPantryForm();
                         document.getElementById('pbReportBtn').onclick = window.previewPantryAllocationReport;
@@ -11230,6 +11321,7 @@
                     <h4 style="color:#92400E;margin:0 0 8px;">🗂 Retired / Left / On Leave Employees</h4>
                     <small style="display:block;color:#64748B;margin-bottom:8px;">Retired, left, and on-leave employees are hidden from regular entries. Their previous records remain saved.</small>
                     <div id="pastEmployeeListContainer" class="scroll-list-box"></div>
+                  </div>
                   </div>
                 `;
                         document.getElementById('employeeSearch').addEventListener('input', renderEmployeeList);
@@ -11335,31 +11427,30 @@
                         cont.innerHTML = adminMobileCSS + `
                   <style id="dau-vendor-excel-ui-v1086">
                     #adminContent:has(#vendorWorkspace){display:flex!important;flex-direction:column!important;height:100%!important;min-height:0!important;overflow:hidden!important}
-                    #vendorWorkspace{--vw-ink:#17365d;--vw-muted:#5b708b;--vw-line:#d4e1f5;--vw-blue:#0a56d0;--vw-blue-soft:#eef4ff;--vw-green:#047857;--vw-green-bg:#ecfdf5;display:flex;flex-direction:column;gap:8px;height:100%;min-height:0;overflow:hidden;color:var(--vw-ink);font-family:'Inter',system-ui,sans-serif}
+                    #vendorWorkspace{--vw-ink:#17365d;--vw-muted:#5b708b;--vw-line:#d4e1f5;--vw-blue:#0a56d0;--vw-blue-soft:#eef4ff;--vw-green:#047857;--vw-green-bg:#ecfdf5;display:flex;flex-direction:column;gap:6px;height:100%;min-height:0;overflow:hidden;color:var(--vw-ink);font-family:'Inter',system-ui,sans-serif}
                     #vendorWorkspace *{box-sizing:border-box}
-                    #vendorWorkspace .vw-topbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;flex-shrink:0;background:#fff;border:1px solid var(--vw-line);border-radius:11px;padding:7px 10px;box-shadow:0 2px 8px rgba(10,86,208,.05)}
-                    #vendorWorkspace .vw-heading-wrap{display:flex;align-items:center;gap:8px;min-width:0}
-                    #vendorWorkspace .vw-heading{margin:0;font-size:16px;font-weight:800;color:#173b46;line-height:1.2}
-                    #vendorWorkspace .vw-count-pill{font-size:10px;font-weight:700;color:var(--vw-blue);background:var(--vw-blue-soft);border:1px solid #c7dafc;border-radius:999px;padding:2px 8px;white-space:nowrap}
-                    #vendorWorkspace .vw-top-actions{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
-                    #vendorWorkspace .vw-btn{border:1px solid #c7dafc;border-radius:8px;min-height:30px!important;height:30px!important;padding:0 10px!important;margin:0!important;font-size:11px!important;font-weight:700!important;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap;background:#f7faff;color:var(--vw-blue)}
+                    /* Unified Single-Line Toolbar on PC, Clean 2-Line on Mobile */
+                    #vendorWorkspace .vw-unified-bar{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;flex-shrink:0;background:#fff;border:1px solid var(--vw-line);border-radius:10px;padding:6px 8px;box-shadow:0 2px 8px rgba(10,86,208,.05);width:100%;overflow:hidden}
+                    #vendorWorkspace .vw-actions-inline{display:flex;align-items:center;gap:5px;flex-wrap:nowrap;flex:0 0 auto}
+                    #vendorWorkspace .vw-filters-inline{display:flex;align-items:center;gap:5px;flex-wrap:nowrap;flex:1 1 auto;min-width:0}
+                    #vendorWorkspace .vw-btn{border:1px solid #c7dafc;border-radius:7px;min-height:30px!important;height:30px!important;padding:0 9px!important;margin:0!important;font-size:11px!important;font-weight:700!important;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap;background:#f7faff;color:var(--vw-blue);flex-shrink:0}
                     #vendorWorkspace .vw-btn:hover,#vendorWorkspace .vw-btn.active{background:#e1edff;border-color:var(--vw-blue)}
                     #vendorWorkspace .vw-btn-add{background:#0a56d0!important;color:#fff!important;border-color:#0a56d0!important}
                     #vendorWorkspace .vw-btn-item{background:#047857!important;color:#fff!important;border-color:#047857!important}
                     #vendorWorkspace .vw-btn-dark{background:#17365d!important;color:#fff!important;border-color:#17365d!important}
                     #vendorWorkspace .vw-btn-link{background:#eef4ff!important;color:#0a56d0!important}
+                    #vendorWorkspace .vw-input{width:100%;min-width:0;margin:0!important;padding:4px 8px!important;min-height:30px!important;height:30px!important;border:1px solid #cbd5e1!important;border-radius:7px!important;background:#f8fafc!important;color:#17365d!important;font-size:11px!important}
+                    #vendorWorkspace .vw-input:focus{background:#fff!important;border-color:#0a56d0!important;box-shadow:0 0 0 2px rgba(10,86,208,.12)!important}
+                    #vendorWorkspace #vwVendorFilter{flex:0 1 145px;min-width:105px;font-weight:700!important}
+                    #vendorWorkspace #vwSmartSearch{flex:1 1 160px;min-width:110px}
+                    #vendorWorkspace .vw-count-pill{font-size:10px;font-weight:700;color:var(--vw-blue);background:var(--vw-blue-soft);border:1px solid #c7dafc;border-radius:999px;padding:3px 8px;white-space:nowrap;flex-shrink:0}
+                    #vendorWorkspace .vw-legend{font-size:10px;font-weight:700;color:var(--vw-green);background:var(--vw-green-bg);border:1px solid #a7f3d0;padding:3px 7px;border-radius:7px;white-space:nowrap;flex-shrink:0}
                     #vendorWorkspace .vw-drawer{display:none;flex-shrink:0;background:#fff;border:1px solid #b7cefa;border-radius:10px;padding:8px 10px;box-shadow:0 4px 12px rgba(10,86,208,.07)}
                     #vendorWorkspace .vw-drawer.open{display:block}
                     #vendorWorkspace .vw-drawer-title{font-size:11px;font-weight:800;color:var(--vw-ink);margin:0 0 6px;display:flex;align-items:center;justify-content:space-between}
                     #vendorWorkspace .vw-inline-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:center}
                     #vendorWorkspace .vw-add-item-grid{display:grid;grid-template-columns:minmax(160px,1.4fr) repeat(auto-fit,minmax(100px,1fr)) auto;gap:6px;align-items:end}
                     #vendorWorkspace .vw-field-lbl{display:block;font-size:9.5px;font-weight:700;color:var(--vw-muted);margin:0 0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-                    #vendorWorkspace .vw-input{width:100%;min-width:0;margin:0!important;padding:4px 8px!important;min-height:32px!important;height:32px!important;border:1px solid #cbd5e1!important;border-radius:7px!important;background:#f8fafc!important;color:#17365d!important;font-size:11.5px!important}
-                    #vendorWorkspace .vw-input:focus{background:#fff!important;border-color:#0a56d0!important;box-shadow:0 0 0 2px rgba(10,86,208,.12)!important}
-                    #vendorWorkspace .vw-searchbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;flex-shrink:0;background:#fff;border:1px solid var(--vw-line);border-radius:10px;padding:6px 8px}
-                    #vendorWorkspace #vwSmartSearch{flex:2 1 200px}
-                    #vendorWorkspace #vwVendorFilter{flex:0 1 170px}
-                    #vendorWorkspace .vw-legend{font-size:10px;font-weight:700;color:var(--vw-green);background:var(--vw-green-bg);border:1px solid #a7f3d0;padding:4px 8px;border-radius:7px;white-space:nowrap}
                     #vendorWorkspace .vw-sheet-card{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;background:#fff;border:1px solid var(--vw-line);border-radius:11px;overflow:hidden;box-shadow:0 3px 12px rgba(10,86,208,.05)}
                     #vendorWorkspace #canteenListContainer{flex:1 1 auto;min-height:0;overflow:auto;width:100%;background:#fff;padding:0;margin:0;border:0;display:block!important;max-height:none!important;-webkit-overflow-scrolling:touch}
                     #vendorWorkspace .vw-excel-table{width:100%;border-collapse:separate;border-spacing:0;font-size:11.5px;min-width:560px}
@@ -11395,34 +11486,44 @@
                     #vendorWorkspace .vw-row-act-btn.ed{color:#0a56d0!important}
                     #vendorWorkspace .vw-row-act-btn.del{color:#dc2626!important;background:#fff1f2!important;border-color:#fecdd3!important}
                     #vendorWorkspace #vendorLinkDisplay{margin-top:8px;padding:8px;background:#eef4ff;border:1px dashed #93c5fd;border-radius:8px;font-size:11px;word-break:break-all}
+                    @media(max-width:1180px){
+                      #vendorWorkspace .vw-unified-bar{flex-wrap:wrap;gap:5px;padding:5px 6px}
+                      #vendorWorkspace .vw-actions-inline{flex:1 1 100%;display:grid;grid-template-columns:1.25fr 0.95fr 0.72fr 0.85fr 1.15fr;gap:4px}
+                      #vendorWorkspace .vw-actions-inline .vw-btn{width:100%;padding:0 4px!important;font-size:clamp(8.5px,2.2vw,10.5px)!important;height:28px!important;min-height:28px!important;overflow:hidden;text-overflow:ellipsis}
+                      #vendorWorkspace .vw-actions-inline #vwVendorFilter{width:100%;min-width:0;flex:none;height:28px!important;min-height:28px!important;font-size:clamp(8.5px,2.2vw,10.5px)!important;padding:2px 14px 2px 4px!important}
+                      #vendorWorkspace .vw-filters-inline{flex:1 1 100%;display:flex;flex-wrap:nowrap;gap:4px}
+                      #vendorWorkspace #vwSmartSearch{flex:1 1 auto;min-width:0;height:28px!important;min-height:28px!important;font-size:10.5px!important}
+                      #vendorWorkspace .vw-count-pill,#vendorWorkspace .vw-legend{font-size:8.5px;padding:3px 5px}
+                    }
                     @media(max-width:700px){
-                      #vendorWorkspace{gap:5px}
-                      #vendorWorkspace .vw-topbar{padding:6px 7px;gap:5px}
-                      #vendorWorkspace .vw-top-actions{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
-                      #vendorWorkspace .vw-btn{width:100%;font-size:10px!important;padding:0 6px!important;height:28px!important;min-height:28px!important}
-                      #vendorWorkspace .vw-searchbar{padding:5px;gap:4px}
-                      #vendorWorkspace .vw-legend{font-size:9px;padding:3px 6px}
+                      #vendorWorkspace{gap:4px}
                       #vendorWorkspace .vw-excel-table thead th.vw-col-item,#vendorWorkspace .vw-excel-table tbody td.vw-col-item{min-width:122px;max-width:140px;font-size:10.5px}
                       #vendorWorkspace input.vw-inline-rate{width:54px!important;min-width:44px!important;font-size:11px!important}
                     }
                   </style>
                   <div id="vendorWorkspace">
-                    <div class="vw-topbar">
-                      <div class="vw-heading-wrap">
-                        <h2 class="vw-heading">Vendors</h2>
-                        <span id="vwSummaryCount" class="vw-count-pill">0 Items · 0 Vendors</span>
+                    <!-- Single-Line (PC) / Compact 2-Line (Mobile) Unified Bar -->
+                    <div class="vw-unified-bar">
+                      <div class="vw-actions-inline">
+                        <button type="button" id="vwToggleAddVendorBtn" class="vw-btn vw-btn-add" title="Register New Vendor">＋ Register New Vendor</button>
+                        <button type="button" id="vwToggleAddItemBtn" class="vw-btn vw-btn-item" title="Add Item">＋ Add Item</button>
+                        <button type="button" onclick="window.openVendorSheet('all_vendors', 'All Vendors')" class="vw-btn vw-btn-dark" title="All Statements">▤ All</button>
+                        <button type="button" id="vwToggleLinkBtn" class="vw-btn vw-btn-link" title="Vendor Access Link">↗ Link</button>
+                        <select id="vwVendorFilter" class="vw-input" title="Filter by Vendor">
+                          <option value="ALL">All Vendors</option>
+                          ${canteenList.filter(c => c.name.toLowerCase() !== 'main kitchen').map(c => `<option value="${safeStr(c.name)}">${safeStr(c.name)}</option>`).join('')}
+                        </select>
                       </div>
-                      <div class="vw-top-actions">
-                        <button type="button" id="vwToggleAddVendorBtn" class="vw-btn vw-btn-add">＋ Register a Vendor</button>
-                        <button type="button" id="vwToggleAddItemBtn" class="vw-btn vw-btn-item">＋ Add Item</button>
-                        <button type="button" onclick="window.openVendorSheet('all_vendors', 'All Vendors')" class="vw-btn vw-btn-dark">▤ All Statements</button>
-                        <button type="button" id="vwToggleLinkBtn" class="vw-btn vw-btn-link">↗ Access Link</button>
+                      <div class="vw-filters-inline">
+                        <input type="search" id="vwSmartSearch" class="vw-input" placeholder="🔍 Search item or vendor..." autocomplete="off">
+                        <span id="vwSummaryCount" class="vw-count-pill">0 Items · 0 Vendors</span>
+                        <span class="vw-legend">★ Low</span>
                       </div>
                     </div>
 
-                    <!-- Collapsible: Register a Vendor -->
+                    <!-- Collapsible: Register New Vendor -->
                     <div id="vwAddVendorDrawer" class="vw-drawer">
-                      <div class="vw-drawer-title"><span>＋ Register a Vendor</span><button type="button" class="vw-btn" style="height:22px!important;min-height:22px!important;padding:0 6px!important;" onclick="document.getElementById('vwAddVendorDrawer').classList.remove('open')">✕</button></div>
+                      <div class="vw-drawer-title"><span>＋ Register New Vendor</span><button type="button" class="vw-btn" style="height:22px!important;min-height:22px!important;padding:0 6px!important;" onclick="document.getElementById('vwAddVendorDrawer').classList.remove('open')">✕</button></div>
                       <div class="vw-inline-row">
                         <input id="cantNameInput" class="vw-input" placeholder="Enter vendor / caterer name (e.g. IA Caterers, Amul)">
                         <button type="button" id="saveCanteenBtn" class="vw-btn vw-btn-add">＋ Add Vendor</button>
@@ -11431,7 +11532,7 @@
 
                     <!-- Collapsible: Add New Item Across One or Multiple Vendors -->
                     <div id="vwAddItemDrawer" class="vw-drawer">
-                      <div class="vw-drawer-title"><span>＋ Add New Item & Rates (Leave blank for vendors that don't serve it)</span><button type="button" class="vw-btn" style="height:22px!important;min-height:22px!important;padding:0 6px!important;" onclick="document.getElementById('vwAddItemDrawer').classList.remove('open')">✕</button></div>
+                      <div class="vw-drawer-title"><span>＋ Add New Item &amp; Rates (Leave blank for vendors that don't serve it)</span><button type="button" class="vw-btn" style="height:22px!important;min-height:22px!important;padding:0 6px!important;" onclick="document.getElementById('vwAddItemDrawer').classList.remove('open')">✕</button></div>
                       <div id="vwMultiAddItemGrid" class="vw-add-item-grid"></div>
                       <!-- Hidden legacy IDs kept for backward compatibility -->
                       <select id="vendorItemSelect" style="display:none;"></select>
@@ -11449,16 +11550,6 @@
                         <button type="button" id="genVendorLinkBtn" class="vw-btn vw-btn-add">Generate Link ↗</button>
                       </div>
                       <div id="vendorLinkDisplay" style="display:none;"></div>
-                    </div>
-
-                    <!-- Smart Search & Filter Bar -->
-                    <div class="vw-searchbar">
-                      <input type="search" id="vwSmartSearch" class="vw-input" placeholder="🔍 Search item (Tea, Coffee, Samosa...) or vendor name..." autocomplete="off">
-                      <select id="vwVendorFilter" class="vw-input">
-                        <option value="ALL">All Vendors</option>
-                        ${canteenList.filter(c => c.name.toLowerCase() !== 'main kitchen').map(c => `<option value="${safeStr(c.name)}">${safeStr(c.name)}</option>`).join('')}
-                      </select>
-                      <span class="vw-legend">★ Lowest Rate</span>
                     </div>
 
                     <!-- Excel-Style Merged Rate Comparison Table -->
@@ -13773,6 +13864,122 @@ if (
                 document.getElementById('cancelEmployeeBtn').onclick = () => form.remove();
                 
                 const pantrySearchInput = document.getElementById('empPantrySearch');
+                const empPantryBox = document.getElementById('empPantryAssign');
+                const empLocSelect = document.getElementById('empLocationNodeAssign');
+
+                // Keep checkbox card border & checkmark synced on manual OR auto toggle
+                const syncEmpPantryVisuals = () => {
+                    if (!empPantryBox) return;
+                    empPantryBox.querySelectorAll('label').forEach(lbl => {
+                        const cb = lbl.querySelector('.empPantryCheck');
+                        if (!cb) return;
+                        lbl.style.borderColor = cb.checked ? '#0A56D0' : '#E2E8F0';
+                        lbl.style.background = cb.checked ? '#EFF6FF' : '#fff';
+                        let tick = lbl.querySelector('b.emp-pantry-tick');
+                        if (!tick) {
+                            const legacyTick = lbl.querySelector('b');
+                            if (legacyTick) { legacyTick.className = 'emp-pantry-tick'; tick = legacyTick; }
+                        }
+                        if (cb.checked) {
+                            if (!tick) {
+                                tick = document.createElement('b');
+                                tick.className = 'emp-pantry-tick';
+                                tick.style.color = '#0A56D0';
+                                tick.textContent = '✓';
+                                lbl.appendChild(tick);
+                            }
+                        } else if (tick) {
+                            tick.remove();
+                        }
+                    });
+                };
+
+                // Look up Pantry Boy(s) mapped to the selected Building/Location
+                const getMappedPantryIdsForLocation = (locName) => {
+                    const result = new Set();
+                    const cleanLoc = String(locName || '').trim();
+                    if (!cleanLoc) return result;
+                    const locNorm = cleanLoc.replace(/\s+/g, ' ').toLowerCase();
+                    const sanitizeKey = (s) => String(s || '').replaceAll('.', '_').replaceAll('#', '_').replaceAll('$', '_').replaceAll('[', '_').replaceAll(']', '_').replaceAll('/', '_');
+
+                    const extractIds = (rec) => {
+                        if (!rec) return;
+                        const pids = rec.pantryIds || (rec.pantryId ? [rec.pantryId] : []);
+                        if (Array.isArray(pids)) pids.forEach(id => id && result.add(String(id)));
+                        else if (pids && typeof pids === 'object') Object.keys(pids).forEach(id => { if (pids[id]) result.add(String(id)); });
+                    };
+
+                    // 1. Direct lookup in locationPantryAssignments (by venue ID, sanitized key, or locationName)
+                    const venueObj = (venueList || []).find(v => String(v?.name || '').trim().replace(/\s+/g, ' ').toLowerCase() === locNorm);
+                    const assignments = locationPantryAssignments || {};
+                    if (venueObj && venueObj.id && assignments[venueObj.id]) extractIds(assignments[venueObj.id]);
+                    const sKey = sanitizeKey(cleanLoc);
+                    if (assignments[sKey]) extractIds(assignments[sKey]);
+                    Object.values(assignments).forEach(entry => {
+                        if (entry && String(entry.locationName || '').trim().replace(/\s+/g, ' ').toLowerCase() === locNorm) {
+                            extractIds(entry);
+                        }
+                    });
+
+                    // 2. Fallback: if no explicit location rule exists yet, check Pantry Boys assigned to active employees at this building
+                    if (result.size === 0) {
+                        (employeeList || []).forEach(e => {
+                            if (!e || ['Inactive', 'Retired', 'Left', 'Past'].includes(e.status) || e.onLeave === true) return;
+                            if (String(e.locationNode || '').trim().replace(/\s+/g, ' ').toLowerCase() !== locNorm) return;
+                            if (typeof window.getEmployeePantryIds === 'function') {
+                                window.getEmployeePantryIds(e).forEach(pid => pid && result.add(String(pid)));
+                            } else if (e.assignedPantryId) {
+                                result.add(String(e.assignedPantryId));
+                            }
+                        });
+                    }
+                    return result;
+                };
+
+                // Status hint banner under Assign Pantry Boy(s)
+                let autoHintEl = document.getElementById('empAutoPantryHint');
+                if (!autoHintEl && empPantryBox) {
+                    autoHintEl = document.createElement('div');
+                    autoHintEl.id = 'empAutoPantryHint';
+                    autoHintEl.style.cssText = 'display:none;font-size:10.5px;font-weight:700;color:#0A56D0;background:#EFF6FF;border:1px solid #BFDBFE;border-radius:6px;padding:4px 8px;margin-bottom:6px;';
+                    empPantryBox.insertAdjacentElement('afterend', autoHintEl);
+                }
+
+                // Auto-select mapped Pantry Boys dynamically whenever Building/Location changes (with full manual override!)
+                if (empLocSelect && empPantryBox) {
+                    empLocSelect.addEventListener('change', () => {
+                        const chosenLoc = empLocSelect.value.trim();
+                        const mappedIds = getMappedPantryIdsForLocation(chosenLoc);
+                        let matchedCount = 0;
+                        empPantryBox.querySelectorAll('.empPantryCheck').forEach(cb => {
+                            const shouldCheck = chosenLoc !== '' && mappedIds.has(String(cb.value));
+                            cb.checked = shouldCheck;
+                            if (shouldCheck) matchedCount++;
+                        });
+                        syncEmpPantryVisuals();
+                        if (autoHintEl) {
+                            if (!chosenLoc) {
+                                autoHintEl.style.display = 'none';
+                            } else if (matchedCount > 0) {
+                                autoHintEl.style.display = 'block';
+                                autoHintEl.style.color = '#0A56D0';
+                                autoHintEl.textContent = `✨ Auto-selected ${matchedCount} Pantry Boy(s) for "${chosenLoc}" (you can manually change below).`;
+                            } else {
+                                autoHintEl.style.display = 'block';
+                                autoHintEl.style.color = '#64748B';
+                                autoHintEl.textContent = `ℹ️ No Pantry Boy mapped to "${chosenLoc}" yet — tick manually if needed.`;
+                            }
+                        }
+                    });
+                }
+
+                if (empPantryBox) {
+                    empPantryBox.addEventListener('change', (e) => {
+                        if (e.target.classList?.contains('empPantryCheck')) syncEmpPantryVisuals();
+                    });
+                    syncEmpPantryVisuals();
+                }
+
                 if (pantrySearchInput) {
                     pantrySearchInput.addEventListener('input', () => {
                         const q = pantrySearchInput.value.trim().toLowerCase();
@@ -19295,13 +19502,13 @@ window.renderMeetingsGuestsUI = function(containerId, currentRole) {
 
                             <!-- 🚨 કૉમ્પેક્ટ બટન રો (Clear અને Save ની વચ્ચે Review છૂટું પાડ્યું) -->
                             <div class="mg-toolbar-row" style="display: flex; gap: 3px; margin-bottom: 8px; width: 100%; align-items: center; flex-wrap: nowrap; overflow: hidden; white-space: nowrap;">
-                                <button type="button" onclick="window.downloadMgFormat()" class="btn sm" style="flex: 1; padding: 0; font-size: 10px; min-height: 32px; background: #F8FAFC; color: #1E293B; border: 1px solid #CBD5E1;">📥 Fmt</button>
+                                <button type="button" onclick="window.downloadMgFormat()" class="btn sm" style="flex: 1; padding: 0; font-size: 10px; min-height: 32px; background: #F8FAFC; color: #1E293B; border: 1px solid #CBD5E1;">📥 Format</button>
                                 <label class="btn sm" style="flex: 1; padding: 0; font-size: 10px; min-height: 32px; background: #EFF6FF; color: #0A56D0; border: 1px solid #BFDBFE; margin: 0; cursor: pointer; display: flex; align-items: center; justify-content: center;">
-                                    📂 Imp <input type="file" style="display: none;" onchange="window.handleMgExcelUpload(event)">
+                                    📂 Import <input type="file" style="display: none;" onchange="window.handleMgExcelUpload(event)">
                                 </label>
-                                <button type="button" onclick="window.openMgHistory()" class="btn sm" style="flex: 1; padding: 0; font-size: 10px; min-height: 32px; background: #FFFBEB; color: #D97706; border: 1px solid #FDE68A;">📜 Hist</button>
+                                <button type="button" onclick="window.openMgHistory()" class="btn sm" style="flex: 1; padding: 0; font-size: 10px; min-height: 32px; background: #FFFBEB; color: #D97706; border: 1px solid #FDE68A;">📜 History</button>
                                 
-                                <button type="button" onclick="window.clearAllMgColumns()" class="btn sm" style="flex: 1; padding: 0; font-size: 10px; min-height: 32px; background: #FEF2F2; color: #DC3545; border: 1px solid #FECACA;">🧹 Clr</button>
+                                <button type="button" onclick="window.clearAllMgColumns()" class="btn sm" style="flex: 1; padding: 0; font-size: 10px; min-height: 32px; background: #FEF2F2; color: #DC3545; border: 1px solid #FECACA;">🧹 Clear</button>
                                 
                                 <!-- ⚠️ આ બટન વચ્ચે મૂક્યું અને margin થી અલગ કર્યું -->
                                 <button type="button" id="adminMgReviewBtn" onclick="window.openDuplicateReviewModal()" class="btn sm" style="display:none; flex: 1.2; padding: 0; font-size: 11px; min-height: 32px; background: #FEF2F2; color: #DC3545; border: 2px solid #EF4444; font-weight:bold; margin-left: 4px; margin-right: 4px;">⚠️ Rev (<span id="mgReviewCount">0</span>)</button>
@@ -19351,9 +19558,9 @@ window.renderMeetingsGuestsUI = function(containerId, currentRole) {
                                     <label for="mgSubCategory">Sub Cat</label>
                                     <select id="mgSubCategory">
                                         <option value="Tea, Coffee & Snacks" selected>Tea, Coffee & Snacks</option>
+                                        <option value="Only Tea Coffee">Only Tea Coffee</option>
                                         <option value="High Tea">High Tea</option>
-                                        <option value="Lunch">Lunch</option>
-                                        <option value="Dinner">Dinner</option>
+                                        <option value="Lunch / Dinner">Lunch / Dinner</option>
                                     </select>
                                 </div>
                             </div>
@@ -19375,7 +19582,7 @@ window.renderMeetingsGuestsUI = function(containerId, currentRole) {
                                         <tr id="tr_venue"><th class="sticky-header">Building</th></tr>
                                         <tr id="tr_room"><th class="sticky-header">Room No.</th></tr>
                                         <tr id="tr_ven"><th class="sticky-header">Vendor</th></tr>
-                                        <tr id="tr_item"><th class="sticky-header">Item / Category</th></tr>
+                                        <tr id="tr_item"><th class="sticky-header">Item</th></tr>
                                         <tr id="tr_qty"><th class="sticky-header">Qty</th></tr>
                                         <tr id="tr_rate"><th class="sticky-header">Rate</th></tr>
                                         <tr id="tr_amt"><th class="sticky-header">Amount</th></tr>
@@ -20858,6 +21065,68 @@ window.submitMgForm = function() {
     const _now = new Date();
     const currentMonthStr = `${_now.getFullYear()}-${String(_now.getMonth()+1).padStart(2,'0')}`;
 
+    // Build filter option sets synchronously BEFORE rendering so History opens directly on the current month (no slow ALL-month first render!)
+    let allRecs = [];
+    if(typeof mgRecordsData !== 'undefined' && Array.isArray(mgRecordsData)) allRecs = allRecs.concat(mgRecordsData);
+    if(typeof eventLogsData !== 'undefined' && Array.isArray(eventLogsData)) allRecs = allRecs.concat(eventLogsData);
+
+    const months = new Set();
+    const vendors = new Set();
+    const purposes = new Set();
+    const locations = new Set();
+    const pantryNames = new Set();
+
+    const getSafeYMDForPopup = (rec) => {
+        if (rec.RawDate) return rec.RawDate;
+        const dStr = rec.DateFormatted || rec.date;
+        if (dStr) {
+            const d = String(dStr).trim().replace(/[\/\-]/g, '-');
+            const p = d.split('-');
+            if (p.length === 3) {
+                if (p[2].length === 4) return `${p[2]}-${p[1].padStart(2,'0')}-${p[0].padStart(2,'0')}`;
+                if (p[0].length === 4) return `${p[0]}-${p[1].padStart(2,'0')}-${p[2].padStart(2,'0')}`;
+            }
+        }
+        return '';
+    };
+
+    for (let i = 0; i < allRecs.length; i++) {
+        const r = allRecs[i];
+        const ymd = getSafeYMDForPopup(r);
+        if (ymd && ymd.length >= 7) months.add(ymd.slice(0, 7));
+
+        const addVen = (vStr) => {
+            if (!vStr || vStr === '-') return;
+            String(vStr).split(',').forEach(v => { const cv = v.trim(); if (cv && cv !== 'Various') vendors.add(cv); });
+        };
+        addVen(r.Vendor);
+        addVen(r.canteenSource);
+
+        const purpose = String(r.Purpose || r.eventName || '').trim();
+        if (purpose && purpose !== '-') purposes.add(purpose);
+
+        const addLoc = (val) => {
+            if (!val) return;
+            String(val).split(',').forEach(part => { const loc = part.trim(); if (loc && loc !== '-') locations.add(loc); });
+        };
+        addLoc(r.Location || r.location || r.Venue || r.venue || r.locationNode);
+        if (Array.isArray(r.items)) r.items.forEach(it => addLoc(it.locationNode || it.location));
+
+        const pn = String(r.ServedBy || r.servedByName || r.pantryName || r.pantry || '').trim();
+        if (pn && pn !== '-') pn.split(',').forEach(x => { const cx = x.trim(); if (cx && cx !== '-') pantryNames.add(cx); });
+    }
+
+    const monthArr = Array.from(months).sort().reverse();
+    const preferredMonth = monthArr.includes(currentMonthStr) ? currentMonthStr : (monthArr[0] || 'ALL');
+    const escAttr = (v) => String(v == null ? '' : v).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+
+    const monthOptsHtml = `<option value="ALL"${preferredMonth === 'ALL' ? ' selected' : ''}>Month: All</option>` +
+        monthArr.map(m => `<option value="${m}"${m === preferredMonth ? ' selected' : ''}>${m === currentMonthStr ? m + ' (Current)' : m}</option>`).join('');
+    const vendorOptsHtml = '<option value="ALL">Vendor: All</option>' + Array.from(vendors).sort().map(v => `<option value="${escAttr(v)}">${safeStr(v)}</option>`).join('');
+    const purposeOptsHtml = '<option value="ALL">Purpose: All</option>' + Array.from(purposes).sort().map(v => `<option value="${escAttr(v)}">${safeStr(v)}</option>`).join('');
+    const locationOptsHtml = '<option value="ALL">Location: All</option>' + Array.from(locations).sort().map(v => `<option value="${escAttr(v)}">${safeStr(v)}</option>`).join('');
+    const pantryOptsHtml = '<option value="ALL">Pantry: All</option>' + Array.from(pantryNames).sort().map(v => `<option value="${escAttr(v)}">${safeStr(v)}</option>`).join('');
+
     const modal = document.createElement('div');
     modal.className = 'popup-overlay';
     modal.id = 'mgHistoryPopupOverlay';
@@ -20867,7 +21136,7 @@ window.submitMgForm = function() {
         <div style="display:flex; flex-direction:column; width:100%; height:100vh; height:100dvh; background:#f8fafc; overflow:hidden;">
             <!-- Header -->
             <div style="display:flex; justify-content:space-between; align-items:center; background:#1e293b; padding:10px 14px; color:white; flex-shrink:0; box-shadow:0 2px 4px rgba(0,0,0,0.1);">
-                <h3 style="margin:0; font-size:15px;">📜 Meeting & Guest History</h3>
+                <h3 style="margin:0; font-size:15px;">📜 Meeting &amp; Guest History</h3>
                 <button onclick="document.getElementById('mgHistoryPopupOverlay').remove()" style="background:transparent; border:none; color:white; font-size:20px; font-weight:bold; cursor:pointer; padding:0; line-height:1; min-height:28px;">✕</button>
             </div>
             
@@ -20875,7 +21144,7 @@ window.submitMgForm = function() {
             <div style="background:#fff; padding:6px 8px; border-bottom:1px solid #cbd5e1; flex-shrink:0; box-shadow:0 2px 4px rgba(0,0,0,0.04);">
                 <div class="mg-history-filter-shell"><div class="mg-history-filters mg-history-filters-v99">
                     <select id="mgPopupMonthFilter" multiple size="1" onchange="if(this.options[0].selected){Array.from(this.options).forEach((o,i)=>{if(i>0)o.selected=false})}else{this.options[0].selected=false}window.renderMgHistoryTable()" aria-label="Select one or more months" title="Month filter" style="font-weight:bold; color:#0A56D0;">
-                        <option value="ALL">Month: All</option>
+                        ${monthOptsHtml}
                     </select>
                     <input type="date" id="mgPopupFromDate" title="From Date" aria-label="From Date" onchange="window.renderMgHistoryTable()">
                     <input type="date" id="mgPopupToDate" title="To Date" aria-label="To Date" onchange="window.renderMgHistoryTable()">
@@ -20897,23 +21166,21 @@ window.submitMgForm = function() {
                     </select>
                     <select id="mgPopupSubCatFilter" onchange="window.renderMgHistoryTable()" title="Sub Category filter" style="font-weight:bold; color:#7C3AED;">
                         <option value="ALL">Sub Cat: All</option>
-                        <option value="Tea, Coffee & Snacks">Tea, Coffee & Snacks</option>
+                        <option value="Tea, Coffee & Snacks">Tea, Coffee &amp; Snacks</option>
+                        <option value="Only Tea Coffee">Only Tea Coffee</option>
                         <option value="High Tea">High Tea</option>
-                        <option value="Lunch">Lunch</option>
-                        <option value="Dinner">Dinner</option>
+                        <option value="Lunch / Dinner">Lunch / Dinner</option>
                     </select>
                     <select id="mgPopupDocTypeFilter" onchange="window.renderMgHistoryTable()" title="Document Type filter" style="font-weight:bold; color:#047857;">
                         <option value="ALL">Doc: All</option>
                         <option value="Guest Slip">🧾 Guest Slip</option>
                         <option value="Bill">💵 Bill</option>
                     </select>
-                    <select id="mgPopupLocationFilter" onchange="window.renderMgHistoryTable()" title="Location"><option value="ALL">Location: All</option></select>
-                    <select id="mgPopupPurposeFilter" onchange="window.renderMgHistoryTable()" title="Purpose"><option value="ALL">Purpose: All</option></select>
-                    <select id="mgPopupVendorFilter" onchange="window.renderMgHistoryTable()" title="Vendor" style="font-weight:bold; color:#D97706;">
-                        <option value="ALL">Vendor: All</option>
-                    </select>
-                    <select id="mgPopupPantryFilter" title="Pantry Boy" onchange="window.renderMgHistoryTable()"><option value="ALL">Pantry: All</option></select>
-                    <input type="text" id="mgPopupSearchFilter" placeholder="🔍 Search..." oninput="window.renderMgHistoryTable()">
+                    <select id="mgPopupLocationFilter" onchange="window.renderMgHistoryTable()" title="Location">${locationOptsHtml}</select>
+                    <select id="mgPopupPurposeFilter" onchange="window.renderMgHistoryTable()" title="Purpose">${purposeOptsHtml}</select>
+                    <select id="mgPopupVendorFilter" onchange="window.renderMgHistoryTable()" title="Vendor" style="font-weight:bold; color:#D97706;">${vendorOptsHtml}</select>
+                    <select id="mgPopupPantryFilter" title="Pantry Boy" onchange="window.renderMgHistoryTable()">${pantryOptsHtml}</select>
+                    <input type="text" id="mgPopupSearchFilter" placeholder="🔍 Search..." oninput="window.mgDebouncedHistoryRender()">
                     <button type="button" class="mg-filter-action fix" onclick="window.openBulkReplacePurposeModal()">🔄 Fix Purpose</button>
                     <button type="button" class="mg-filter-action fix" onclick="window.openBulkFixMeetingLocation()">📍 Fix Location</button>
                     <button type="button" class="mg-filter-action pending" onclick="window.openDuplicateReviewModal()" id="historyMgReviewBtn" style="display:none;">⚠️ Pending (<span id="historyMgReviewCount">0</span>)</button>
@@ -20929,112 +21196,58 @@ window.submitMgForm = function() {
                     <div id="mgBulkActionButtons" class="mg-bulk-btns" style="display:none;">
                         <button type="button" class="mg-bulk-btn verify" onclick="window.bulkSetMgPhysicalSlipChecked(true)">☑️ Physical Slip Checked</button>
                         <button type="button" class="mg-bulk-btn unverify" onclick="window.bulkSetMgPhysicalSlipChecked(false)">⬜ Mark Pending</button>
-                        <button type="button" class="mg-bulk-btn edit" onclick="window.openBulkEditMgModal()">✏️ Bulk Edit & Verify</button>
+                        <button type="button" class="mg-bulk-btn edit" onclick="window.openBulkEditMgModal()">✏️ Bulk Edit &amp; Verify</button>
                         <button type="button" class="mg-bulk-btn clear" onclick="window.toggleAllMgLocationSlipSelection(false)">✕ Clear</button>
                     </div>
                 </div>
             </div>
             
-            <!-- Table Content Area -->
-            <div id="mgHistoryListPopup" style="flex:1; overflow-y:auto; padding:8px; background:#f1f5f9;"></div>
+            <!-- Table Content Area (Smooth Scroll + Lazy Pagination) -->
+            <div id="mgHistoryListPopup" style="flex:1; overflow-y:auto; padding:8px; background:#f1f5f9; -webkit-overflow-scrolling:touch;"></div>
         </div>
     `;
     document.body.appendChild(modal);
+
+    // Smooth auto-load next batch on scroll
+    const scrollBox = document.getElementById('mgHistoryListPopup');
+    if (scrollBox) {
+        let scrollTicking = false;
+        scrollBox.addEventListener('scroll', () => {
+            if (scrollTicking) return;
+            scrollTicking = true;
+            requestAnimationFrame(() => {
+                scrollTicking = false;
+                if (scrollBox.scrollTop + scrollBox.clientHeight >= scrollBox.scrollHeight - 260) {
+                    if (typeof window.mgLoadMoreHistory === 'function') window.mgLoadMoreHistory(false);
+                }
+            });
+        }, { passive: true });
+    }
+
     window.renderMgHistoryTable();
     if (typeof window.renderMgReviewSection === 'function') window.renderMgReviewSection();
+};
 
-    setTimeout(() => {
-        const sel = document.getElementById('mgPopupMonthFilter');
-        const venSel = document.getElementById('mgPopupVendorFilter');
-        let allRecs = [];
-        if(typeof mgRecordsData !== 'undefined') allRecs = allRecs.concat(mgRecordsData);
-        if(typeof eventLogsData !== 'undefined') allRecs = allRecs.concat(eventLogsData);
-        
-        let months = new Set();
-        let vendors = new Set();
-        let purposes = new Set();
-        let locations = new Set();
-        
-        const getSafeYMDForPopup = (rec) => {
-            if (rec.RawDate) return rec.RawDate;
-            let dStr = rec.DateFormatted || rec.date;
-            if (dStr) {
-                let d = String(dStr).trim().replace(/[\/\-]/g, '-');
-                let p = d.split('-');
-                if (p.length === 3) {
-                    if (p[2].length === 4) return `${p[2]}-${p[1].padStart(2,'0')}-${p[0].padStart(2,'0')}`;
-                    if (p[0].length === 4) return `${p[0]}-${p[1].padStart(2,'0')}-${p[2].padStart(2,'0')}`;
-                }
-            }
-            return '';
-        };
+window.mgDebouncedHistoryRender = function() {
+    clearTimeout(window._mgSearchDebounceTimer);
+    window._mgSearchDebounceTimer = setTimeout(() => {
+        if (typeof window.renderMgHistoryTable === 'function') window.renderMgHistoryTable();
+    }, 180);
+};
 
-        allRecs.forEach(r => {
-            let ymd = getSafeYMDForPopup(r);
-            if(ymd && ymd.length >= 7) months.add(ymd.slice(0, 7));
-            
-            const addVendor = (vStr) => {
-                if(!vStr || vStr === '-') return;
-                vStr.split(',').forEach(v => {
-                    let cv = v.trim();
-                    if(cv && cv !== 'Various') vendors.add(cv);
-                });
-            };
-            addVendor(r.Vendor);
-            addVendor(r.canteenSource);
-            const purpose = String(r.Purpose || r.eventName || '').trim();
-            if (purpose && purpose !== '-') purposes.add(purpose);
-            const addLocation = (value) => {
-                String(value || '').split(',').forEach(part => {
-                    const location = part.trim();
-                    if (location && location !== '-') locations.add(location);
-                });
-            };
-            addLocation(r.Location || r.location || r.Venue || r.venue || r.locationNode);
-            (Array.isArray(r.items) ? r.items : []).forEach(it => addLocation(it.locationNode || it.location));
-        });
-        
-        if(sel) {
-            let monthArr = Array.from(months).sort().reverse();
-            const preferredMonth = monthArr.includes(currentMonthStr)
-                ? currentMonthStr
-                : (monthArr[0] || currentMonthStr);
-            sel.innerHTML = '<option value="ALL">Month: All</option>';
-            monthArr.forEach(m => {
-                const label = (m === currentMonthStr) ? `${m} (Current)` : m;
-                sel.innerHTML += `<option value="${m}">${label}</option>`;
-            });
-            const preferredOption = Array.from(sel.options).find(o => o.value === preferredMonth);
-            if (preferredOption) preferredOption.selected = true;
-            else sel.options[0].selected = true;
-        }
-        if(venSel) {
-            let venArr = Array.from(vendors).sort();
-            venSel.innerHTML = '<option value="ALL">Vendor: All</option>';
-            venArr.forEach(v => {
-                venSel.innerHTML += `<option value="${safeStr(v)}">${safeStr(v)}</option>`;
-            });
-        }
-        const purposeSel = document.getElementById('mgPopupPurposeFilter');
-        if(purposeSel){
-            purposeSel.innerHTML = '<option value="ALL">Purpose: All</option>';
-            Array.from(purposes).sort().forEach(v => purposeSel.innerHTML += `<option value="${String(v).replace(/&/g,'&amp;').replace(/"/g,'&quot;')}">${safeStr(v)}</option>`);
-        }
-        const pantrySel=document.getElementById('mgPopupPantryFilter'), itemSel=document.getElementById('mgPopupItemFilter');
-        const pantryNames=new Set(), itemNames=new Set();
-        allRecs.forEach(r=>{
-            const pn=String(r.ServedBy||r.servedByName||r.pantryName||r.pantry||'').trim();
-            if(pn&&pn!=='-')pn.split(',').forEach(x=>{if(x.trim()&&x.trim()!=='-')pantryNames.add(x.trim())});
-            (Array.isArray(r.items)?r.items:[]).forEach(it=>{const nm=String(it.Item||it.name||'').trim();if(nm)itemNames.add(nm)});
-            const nm=String(r.Item||r.item||'').trim();if(nm)itemNames.add(nm);
-        });
-        if(pantrySel){pantrySel.innerHTML='<option value="ALL">Pantry: All</option>';Array.from(pantryNames).sort().forEach(v=>pantrySel.innerHTML+=`<option value="${safeStr(v)}">${safeStr(v)}</option>`)}
-        if(itemSel){itemSel.innerHTML='<option value="ALL">All Items</option>';Array.from(itemNames).sort().forEach(v=>itemSel.innerHTML+=`<option value="${safeStr(v)}">${safeStr(v)}</option>`)}
-        const locationSel=document.getElementById('mgPopupLocationFilter');
-        if(locationSel){locationSel.innerHTML='<option value="ALL">Location: All</option>';Array.from(locations).sort().forEach(v=>locationSel.innerHTML+=`<option value="${safeStr(v)}">${safeStr(v)}</option>`)}
-
-        if (document.getElementById('mgHistoryPopupOverlay')) window.renderMgHistoryTable();
-    }, 500);
+// Lightweight O(1) action dispatcher — avoids embedding huge JSON strings into every row/button!
+window.mgSlipAction = function(action, slipIndex, extraVal) {
+    const slips = window.mgCurrentViewSlips || [];
+    const slip = slips[Number(slipIndex)];
+    if (!slip) return appAlert('Notice', 'Record not found in current view. Please refresh.');
+    if (action === 'view') return window.viewMgSlip(Number(slipIndex));
+    const encSlip = encodeURIComponent(JSON.stringify(slip)).replace(/'/g, '%27');
+    const encDel = encodeURIComponent(JSON.stringify(slip.idsToDelete || slip.items || [])).replace(/'/g, '%27');
+    if (action === 'review') return window.moveToReview(encDel);
+    if (action === 'edit') return window.editMgGroup(encSlip);
+    if (action === 'quickEdit') return window.quickEditMgSlip(encSlip);
+    if (action === 'delete') return window.deleteFullMgSlip(encDel);
+    if (action === 'physical') return window.toggleMgPhysicalSlipChecked(encSlip, !!extraVal);
 };
 
 window.updateMgBulkToolbar = function() {
@@ -21150,9 +21363,9 @@ window.openBulkEditMgModal = function() {
               <select id="bmg-subcat">
                 <option value="">— No Change —</option>
                 <option value="Tea, Coffee & Snacks">Tea, Coffee &amp; Snacks</option>
+                <option value="Only Tea Coffee">Only Tea Coffee</option>
                 <option value="High Tea">High Tea</option>
-                <option value="Lunch">Lunch</option>
-                <option value="Dinner">Dinner</option>
+                <option value="Lunch / Dinner">Lunch / Dinner</option>
               </select>
             </div>
             <div><label for="bmg-dept">Department</label>
@@ -21552,6 +21765,7 @@ window.toggleMgPhysicalSlipChecked = function(encodedData, checked) {
 window.renderMgHistoryTable = function() {
     const containerMain = document.getElementById('mgHistoryListMain');
     const containerPopup = document.getElementById('mgHistoryListPopup');
+    if (!containerMain && !containerPopup) return;
     
     const mainPicker = document.getElementById('mgMainMonthFilter');
     const popupPicker = document.getElementById('mgPopupMonthFilter');
@@ -21624,7 +21838,7 @@ window.renderMgHistoryTable = function() {
         return '2000-01-01'; 
     };
 
-    let filteredRecords = combinedRecords.filter(rec => {
+    const filteredRecords = combinedRecords.filter(rec => {
         const recYMD = getSafeYMD(rec);
         if (fromDateVal || toDateVal) {
             if (fromDateVal && recYMD < fromDateVal) return false;
@@ -21632,7 +21846,7 @@ window.renderMgHistoryTable = function() {
             return true;
         }
         if (selectedMonthYMD.includes('ALL')) return true;
-        return selectedMonthYMD.some(month=>recYMD.startsWith(month));
+        return selectedMonthYMD.some(month => recYMD.startsWith(month));
     });
 
     const slips = {};
@@ -21663,9 +21877,7 @@ window.renderMgHistoryTable = function() {
         if (!slips[key].BossName && rec.BossName) slips[key].BossName = rec.BossName;
 
         slips[key].items.push(rec);
-        if (rec.Vendor) {
-            rec.Vendor.split(',').forEach(v => slips[key].Vendors.add(v.trim()));
-        }
+        if (rec.Vendor) rec.Vendor.split(',').forEach(v => slips[key].Vendors.add(v.trim()));
         if (rec.Time) slips[key].allTimes.add(rec.Time);
         slips[key].itemCount += 1;
         slips[key].totalAmt += Number(rec.Amount) || 0;
@@ -21675,16 +21887,11 @@ window.renderMgHistoryTable = function() {
 
     const slipsArray = Object.values(slips);
     slipsArray.sort((a, b) => a.Timestamp - b.Timestamp);
-
     slipsArray.forEach((slip) => {
         const firstItem = slip.items[0];
-        if (firstItem && firstItem.SlipNo) {
-            slip.slipNo = firstItem.SlipNo;
-        } else if (firstItem && firstItem.id) {
-            slip.slipNo = firstItem.id.substring(firstItem.id.length - 5).toUpperCase();
-        } else {
-            slip.slipNo = Math.random().toString(36).substring(2, 7).toUpperCase();
-        }
+        if (firstItem && firstItem.SlipNo) slip.slipNo = firstItem.SlipNo;
+        else if (firstItem && firstItem.id) slip.slipNo = firstItem.id.substring(firstItem.id.length - 5).toUpperCase();
+        else slip.slipNo = Math.random().toString(36).substring(2, 7).toUpperCase();
     });
 
     const sortedSlips = slipsArray.sort((a, b) => {
@@ -21694,9 +21901,7 @@ window.renderMgHistoryTable = function() {
 
     let finalSlips = sortedSlips;
     if (selectedVendor !== 'ALL') {
-        finalSlips = finalSlips.filter(slip => {
-            return Array.from(slip.Vendors).some(v => v === selectedVendor) || (slip.Vendor && slip.Vendor.includes(selectedVendor));
-        });
+        finalSlips = finalSlips.filter(slip => Array.from(slip.Vendors).some(v => v === selectedVendor) || (slip.Vendor && slip.Vendor.includes(selectedVendor)));
     }
 
     const typeFilter = document.getElementById('mgPopupTypeFilter') ? document.getElementById('mgPopupTypeFilter').value : 'ALL';
@@ -21745,162 +21950,50 @@ window.renderMgHistoryTable = function() {
             return searchTerms.every(term => rowText.includes(term));
         });
     }
-    const selectedRefresh='ALL', selectedItem='ALL';
-    const classifyMgItem=(name)=>{const n=String(name||'').toLowerCase();if(/green tea|black tea|lemon tea|tea/.test(n))return 'Tea';if(/coffee/.test(n))return 'Coffee';if(/lunch|meal|thali/.test(n))return 'Lunch';if(/dinner/.test(n))return 'Dinner';if(/snack|breakfast|poha|idli|vada|sandwich|cookie|biscuit|samosa|dhokla|upma|bonda/.test(n))return 'Snacks';if(/water|juice|milk|lassi|buttermilk|beverage/.test(n))return 'Beverage';return 'Other'};
-    const getVisibleItems=(slip)=>slip.items.filter(it=>{const nm=String(it.Item||it.name||'');return (selectedItem==='ALL'||nm===selectedItem)&&(selectedRefresh==='ALL'||(selectedRefresh==='Beverage'?['Tea','Coffee','Beverage'].includes(classifyMgItem(nm)):classifyMgItem(nm)===selectedRefresh))});
-    if(selectedRefresh!=='ALL'||selectedItem!=='ALL') finalSlips=finalSlips.filter(slip=>getVisibleItems(slip).length>0);
+
+    // Assign O(1) viewIndex to each slip
+    const slipIndexMap = new Map();
+    finalSlips.forEach((s, idx) => slipIndexMap.set(s, idx));
     window.mgCurrentViewSlips = finalSlips;
     window.mgSelectedLocationSlipIndexes = new Set();
 
-    let html = '';
+    // Compute Meeting Serial Numbers + Enhanced Summary Totals across ALL filtered entries (fast JS pass)
     window.mgHistorySerialMap = new Map();
-    if(finalSlips.length === 0) {
-        html = `<div style="text-align:center;padding:28px;color:#64748b;font-weight:700;background:#fff;border:1px solid #dbe3ed;border-radius:10px;">No meeting records found for current filters.</div>`;
-    } else {
-        const toDate = (ymd) => { const p=String(ymd||'').split('-').map(Number); return p.length===3 ? Date.UTC(p[0],p[1]-1,p[2]) : 0; };
-        const purposeBuckets = new Map();
-        finalSlips.forEach(slip=>{
-            const purpose=String(slip.Purpose||'Unspecified Purpose').trim();
-            const purposeKey=purpose.toLowerCase();
-            if(!purposeBuckets.has(purposeKey)) purposeBuckets.set(purposeKey,{Purpose:purpose,days:new Map()});
-            const bucket=purposeBuckets.get(purposeKey);
-            const dayKey=slip.RawDateForSort || '2000-01-01';
-            if(!bucket.days.has(dayKey)) bucket.days.set(dayKey,[]);
-            bucket.days.get(dayKey).push(slip);
+    const toDate = (ymd) => { const p=String(ymd||'').split('-').map(Number); return p.length===3 ? Date.UTC(p[0],p[1]-1,p[2]) : 0; };
+    const purposeBuckets = new Map();
+    finalSlips.forEach(slip => {
+        const purpose = String(slip.Purpose || 'Unspecified Purpose').trim();
+        const purposeKey = purpose.toLowerCase();
+        if (!purposeBuckets.has(purposeKey)) purposeBuckets.set(purposeKey, { Purpose: purpose, days: new Map() });
+        const bucket = purposeBuckets.get(purposeKey);
+        const dayKey = slip.RawDateForSort || '2000-01-01';
+        if (!bucket.days.has(dayKey)) bucket.days.set(dayKey, []);
+        bucket.days.get(dayKey).push(slip);
+    });
+    const meetingGroups = [];
+    purposeBuckets.forEach(bucket => {
+        const dates = Array.from(bucket.days.keys()).sort();
+        let current = null;
+        dates.forEach(dateKey => {
+            const day = toDate(dateKey);
+            if (!current || day - current.lastDay !== 86400000) {
+                current = { Purpose: bucket.Purpose, slips: [], firstDay: day, lastDay: day };
+                meetingGroups.push(current);
+            }
+            current.slips.push(...bucket.days.get(dateKey));
+            current.lastDay = day;
         });
-        const meetingGroups=[];
-        purposeBuckets.forEach(bucket=>{
-            const dates=Array.from(bucket.days.keys()).sort();
-            let current=null;
-            dates.forEach(dateKey=>{
-                const day=toDate(dateKey);
-                if(!current || day-current.lastDay!==86400000){
-                    current={Purpose:bucket.Purpose,slips:[],firstDay:day,lastDay:day};
-                    meetingGroups.push(current);
-                }
-                current.slips.push(...bucket.days.get(dateKey));
-                current.lastDay=day;
-            });
+    });
+    meetingGroups.sort((a,b) => a.firstDay - b.firstDay || a.Purpose.localeCompare(b.Purpose));
+    let serialCounter = 0;
+    meetingGroups.forEach(group => {
+        group.slips.sort((a,b) => a.RawDateForSort.localeCompare(b.RawDateForSort) || a.Timestamp - b.Timestamp);
+        group.slips.forEach(slip => {
+            const k = `${slip.RawDateForSort || ''}|${String(slip.Purpose || '').trim().toLocaleLowerCase()}`;
+            if (!window.mgHistorySerialMap.has(k)) window.mgHistorySerialMap.set(k, ++serialCounter);
         });
-        meetingGroups.sort((a,b)=>a.firstDay-b.firstDay || a.Purpose.localeCompare(b.Purpose));
-        meetingGroups.forEach(group=>group.slips.sort((a,b)=>a.RawDateForSort.localeCompare(b.RawDateForSort) || a.Timestamp-b.Timestamp));
-        html = `<div class="mg-history-table-wrap"><table class="mg-history-pro-table mg-history-itemized-table"><thead><tr>
-            <th style="width:38px;text-align:center"><input type="checkbox" id="mgHistorySelectAllTable" title="Select all visible meetings" onchange="window.toggleAllMgLocationSlipSelection(this.checked)" style="width:15px;height:15px;margin:0"></th><th>Sr. No.</th><th>Date</th><th>Purpose / Meeting</th><th>Category & Doc</th><th>Vendor</th>
-            <th>Req</th><th>Location</th><th>Item</th><th>Qty</th><th>Rate</th><th>Amount</th>
-            <th>Total Amount</th><th>Actions</th>
-        </tr></thead><tbody>`;
-        let rowIndex=0;
-        let serialNo=0;
-        meetingGroups.forEach((group)=>{
-            const dates=group.slips.map(x=>x.DateFormatted).filter((v,i,a)=>a.indexOf(v)===i);
-            html += `<tr class="mg-group-row"><td colspan="14">${safeStr(group.Purpose)} <span style="font-weight:600;color:#526783;margin-left:8px">${dates.length>1 ? dates[0]+' – '+dates[dates.length-1] : dates[0]||''}</span><span style="float:right;font-size:10px">${group.slips.length} Entry(ies)</span></td></tr>`;
-            group.slips.forEach(slip=>{
-                const delData=encodeURIComponent(JSON.stringify(slip.idsToDelete)).replace(/'/g,'%27');
-                const itemsData=encodeURIComponent(JSON.stringify(slip)).replace(/'/g,'%27');
-                const dateText=slip.DateFormatted || slip.RawDateForSort;
-                const vendorText=slip.Vendor || '-';
-                const visibleItems=getVisibleItems(slip);
-                const displayItems=(selectedRefresh!=='ALL'||selectedItem!=='ALL')?visibleItems:slip.items;
-                const rows=displayItems.length ? displayItems : [{Item:'-',Qty:'-',Rate:'-',Amount:0}];
-                const rowSpan=rows.length;
-                const slipTotal=rows.reduce((sum,item)=>sum+(Number(item.Amount ?? item.amount) || ((Number(item.Qty ?? item.qty)||0)*(Number(item.Rate ?? item.rate)||0))),0);
-                const physicalSlipChecked=(slip.items||[]).length>0 && slip.items.every(it=>it.PhysicalSlipChecked===true||it.physicalSlipChecked===true);
-                const docTypeVal = window.dauNormalizeDocType(slip.DocumentType || slip.items?.[0]?.DocumentType || 'Guest Slip');
-                const isBill = docTypeVal === 'Bill';
-                const docBadgeHtml = `<span class="mg-doc-pill ${isBill ? 'bill' : 'slip'}">${isBill ? '💵 Bill' : '🧾 Guest Slip'}</span>`;
-                const subCatText = window.dauNormalizeSubCategory(slip.SubCategory || slip.items?.[0]?.SubCategory || '');
-                const subCatBadgeHtml = subCatText ? `<span class="mg-subcat-pill">${safeStr(subCatText)}</span>` : '';
-                const locDisplay = safeStr(slip.Location || '-') + (slip.RoomName ? `<div style="font-size:9px;color:#475569;margin-top:2px;">Room: ${safeStr(slip.RoomName)}</div>` : '');
+    });
 
-                rows.forEach((item,itemIndex)=>{
-                    const itemName=item.Item || item.name || '-';
-                    const qty=item.Qty ?? item.qty ?? '-';
-                    const rate=item.Rate ?? item.rate ?? '-';
-                    const amount=Number(item.Amount ?? item.amount);
-                    const lineAmount=Number.isFinite(amount) && (item.Amount != null || item.amount != null) ? amount : (Number(qty)||0)*(Number(rate)||0);
-                    html += `<tr class="slip-row" style="background:${physicalSlipChecked?'#ecfdf5':(rowIndex++%2?'#fbfcfe':'#fff')};${physicalSlipChecked?'box-shadow:inset 3px 0 0 #059669;':''}">`;
-                    if(itemIndex===0){
-                        const slipViewIndex = finalSlips.indexOf(slip);
-                        const meetingSerialKey = `${slip.RawDateForSort || ''}|${String(slip.Purpose || '').trim().toLocaleLowerCase()}`;
-                        if (!window.mgHistorySerialMap) window.mgHistorySerialMap = new Map();
-                        if (!window.mgHistorySerialMap.has(meetingSerialKey)) window.mgHistorySerialMap.set(meetingSerialKey, ++serialNo);
-                        html += `<td rowspan="${rowSpan}" class="mg-merged-cell mg-select-cell"><input type="checkbox" class="mg-location-slip-check" data-slip-index="${slipViewIndex}" onchange="window.toggleMgLocationSlipSelection(${slipViewIndex},this.checked)" aria-label="Select meeting" style="width:16px;height:16px;margin:0;accent-color:#0A56D0"></td><td rowspan="${rowSpan}" class="mg-merged-cell"><strong>${window.mgHistorySerialMap.get(meetingSerialKey)}</strong><div class="mg-slip-number">#${safeStr(String(slip.slipNo||'').split('-').pop())}</div></td>
-                            <td rowspan="${rowSpan}" class="mg-merged-cell"><strong>${safeStr(dateText)}</strong></td>
-                            <td rowspan="${rowSpan}" class="mg-merged-cell"><strong>${safeStr(slip.Purpose||'-')}</strong><div style="font-size:9px;color:#64748b;margin-top:2px;">${safeStr(slip.DepartmentCategory||'Office')}</div></td>
-                            <td rowspan="${rowSpan}" class="mg-merged-cell"><div style="display:flex;flex-wrap:wrap;gap:3px;justify-content:center;">${docBadgeHtml}<span class="mg-category-pill">${safeStr(slip.Type||'Meeting')}</span>${subCatBadgeHtml}</div><label style="display:flex;align-items:center;justify-content:center;gap:4px;margin-top:5px;font-size:10px;font-weight:800;color:${physicalSlipChecked?'#047857':'#b45309'};white-space:nowrap"><input type="checkbox" ${physicalSlipChecked?'checked':''} onchange="window.toggleMgPhysicalSlipChecked('${itemsData}',this.checked)" style="width:14px;height:14px;margin:0;accent-color:#059669"> Physical Slip Checked</label></td>
-                            <td rowspan="${rowSpan}" class="mg-merged-cell"><strong>${safeStr(vendorText)}</strong></td>
-                            <td rowspan="${rowSpan}" class="mg-merged-cell">${safeStr(slip.ReqName||'-')}${slip.BossName ? `<div style="font-size:9px;color:#64748b;">Boss: ${safeStr(slip.BossName)}</div>` : ''}</td>
-                            <td rowspan="${rowSpan}" class="mg-merged-cell">${locDisplay}</td>`;
-                    }
-                    html += `<td class="mg-item-name">${safeStr(itemName)}</td>
-                        <td class="mg-number-cell">${safeStr(String(qty))}</td>
-                        <td class="mg-number-cell">${rate==='-'?'-':'₹'+(Number(rate)||0).toFixed(2)}</td>
-                        <td class="mg-number-cell">₹${lineAmount.toFixed(2)}</td>`;
-                    if(itemIndex===0){
-                        html += `<td rowspan="${rowSpan}" class="mg-merged-cell mg-total-cell">₹${slipTotal.toFixed(2)}</td>
-                            <td rowspan="${rowSpan}" class="mg-merged-cell"><div class="mg-actions mg-itemized-actions">
-                                <button onclick="window.viewMgSlip('${itemsData}')" style="background:#fff7df;color:#a16207;border:1px solid #f4d78b">Preview</button>
-                                <button onclick="window.moveToReview('${delData}')" style="background:#f4efff;color:#6d42b5;border:1px solid #d9c8ff">Review</button>
-                                <button onclick="window.editMgGroup('${itemsData}')" style="background:#eaf4ff;color:#1765a9;border:1px solid #c5e0fa">Full Edit</button>
-                                <button onclick="window.quickEditMgSlip('${itemsData}')" style="background:#ecfdf5;color:#047857;border:1px solid #a7f3d0">Quick Edit</button>
-                                <button onclick="window.deleteFullMgSlip('${delData}')" style="background:#fff0f0;color:#c52b36;border:1px solid #f5c2c7">Delete</button>
-                            </div></td>`;
-                    }
-                    html += `</tr>`;
-                });
-            });
-        });
-        html += `</tbody></table></div>`;
-        // Mobile-only record cards
-        html += `<div class="mg-mobile-cards">`;
-        finalSlips.forEach((slip, mobileIndex) => {
-            const delData=encodeURIComponent(JSON.stringify(slip.idsToDelete)).replace(/'/g,'%27');
-            const itemsData=encodeURIComponent(JSON.stringify(slip)).replace(/'/g,'%27');
-            const serialKey = `${slip.RawDateForSort || ''}|${String(slip.Purpose || '').trim().toLocaleLowerCase()}`;
-            const serial = window.mgHistorySerialMap.get(serialKey) || (mobileIndex + 1);
-            const mobileItems = slip.items.map(it => {
-                const nm = safeStr(it.Item || it.name || '-');
-                const q = safeStr(String(it.Qty ?? it.qty ?? '-'));
-                const rt = it.Rate ?? it.rate;
-                const am = Number(it.Amount ?? it.amount);
-                const line = Number.isFinite(am) && (it.Amount != null || it.amount != null) ? am : (Number(it.Qty ?? it.qty) || 0) * (Number(rt) || 0);
-                return `<div class="mg-mobile-item"><span class="mg-mobile-item-name" title="${nm}">${nm}</span><span>Qty ${q}</span><span>₹${(Number(rt)||0).toFixed(2)}</span><b>₹${line.toFixed(2)}</b></div>`;
-            }).join('');
-            const mobileTotal=slip.items.reduce((sum,it)=>sum+(Number(it.Amount ?? it.amount)||((Number(it.Qty ?? it.qty)||0)*(Number(it.Rate ?? it.rate)||0))),0);
-            const viewIndex=finalSlips.indexOf(slip);
-            const mobilePhysicalChecked=(slip.items||[]).length>0 && slip.items.every(it=>it.PhysicalSlipChecked===true||it.physicalSlipChecked===true);
-            const docTypeVal = window.dauNormalizeDocType(slip.DocumentType || slip.items?.[0]?.DocumentType || 'Guest Slip');
-            const isBill = docTypeVal === 'Bill';
-            const docBadgeHtml = `<span class="mg-doc-pill ${isBill ? 'bill' : 'slip'}">${isBill ? '💵 Bill' : '🧾 Guest Slip'}</span>`;
-            const subCatText = window.dauNormalizeSubCategory(slip.SubCategory || slip.items?.[0]?.SubCategory || '');
-            const catDisplay = safeStr(slip.Type || 'Meeting') + (subCatText ? ' · ' + safeStr(subCatText) : '');
-            html += `<article class="mg-mobile-slip" style="${mobilePhysicalChecked?'background:#ecfdf5;border-left:4px solid #059669;':''}">
-                <div class="mg-mobile-slip-top">
-                    <label class="mg-mobile-select"><input type="checkbox" class="mg-location-slip-check" data-slip-index="${viewIndex}" onchange="window.toggleMgLocationSlipSelection(${viewIndex},this.checked)"> Select</label>
-                    <strong>Sr. ${serial}</strong><b>#${safeStr(String(slip.slipNo||'').split('-').pop())}</b>${docBadgeHtml}<time>${safeStr(slip.DateFormatted || slip.RawDateForSort || '-')}</time>
-                </div>
-                <div class="mg-mobile-purpose" title="${safeStr(slip.Purpose||'-')}">${safeStr(slip.Purpose||'-')}</div>
-                <div class="mg-mobile-fields">
-                    <div><small>Category / Sub Cat (${safeStr(slip.DepartmentCategory||'Office')})</small><strong>${catDisplay}</strong><label style="display:flex;align-items:center;gap:4px;margin-top:4px;font-size:9px;font-weight:800;color:${mobilePhysicalChecked?'#047857':'#b45309'}"><input type="checkbox" ${mobilePhysicalChecked?'checked':''} onchange="window.toggleMgPhysicalSlipChecked('${itemsData}',this.checked)" style="width:14px;height:14px;margin:0;accent-color:#059669"> Physical Slip Checked</label></div>
-                    <div><small>Vendor</small><strong title="${safeStr(slip.Vendor||'-')}">${safeStr(slip.Vendor||'-')}</strong></div>
-                    <div><small>Requested By${slip.BossName ? ' / Boss' : ''}</small><strong title="${safeStr(slip.ReqName||'-')}">${safeStr(slip.ReqName||'-')}${slip.BossName ? ' · ' + safeStr(slip.BossName) : ''}</strong></div>
-                    <div><small>Location${slip.RoomName ? ' / Room' : ''}</small><strong title="${safeStr(slip.Location||'-')}">${safeStr(slip.Location||'-')}${slip.RoomName ? ' (' + safeStr(slip.RoomName) + ')' : ''}</strong></div>
-                </div>
-                <div class="mg-mobile-items">${mobileItems}</div>
-                <div class="mg-mobile-total">Total Amount <b>₹${mobileTotal.toFixed(2)}</b></div>
-                <div class="mg-mobile-actions">
-                    <button onclick="window.viewMgSlip('${itemsData}')">Preview</button>
-                    <button onclick="window.moveToReview('${delData}')">Review</button>
-                    <button onclick="window.editMgGroup('${itemsData}')">Full Edit</button>
-                    <button onclick="window.quickEditMgSlip('${itemsData}')">Quick Edit</button>
-                    <button onclick="window.deleteFullMgSlip('${delData}')">Delete</button>
-                </div>
-            </article>`;
-        });
-        html += `</div>`;
-    }
-
-    // Enhanced Summary / Total Bar with Grand Total + Separate Quantity Counts (Lunch, Dinner, Thali, Tea/Coffee, Snacks/High Tea)
     const totalMeetings = new Set(finalSlips.map(s => `${s.RawDateForSort||''}|${String(s.Purpose||'').trim().toLocaleLowerCase()}`)).size;
     let grandTotalAmount = 0, guestSlipCount = 0, billCount = 0;
     let lunchQty = 0, dinnerQty = 0, thaliQty = 0, teaCoffeeQty = 0, snacksHighTeaQty = 0, totalQtyAll = 0;
@@ -21910,9 +22003,7 @@ window.renderMgHistoryTable = function() {
         if (dt === 'Bill') billCount++; else guestSlipCount++;
         const slipSubCat = window.dauNormalizeSubCategory(slip.SubCategory || slip.items?.[0]?.SubCategory || '').toLowerCase();
         const slipCat = String(slip.Type || '').toLowerCase();
-        const itemsList = (selectedRefresh !== 'ALL' || selectedItem !== 'ALL') ? getVisibleItems(slip) : (slip.items || []);
-
-        itemsList.forEach(it => {
+        (slip.items || []).forEach(it => {
             const q = Number(it.Qty ?? it.qty) || 0;
             const rt = Number(it.Rate ?? it.rate) || 0;
             const am = Number(it.Amount ?? it.amount);
@@ -21925,11 +22016,11 @@ window.renderMgHistoryTable = function() {
             const itSub = window.dauNormalizeSubCategory(it.SubCategory || slipSubCat || '').toLowerCase();
 
             const isThali = /thali|thaali|થાળી/.test(txt);
-            const isDinner = /dinner/.test(txt) || itSub === 'dinner';
-            const isLunch = /lunch/.test(txt) || itSub === 'lunch' || (isThali && !isDinner) || (/meal|food plate/.test(txt) && !isDinner);
+            const isDinner = /dinner/.test(txt);
+            const isLunch = /lunch/.test(txt) || (!isDinner && (itSub === 'lunch / dinner' || isThali || /meal|food plate/.test(txt)));
             const isHighTeaName = /high\s*tea|hightea/.test(nm);
-            const isTeaCoffee = !isHighTeaName && (/green tea|black tea|lemon tea|masala tea|\btea\b|chai|coffee/.test(nm) || (itSub === 'tea/coffee' && !isThali && !isLunch && !isDinner));
-            const isSnack = isHighTeaName || /snack|breakfast|poha|idli|vada|sandwich|cookie|biscuit|samosa|dhokla|khaman|kachori|puff|upma|bonda|farsan|pastry|cake|wafer|khakhra|thepla|muthiya|handvo|pakoda|bhajiya|pav bhaji|chole/.test(txt) || ((itSub === 'high tea' || itSub === 'snacks' || itSub === 'breakfast' || itSub === 'tea, coffee & snacks' || slipCat === 'high tea') && !isTeaCoffee && !isLunch && !isDinner && !isThali);
+            const isTeaCoffee = !isHighTeaName && (/green tea|black tea|lemon tea|masala tea|\btea\b|chai|coffee/.test(nm) || (itSub === 'only tea coffee' && !isThali && !isLunch && !isDinner));
+            const isSnack = isHighTeaName || /snack|breakfast|poha|idli|vada|sandwich|cookie|biscuit|samosa|dhokla|khaman|kachori|puff|upma|bonda|farsan|pastry|cake|wafer|khakhra|thepla|muthiya|handvo|pakoda|bhajiya|pav bhaji|chole/.test(txt) || ((itSub === 'high tea' || itSub === 'tea, coffee & snacks' || slipCat === 'high tea') && !isTeaCoffee && !isLunch && !isDinner && !isThali);
 
             if (isThali) thaliQty += q;
             if (isLunch) lunchQty += q;
@@ -21939,7 +22030,7 @@ window.renderMgHistoryTable = function() {
         });
     });
 
-    html += `<div class="mg-history-totalbar mg-totalbar-v99">
+    const totalBarHtml = `<div class="mg-history-totalbar mg-totalbar-v99">
         <span class="mg-tot-amt">💰 Total Amount: <b>₹${grandTotalAmount.toFixed(2)}</b></span>
         <span>📅 Meetings: <b>${totalMeetings}</b> (🧾 ${guestSlipCount} · 💵 ${billCount})</span>
         <span>🍛 Lunch: <b>${lunchQty}</b></span>
@@ -21949,9 +22040,201 @@ window.renderMgHistoryTable = function() {
         <span>🍪 Snacks / High Tea: <b>${snacksHighTeaQty}</b></span>
         <span>📦 Total Qty: <b>${totalQtyAll}</b></span>
     </div>`;
-    if(containerMain) containerMain.innerHTML = html;
-    if(containerPopup) containerPopup.innerHTML = html;
-    if(typeof window.updateMgBulkToolbar === 'function') window.updateMgBulkToolbar();
+
+    if (finalSlips.length === 0) {
+        const emptyHtml = `<div style="text-align:center;padding:28px;color:#64748b;font-weight:700;background:#fff;border:1px solid #dbe3ed;border-radius:10px;">No meeting records found for current filters.</div>` + totalBarHtml;
+        if (containerMain) containerMain.innerHTML = emptyHtml;
+        if (containerPopup) containerPopup.innerHTML = emptyHtml;
+        if (typeof window.updateMgBulkToolbar === 'function') window.updateMgBulkToolbar();
+        return;
+    }
+
+    // Flatten desktop groups into an ordered list of renderable entries so lazy loading works cleanly for both Mobile and Desktop!
+    const isMobileView = window.innerWidth <= 700;
+    const pageSize = isMobileView ? 25 : 40;
+
+    const buildDesktopSlipRows = (slip, rowIdxObj) => {
+        const slipViewIndex = slipIndexMap.get(slip);
+        const dateText = slip.DateFormatted || slip.RawDateForSort;
+        const vendorText = slip.Vendor || '-';
+        const rows = (slip.items && slip.items.length) ? slip.items : [{ Item: '-', Qty: '-', Rate: '-', Amount: 0 }];
+        const rowSpan = rows.length;
+        const slipTotal = rows.reduce((sum, item) => sum + (Number(item.Amount ?? item.amount) || ((Number(item.Qty ?? item.qty) || 0) * (Number(item.Rate ?? item.rate) || 0))), 0);
+        const physicalSlipChecked = (slip.items || []).length > 0 && slip.items.every(it => it.PhysicalSlipChecked === true || it.physicalSlipChecked === true);
+        const docTypeVal = window.dauNormalizeDocType(slip.DocumentType || slip.items?.[0]?.DocumentType || 'Guest Slip');
+        const isBill = docTypeVal === 'Bill';
+        const docBadgeHtml = `<span class="mg-doc-pill ${isBill ? 'bill' : 'slip'}">${isBill ? '💵 Bill' : '🧾 Guest Slip'}</span>`;
+        const subCatText = window.dauNormalizeSubCategory(slip.SubCategory || slip.items?.[0]?.SubCategory || '');
+        const subCatBadgeHtml = subCatText ? `<span class="mg-subcat-pill">${safeStr(subCatText)}</span>` : '';
+        const locDisplay = safeStr(slip.Location || '-') + (slip.RoomName ? `<div style="font-size:9px;color:#475569;margin-top:2px;">Room: ${safeStr(slip.RoomName)}</div>` : '');
+        const meetingSerialKey = `${slip.RawDateForSort || ''}|${String(slip.Purpose || '').trim().toLocaleLowerCase()}`;
+        const srNo = window.mgHistorySerialMap.get(meetingSerialKey) || (slipViewIndex + 1);
+        const isCheckedSel = window.mgSelectedLocationSlipIndexes?.has(slipViewIndex) ? 'checked' : '';
+
+        let out = '';
+        rows.forEach((item, itemIndex) => {
+            const itemName = item.Item || item.name || '-';
+            const qty = item.Qty ?? item.qty ?? '-';
+            const rate = item.Rate ?? item.rate ?? '-';
+            const amount = Number(item.Amount ?? item.amount);
+            const lineAmount = Number.isFinite(amount) && (item.Amount != null || item.amount != null) ? amount : (Number(qty) || 0) * (Number(rate) || 0);
+            out += `<tr class="slip-row" style="background:${physicalSlipChecked ? '#ecfdf5' : (rowIdxObj.n++ % 2 ? '#fbfcfe' : '#fff')};${physicalSlipChecked ? 'box-shadow:inset 3px 0 0 #059669;' : ''}">`;
+            if (itemIndex === 0) {
+                out += `<td rowspan="${rowSpan}" class="mg-merged-cell mg-select-cell"><input type="checkbox" class="mg-location-slip-check" data-slip-index="${slipViewIndex}" ${isCheckedSel} onchange="window.toggleMgLocationSlipSelection(${slipViewIndex},this.checked)" aria-label="Select meeting" style="width:16px;height:16px;margin:0;accent-color:#0A56D0"></td><td rowspan="${rowSpan}" class="mg-merged-cell"><strong>${srNo}</strong><div class="mg-slip-number">#${safeStr(String(slip.slipNo || '').split('-').pop())}</div></td>
+                    <td rowspan="${rowSpan}" class="mg-merged-cell"><strong>${safeStr(dateText)}</strong></td>
+                    <td rowspan="${rowSpan}" class="mg-merged-cell"><strong>${safeStr(slip.Purpose || '-')}</strong><div style="font-size:9px;color:#64748b;margin-top:2px;">${safeStr(slip.DepartmentCategory || 'Office')}</div></td>
+                    <td rowspan="${rowSpan}" class="mg-merged-cell"><div style="display:flex;flex-wrap:wrap;gap:3px;justify-content:center;">${docBadgeHtml}<span class="mg-category-pill">${safeStr(slip.Type || 'Meeting')}</span>${subCatBadgeHtml}</div><label style="display:flex;align-items:center;justify-content:center;gap:4px;margin-top:5px;font-size:10px;font-weight:800;color:${physicalSlipChecked ? '#047857' : '#b45309'};white-space:nowrap"><input type="checkbox" ${physicalSlipChecked ? 'checked' : ''} onchange="window.mgSlipAction('physical',${slipViewIndex},this.checked)" style="width:14px;height:14px;margin:0;accent-color:#059669"> Physical Slip Checked</label></td>
+                    <td rowspan="${rowSpan}" class="mg-merged-cell"><strong>${safeStr(vendorText)}</strong></td>
+                    <td rowspan="${rowSpan}" class="mg-merged-cell">${safeStr(slip.ReqName || '-')}${slip.BossName ? `<div style="font-size:9px;color:#64748b;">Boss: ${safeStr(slip.BossName)}</div>` : ''}</td>
+                    <td rowspan="${rowSpan}" class="mg-merged-cell">${locDisplay}</td>`;
+            }
+            out += `<td class="mg-item-name">${safeStr(itemName)}</td>
+                <td class="mg-number-cell">${safeStr(String(qty))}</td>
+                <td class="mg-number-cell">${rate === '-' ? '-' : '₹' + (Number(rate) || 0).toFixed(2)}</td>
+                <td class="mg-number-cell">₹${lineAmount.toFixed(2)}</td>`;
+            if (itemIndex === 0) {
+                out += `<td rowspan="${rowSpan}" class="mg-merged-cell mg-total-cell">₹${slipTotal.toFixed(2)}</td>
+                    <td rowspan="${rowSpan}" class="mg-merged-cell"><div class="mg-actions mg-itemized-actions">
+                        <button onclick="window.mgSlipAction('view',${slipViewIndex})" style="background:#fff7df;color:#a16207;border:1px solid #f4d78b">Preview</button>
+                        <button onclick="window.mgSlipAction('review',${slipViewIndex})" style="background:#f4efff;color:#6d42b5;border:1px solid #d9c8ff">Review</button>
+                        <button onclick="window.mgSlipAction('edit',${slipViewIndex})" style="background:#eaf4ff;color:#1765a9;border:1px solid #c5e0fa">Full Edit</button>
+                        <button onclick="window.mgSlipAction('quickEdit',${slipViewIndex})" style="background:#ecfdf5;color:#047857;border:1px solid #a7f3d0">Quick Edit</button>
+                        <button onclick="window.mgSlipAction('delete',${slipViewIndex})" style="background:#fff0f0;color:#c52b36;border:1px solid #f5c2c7">Delete</button>
+                    </div></td>`;
+            }
+            out += `</tr>`;
+        });
+        return out;
+    };
+
+    const buildMobileSlipCard = (slip, mobileIndex) => {
+        const viewIndex = slipIndexMap.get(slip);
+        const serialKey = `${slip.RawDateForSort || ''}|${String(slip.Purpose || '').trim().toLocaleLowerCase()}`;
+        const serial = window.mgHistorySerialMap.get(serialKey) || (mobileIndex + 1);
+        const mobileItems = (slip.items || []).map(it => {
+            const nm = safeStr(it.Item || it.name || '-');
+            const q = safeStr(String(it.Qty ?? it.qty ?? '-'));
+            const rt = it.Rate ?? it.rate;
+            const am = Number(it.Amount ?? it.amount);
+            const line = Number.isFinite(am) && (it.Amount != null || it.amount != null) ? am : (Number(it.Qty ?? it.qty) || 0) * (Number(rt) || 0);
+            return `<div class="mg-mobile-item"><span class="mg-mobile-item-name" title="${nm}">${nm}</span><span>Qty ${q}</span><span>₹${(Number(rt) || 0).toFixed(2)}</span><b>₹${line.toFixed(2)}</b></div>`;
+        }).join('');
+        const mobileTotal = (slip.items || []).reduce((sum, it) => sum + (Number(it.Amount ?? it.amount) || ((Number(it.Qty ?? it.qty) || 0) * (Number(it.Rate ?? it.rate) || 0))), 0);
+        const mobilePhysicalChecked = (slip.items || []).length > 0 && slip.items.every(it => it.PhysicalSlipChecked === true || it.physicalSlipChecked === true);
+        const docTypeVal = window.dauNormalizeDocType(slip.DocumentType || slip.items?.[0]?.DocumentType || 'Guest Slip');
+        const isBill = docTypeVal === 'Bill';
+        const docBadgeHtml = `<span class="mg-doc-pill ${isBill ? 'bill' : 'slip'}">${isBill ? '💵 Bill' : '🧾 Guest Slip'}</span>`;
+        const subCatText = window.dauNormalizeSubCategory(slip.SubCategory || slip.items?.[0]?.SubCategory || '');
+        const catDisplay = safeStr(slip.Type || 'Meeting') + (subCatText ? ' · ' + safeStr(subCatText) : '');
+        const isCheckedSel = window.mgSelectedLocationSlipIndexes?.has(viewIndex) ? 'checked' : '';
+
+        return `<article class="mg-mobile-slip" style="${mobilePhysicalChecked ? 'background:#ecfdf5;border-left:4px solid #059669;' : ''}">
+            <div class="mg-mobile-slip-top">
+                <label class="mg-mobile-select"><input type="checkbox" class="mg-location-slip-check" data-slip-index="${viewIndex}" ${isCheckedSel} onchange="window.toggleMgLocationSlipSelection(${viewIndex},this.checked)"> Select</label>
+                <strong>Sr. ${serial}</strong><b>#${safeStr(String(slip.slipNo || '').split('-').pop())}</b>${docBadgeHtml}<time>${safeStr(slip.DateFormatted || slip.RawDateForSort || '-')}</time>
+            </div>
+            <div class="mg-mobile-purpose" title="${safeStr(slip.Purpose || '-')}">${safeStr(slip.Purpose || '-')}</div>
+            <div class="mg-mobile-fields">
+                <div><small>Category / Sub Cat (${safeStr(slip.DepartmentCategory || 'Office')})</small><strong>${catDisplay}</strong><label style="display:flex;align-items:center;gap:4px;margin-top:4px;font-size:9px;font-weight:800;color:${mobilePhysicalChecked ? '#047857' : '#b45309'}"><input type="checkbox" ${mobilePhysicalChecked ? 'checked' : ''} onchange="window.mgSlipAction('physical',${viewIndex},this.checked)" style="width:14px;height:14px;margin:0;accent-color:#059669"> Physical Slip Checked</label></div>
+                <div><small>Vendor</small><strong title="${safeStr(slip.Vendor || '-')}">${safeStr(slip.Vendor || '-')}</strong></div>
+                <div><small>Requested By${slip.BossName ? ' / Boss' : ''}</small><strong title="${safeStr(slip.ReqName || '-')}">${safeStr(slip.ReqName || '-')}${slip.BossName ? ' · ' + safeStr(slip.BossName) : ''}</strong></div>
+                <div><small>Location${slip.RoomName ? ' / Room' : ''}</small><strong title="${safeStr(slip.Location || '-')}">${safeStr(slip.Location || '-')}${slip.RoomName ? ' (' + safeStr(slip.RoomName) + ')' : ''}</strong></div>
+            </div>
+            <div class="mg-mobile-items">${mobileItems}</div>
+            <div class="mg-mobile-total">Total Amount <b>₹${mobileTotal.toFixed(2)}</b></div>
+            <div class="mg-mobile-actions">
+                <button onclick="window.mgSlipAction('view',${viewIndex})">Preview</button>
+                <button onclick="window.mgSlipAction('review',${viewIndex})">Review</button>
+                <button onclick="window.mgSlipAction('edit',${viewIndex})">Full Edit</button>
+                <button onclick="window.mgSlipAction('quickEdit',${viewIndex})">Quick Edit</button>
+                <button onclick="window.mgSlipAction('delete',${viewIndex})">Delete</button>
+            </div>
+        </article>`;
+    };
+
+    // Build flat desktop stream (group headers + slips) so incremental pagination stays grouped cleanly
+    const desktopFlatItems = [];
+    if (!isMobileView) {
+        meetingGroups.forEach(group => {
+            const dates = group.slips.map(x => x.DateFormatted).filter((v, i, a) => a.indexOf(v) === i);
+            const groupHeaderHtml = `<tr class="mg-group-row"><td colspan="14">${safeStr(group.Purpose)} <span style="font-weight:600;color:#526783;margin-left:8px">${dates.length > 1 ? dates[0] + ' – ' + dates[dates.length - 1] : dates[0] || ''}</span><span style="float:right;font-size:10px">${group.slips.length} Entry(ies)</span></td></tr>`;
+            group.slips.forEach((slip, sIdx) => {
+                desktopFlatItems.push({ groupHeaderHtml: sIdx === 0 ? groupHeaderHtml : '', slip });
+            });
+        });
+    }
+
+    window._mgHistoryLazyState = {
+        isMobileView,
+        pageSize,
+        loadedCount: 0,
+        totalCount: isMobileView ? finalSlips.length : desktopFlatItems.length,
+        finalSlips,
+        desktopFlatItems,
+        rowIdxObj: { n: 0 },
+        buildDesktopSlipRows,
+        buildMobileSlipCard
+    };
+
+    const shellHtml = isMobileView
+        ? `<div class="mg-mobile-cards" id="mgHistoryLazyList"></div><div id="mgHistoryLoadMoreWrap" class="mg-load-more-bar"></div>${totalBarHtml}`
+        : `<div class="mg-history-table-wrap"><table class="mg-history-pro-table mg-history-itemized-table"><thead><tr>
+            <th style="width:38px;text-align:center"><input type="checkbox" id="mgHistorySelectAllTable" title="Select all visible meetings" onchange="window.toggleAllMgLocationSlipSelection(this.checked)" style="width:15px;height:15px;margin:0"></th><th>Sr. No.</th><th>Date</th><th>Purpose / Meeting</th><th>Category &amp; Doc</th><th>Vendor</th>
+            <th>Req</th><th>Location</th><th>Item</th><th>Qty</th><th>Rate</th><th>Amount</th>
+            <th>Total Amount</th><th>Actions</th>
+        </tr></thead><tbody id="mgHistoryLazyList"></tbody></table></div><div id="mgHistoryLoadMoreWrap" class="mg-load-more-bar"></div>${totalBarHtml}`;
+
+    if (containerPopup) {
+        containerPopup.innerHTML = shellHtml;
+        containerPopup.scrollTop = 0;
+    } else if (containerMain) {
+        containerMain.innerHTML = shellHtml;
+    }
+
+    window.mgLoadMoreHistory = function(loadAll = false) {
+        const st = window._mgHistoryLazyState;
+        if (!st || st.loadedCount >= st.totalCount) return;
+        const target = document.getElementById('mgHistoryLazyList');
+        const bar = document.getElementById('mgHistoryLoadMoreWrap');
+        if (!target) return;
+
+        const start = st.loadedCount;
+        const end = loadAll ? st.totalCount : Math.min(st.totalCount, start + st.pageSize);
+        let chunkHtml = '';
+        if (st.isMobileView) {
+            for (let i = start; i < end; i++) {
+                chunkHtml += st.buildMobileSlipCard(st.finalSlips[i], i);
+            }
+        } else {
+            for (let i = start; i < end; i++) {
+                const entry = st.desktopFlatItems[i];
+                if (entry.groupHeaderHtml) chunkHtml += entry.groupHeaderHtml;
+                chunkHtml += st.buildDesktopSlipRows(entry.slip, st.rowIdxObj);
+            }
+        }
+        target.insertAdjacentHTML('beforeend', chunkHtml);
+        st.loadedCount = end;
+
+        if (bar) {
+            const rem = st.totalCount - st.loadedCount;
+            if (rem > 0) {
+                bar.style.display = 'flex';
+                bar.innerHTML = `
+                  <span style="font-size:11px;font-weight:700;color:#475569;">Showing <b>${st.loadedCount}</b> of <b>${st.totalCount}</b> entries</span>
+                  <div style="display:flex;gap:6px;">
+                    <button type="button" onclick="window.mgLoadMoreHistory(false)" style="min-height:30px;height:30px;padding:0 12px;border-radius:7px;font-size:11px;font-weight:800;background:#0A56D0;color:#fff;border:0;">⬇️ Load More (+${Math.min(st.pageSize, rem)})</button>
+                    <button type="button" onclick="window.mgLoadMoreHistory(true)" style="min-height:30px;height:30px;padding:0 10px;border-radius:7px;font-size:11px;font-weight:700;background:#E2E8F0;color:#1E293B;border:0;">Show All (${rem})</button>
+                  </div>`;
+            } else {
+                bar.style.display = 'none';
+                bar.innerHTML = '';
+            }
+        }
+    };
+
+    // Load initial fast batch immediately!
+    window.mgLoadMoreHistory(false);
+    if (typeof window.updateMgBulkToolbar === 'function') window.updateMgBulkToolbar();
 };
 
 
@@ -22005,7 +22288,7 @@ window.renderMgHistoryTable = function() {
                       <tr><th>Boss Dept.</th><td><input id="qmg-bossdept" value="${escAttr(initBossDept)}"></td><th>Purpose</th><td><input id="qmg-purpose" value="${escAttr(slip.Purpose)}"></td></tr>
                       <tr><th>Served By</th><td><input id="qmg-served" value="${escAttr(slip.ServedBy)}"></td><th>Building</th><td><input id="qmg-venue" list="qmg-venues" value="${escAttr(slip.Location)}"><datalist id="qmg-venues">${venueOptions}</datalist></td></tr>
                       <tr><th>Room No.</th><td><input id="qmg-room" value="${escAttr(initRoomName)}"></td><th>Item Details</th><td><input id="qmg-itemdetails" value="${escAttr(initItemDetails)}"></td></tr>
-                      <tr><th>Category</th><td><select id="qmg-category" style="margin:0;height:30px;min-height:30px;padding:2px 6px;font-size:11px;"><option value="Meeting" ${initCategory==='Meeting'?'selected':''}>Meeting</option><option value="Event" ${initCategory==='Event'?'selected':''}>Event</option><option value="Workshop" ${initCategory==='Workshop'?'selected':''}>Workshop</option></select></td><th>Sub Category</th><td><select id="qmg-subcat" style="margin:0;height:30px;min-height:30px;padding:2px 6px;font-size:11px;"><option value="Tea, Coffee & Snacks" ${initSubCat==='Tea, Coffee & Snacks'?'selected':''}>Tea, Coffee & Snacks</option><option value="High Tea" ${initSubCat==='High Tea'?'selected':''}>High Tea</option><option value="Lunch" ${initSubCat==='Lunch'?'selected':''}>Lunch</option><option value="Dinner" ${initSubCat==='Dinner'?'selected':''}>Dinner</option></select></td></tr>
+                      <tr><th>Category</th><td><select id="qmg-category" style="margin:0;height:30px;min-height:30px;padding:2px 6px;font-size:11px;"><option value="Meeting" ${initCategory==='Meeting'?'selected':''}>Meeting</option><option value="Event" ${initCategory==='Event'?'selected':''}>Event</option><option value="Workshop" ${initCategory==='Workshop'?'selected':''}>Workshop</option></select></td><th>Sub Category</th><td><select id="qmg-subcat" style="margin:0;height:30px;min-height:30px;padding:2px 6px;font-size:11px;"><option value="Tea, Coffee & Snacks" ${initSubCat==='Tea, Coffee & Snacks'?'selected':''}>Tea, Coffee & Snacks</option><option value="Only Tea Coffee" ${initSubCat==='Only Tea Coffee'?'selected':''}>Only Tea Coffee</option><option value="High Tea" ${initSubCat==='High Tea'?'selected':''}>High Tea</option><option value="Lunch / Dinner" ${initSubCat==='Lunch / Dinner'?'selected':''}>Lunch / Dinner</option></select></td></tr>
                       <tr><th>Doc Type</th><td><select id="qmg-doctype" style="margin:0;height:30px;min-height:30px;padding:2px 6px;font-size:11px;"><option value="Guest Slip" ${initDocType==='Guest Slip'?'selected':''}>🧾 Guest Slip</option><option value="Bill" ${initDocType==='Bill'?'selected':''}>💵 Bill</option></select></td><th>Department</th><td><select id="qmg-dept" style="margin:0;height:30px;min-height:30px;padding:2px 6px;font-size:11px;"><option value="Office" ${initDeptCat==='Office'?'selected':''}>Office</option><option value="Placement" ${initDeptCat==='Placement'?'selected':''}>Placement</option><option value="SoL" ${initDeptCat==='SoL'?'selected':''}>SoL</option><option value="SoT" ${initDeptCat==='SoT'?'selected':''}>SoT</option><option value="Admission" ${initDeptCat==='Admission'?'selected':''}>Admission</option><option value="DAIICT Society" ${initDeptCat==='DAIICT Society'?'selected':''}>DAIICT Society</option></select></td></tr>
                       <tr><th>Physical Slip</th><td colspan="3"><label style="display:flex;align-items:center;gap:8px;font-weight:700;color:#047857"><input id="qmg-physical-checked" type="checkbox" ${((slip.items||[]).length && slip.items.every(it=>it.PhysicalSlipChecked===true||it.physicalSlipChecked===true))?'checked':''} style="width:18px;height:18px"> Physical Slip Checked</label></td></tr>
                     </tbody></table>
@@ -22401,46 +22684,58 @@ window.renderMgHistoryTable = function() {
     });
 };
 
-window.viewMgSlip = function(encodedData) {
-    const slip = JSON.parse(decodeURIComponent(encodedData));
-    
-    let prevBtnHtml = `<span style="width:28px; display:inline-block;"></span>`;
-    let nextBtnHtml = `<span style="width:28px; display:inline-block;"></span>`;
-    
-    if (window.mgCurrentViewSlips && window.mgCurrentViewSlips.length > 0) {
-        const currentIndex = window.mgCurrentViewSlips.findIndex(s => s.slipNo === slip.slipNo);
-        if (currentIndex > 0) {
-            const prevSlipStr = encodeURIComponent(JSON.stringify(window.mgCurrentViewSlips[currentIndex - 1])).replace(/'/g, "%27");
-            prevBtnHtml = `<button onclick="window.viewMgSlip('${prevSlipStr}')" style="background:#E2E8F0; color:#1E293B; border:none; padding:6px 10px; border-radius:4px; font-weight:bold; cursor:pointer; font-size:12px;">◀</button>`;
+window.viewMgSlip = function(encodedOrIndex) {
+    let slip = null;
+    let currentIndex = -1;
+    if (typeof encodedOrIndex === 'number' && window.mgCurrentViewSlips?.[encodedOrIndex]) {
+        currentIndex = encodedOrIndex;
+        slip = window.mgCurrentViewSlips[currentIndex];
+    } else if (typeof encodedOrIndex === 'string' && /^\d+$/.test(encodedOrIndex) && window.mgCurrentViewSlips?.[Number(encodedOrIndex)]) {
+        currentIndex = Number(encodedOrIndex);
+        slip = window.mgCurrentViewSlips[currentIndex];
+    } else {
+        slip = JSON.parse(decodeURIComponent(encodedOrIndex));
+        if (window.mgCurrentViewSlips && window.mgCurrentViewSlips.length > 0) {
+            currentIndex = window.mgCurrentViewSlips.findIndex(s => (slip.key && s.key === slip.key) || s.slipNo === slip.slipNo);
         }
-        if (currentIndex >= 0 && currentIndex < window.mgCurrentViewSlips.length - 1) {
-            const nextSlipStr = encodeURIComponent(JSON.stringify(window.mgCurrentViewSlips[currentIndex + 1])).replace(/'/g, "%27");
-            nextBtnHtml = `<button onclick="window.viewMgSlip('${nextSlipStr}')" style="background:#E2E8F0; color:#1E293B; border:none; padding:6px 10px; border-radius:4px; font-weight:bold; cursor:pointer; font-size:12px;">▶</button>`;
+    }
+    if (!slip) return appAlert('Notice', 'Unable to open slip preview.');
+    const encodedData = encodeURIComponent(JSON.stringify(slip)).replace(/'/g, '%27');
+    
+    let prevBtnHtml = `<button type="button" disabled style="background:#E2E8F0; color:#94A3B8; border:none; padding:6px 10px; border-radius:4px; font-weight:bold; font-size:12px; opacity:0.5;">◀</button>`;
+    let nextBtnHtml = `<button type="button" disabled style="background:#E2E8F0; color:#94A3B8; border:none; padding:6px 10px; border-radius:4px; font-weight:bold; font-size:12px; opacity:0.5;">▶</button>`;
+    
+    if (window.mgCurrentViewSlips && window.mgCurrentViewSlips.length > 0 && currentIndex >= 0) {
+        if (currentIndex > 0) {
+            prevBtnHtml = `<button type="button" title="Previous Slip" onclick="window.viewMgSlip(${currentIndex - 1})" style="background:#E2E8F0; color:#1E293B; border:none; padding:6px 10px; border-radius:4px; font-weight:bold; cursor:pointer; font-size:12px;">◀</button>`;
+        }
+        if (currentIndex < window.mgCurrentViewSlips.length - 1) {
+            nextBtnHtml = `<button type="button" title="Next Slip" onclick="window.viewMgSlip(${currentIndex + 1})" style="background:#E2E8F0; color:#1E293B; border:none; padding:6px 10px; border-radius:4px; font-weight:bold; cursor:pointer; font-size:12px;">▶</button>`;
         }
     }
 
-    const isVerified = slip.items.some(i => i.AccountVerified === true);
+    const isVerified = (slip.items || []).some(i => i.AccountVerified === true);
 
-    let itemRows = slip.items.map(it => `
+    let itemRows = (slip.items || []).map(it => `
         <tr>
-            <td style="padding:4px 2px; font-weight:bold; border-bottom:1px dashed #cbd5e1;">${it.Item}</td>
+            <td style="padding:4px 2px; font-weight:bold; border-bottom:1px dashed #cbd5e1;">${safeStr(it.Item)}</td>
             <td style="padding:4px 2px; text-align:center; border-bottom:1px dashed #cbd5e1;">${it.Qty}</td>
             <td style="padding:4px 2px; text-align:center; border-bottom:1px dashed #cbd5e1;">${it.Rate !== '-' ? it.Rate : '-'}</td>
-            <td style="padding:4px 2px; text-align:right; font-weight:bold; border-bottom:1px dashed #cbd5e1;">${it.Amount}</td>
+            <td style="padding:4px 2px; text-align:right; font-weight:bold; border-bottom:1px dashed #cbd5e1;">${Number(it.Amount || 0).toFixed(2)}</td>
         </tr>
     `).join('');
 
     const content = `
         <div class="slip-card" id="mgSlipPrintableArea" style="background:#fff; border:1px dashed #94a3b8; border-radius:2px; padding:12px; margin:auto; max-width:400px; font-family: 'Courier New', monospace; color:#000;">
             <div class="slip-header" style="text-align:center; font-weight:bold; font-size:16px; text-decoration:underline; margin-bottom:4px;">${window.dauNormalizeDocType(slip.DocumentType || slip.items?.[0]?.DocumentType || 'Guest Slip').toUpperCase()}</div>
-            <div style="text-align:center; font-size:12px; font-weight:bold; margin-bottom:10px; color:#d97706;">Slip No: #${slip.slipNo}</div>
+            <div style="text-align:center; font-size:12px; font-weight:bold; margin-bottom:10px; color:#d97706;">Slip No: #${safeStr(slip.slipNo)}</div>
             
             <div style="display:flex; justify-content:space-between; font-size:11px; margin-bottom:10px;">
-                <div><b>To,<br>Manager,</b><br><b style="font-size:14px; text-decoration:underline;">${slip.Vendor}</b></div>
+                <div><b>To,<br>Manager,</b><br><b style="font-size:14px; text-decoration:underline;">${safeStr(slip.Vendor)}</b></div>
                 <div style="text-align:right;">
-                    <b>Date:</b> ${slip.DateFormatted}<br>
-                    <b>Time:</b> ${slip.Time || slip.items[0]?.Time || '-'}<br>
-                    <b>Location:</b> ${slip.Location || '-'}
+                    <b>Date:</b> ${safeStr(slip.DateFormatted)}<br>
+                    <b>Time:</b> ${safeStr(slip.Time || slip.items?.[0]?.Time || '-')}<br>
+                    <b>Location:</b> ${safeStr(slip.Location || '-')}
                 </div>
             </div>
             
@@ -22457,26 +22752,23 @@ window.viewMgSlip = function(encodedData) {
                     ${itemRows}
                     <tr style="border-top:1px solid #000; border-bottom:1px solid #000; background:#f8fafc;">
                         <td colspan="3" style="text-align:right; padding:6px 4px; font-weight:bold; font-size:13px;">Grand Total:</td>
-                        <td style="text-align:right; padding:6px 4px; font-weight:bold; font-size:14px; color:#1e293b;">₹${slip.totalAmt.toFixed(2)}</td>
+                        <td style="text-align:right; padding:6px 4px; font-weight:bold; font-size:14px; color:#1e293b;">₹${Number(slip.totalAmt || 0).toFixed(2)}</td>
                     </tr>
                 </tbody>
             </table>
 
             <div style="font-size:11px; line-height:1.5;">
-                <div><b>Req By / PA:</b> ${slip.ReqName}</div>
-                ${slip.BossName ? `<div><b>Boss / Senior:</b> ${slip.BossName}</div>` : ''}
-                ${slip.BossDepartment ? `<div><b>Boss Department:</b> ${slip.BossDepartment}</div>` : ''}
-                ${slip.RoomName ? `<div><b>Room:</b> ${slip.RoomName}</div>` : ''}
-                ${slip.ItemDetails ? `<div><b>Item Details / Menu:</b> ${slip.ItemDetails}</div>` : ''}
+                <div><b>Req By:</b> ${safeStr(slip.ReqName)}</div>
+                ${slip.RoomName ? `<div><b>Room:</b> ${safeStr(slip.RoomName)}</div>` : ''}
                 <div><b>Document Type:</b> ${safeStr(window.dauNormalizeDocType(slip.DocumentType || slip.items?.[0]?.DocumentType || 'Guest Slip'))}</div>
-                <div><b>Category:</b> ${safeStr(window.dauGetMeetingCategory(slip.Type || slip.Category || slip.items?.[0]?.Type || 'Meeting'))}${(slip.SubCategory || slip.items?.[0]?.SubCategory) ? ' · <b>Sub Cat:</b> ' + safeStr(slip.SubCategory || slip.items?.[0]?.SubCategory) : ''}</div>
-                <div><b>Purpose:</b> ${slip.Purpose}</div>
-                <div><b>Served By:</b> ${slip.ServedBy}</div>
+                <div><b>Category:</b> ${safeStr(window.dauGetMeetingCategory(slip.Type || slip.Category || slip.items?.[0]?.Type || 'Meeting'))}${(slip.SubCategory || slip.items?.[0]?.SubCategory) ? ' · <b>Sub Cat:</b> ' + safeStr(window.dauNormalizeSubCategory(slip.SubCategory || slip.items?.[0]?.SubCategory)) : ''}</div>
+                <div><b>Purpose:</b> ${safeStr(slip.Purpose)}</div>
+                <div><b>Served By:</b> ${safeStr(slip.ServedBy)}</div>
             </div>
 
             <div style="margin-top:12px; padding-top:10px; border-top:1px dashed #cbd5e1; text-align:center;" class="hide-on-print">
                 <label style="font-size:13px; font-weight:bold; color:${isVerified ? '#146C43' : '#44474E'}; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px; background:${isVerified ? '#ECFDF5' : '#F8FAFC'}; padding:8px; border-radius:6px; border:1px solid ${isVerified ? '#10B981' : '#CBD5E1'};">
-                    <input type="checkbox" onchange="window.toggleAccountVerified('${slip.slipNo}', '${encodeURIComponent(JSON.stringify(slip.idsToDelete)).replace(/'/g, "%27")}', this.checked)" ${isVerified ? 'checked' : ''} style="width:20px; height:20px; accent-color:#146C43;">
+                    <input type="checkbox" onchange="window.toggleAccountVerified('${safeStr(slip.slipNo)}', '${encodeURIComponent(JSON.stringify(slip.idsToDelete || slip.items)).replace(/'/g, "%27")}', this.checked)" ${isVerified ? 'checked' : ''} style="width:20px; height:20px; accent-color:#146C43;">
                     ✅ Verified for Accounts
                 </label>
             </div>
@@ -22485,23 +22777,17 @@ window.viewMgSlip = function(encodedData) {
 
     const container = document.getElementById('printAreaContainer');
     container.style.zIndex = "999999999";
-    
-    const slipShortNo = slip.slipNo ? slip.slipNo.split('-').pop() : '';
 
     container.innerHTML = `
         <div class="preview-card" style="width:96vw; max-width:980px; height:90vh; max-height:900px; padding:0;">
             <div class="preview-header hide-on-print" style="margin-bottom:12px; display:flex; flex-wrap:wrap; gap:6px; align-items:center; background:#F8FAFC; padding:8px; border-radius:6px; border:1px solid #CBD5E1; overflow:visible;">
                 ${prevBtnHtml}
-                <input type="text" id="quickSlipSearchInp" placeholder="No." value="${slipShortNo}" style="width:45px; text-align:center; padding:4px; border:1px solid #0A56D0; border-radius:4px; font-size:12px; font-weight:bold; color:#0A56D0; outline:none;" onkeypress="if(event.key==='Enter') window.quickSearchSlip()">
-                <button onclick="window.quickSearchSlip()" style="background:#0A56D0; color:#fff; border:none; padding:5px 8px; border-radius:4px; font-size:12px; font-weight:bold; cursor:pointer;">🔍</button>
+                <button type="button" onclick="window.editMgSlipInline('${encodedData}', ${currentIndex})" style="background:#10B981; color:#fff; border:none; padding:6px 10px; border-radius:4px; font-size:12px; font-weight:bold; white-space:nowrap; margin:0; cursor:pointer;">✏️ Edit Slip</button>
+                <button type="button" onclick="window.openMgSlipSplit('${encodedData}')" style="background:#7C3AED; color:#fff; border:none; padding:6px 10px; border-radius:4px; font-size:12px; font-weight:bold; white-space:nowrap; margin:0; cursor:pointer;">✂️ Split Slip</button>
+                <button type="button" onclick="document.getElementById('printAreaContainer').classList.add('hidden'); window.editMgGroup('${encodedData}')" style="background:#F59E0B; color:#fff; border:none; padding:6px 10px; border-radius:4px; font-size:12px; font-weight:bold; white-space:nowrap; margin:0; cursor:pointer;">✏️ Edit</button>
+                <button type="button" onclick="window.print()" class="success" style="padding:6px 10px; border-radius:4px; font-size:12px; font-weight:bold; white-space:nowrap; margin:0;">🖨️ Print</button>
+                <button type="button" onclick="document.getElementById('printAreaContainer').classList.add('hidden')" class="danger" style="padding:6px 10px; border-radius:4px; font-size:12px; font-weight:bold; white-space:nowrap; margin:0;">✕ Close</button>
                 ${nextBtnHtml}
-               <div style="flex:1;"></div>
-                <!-- 🚨 નવો ફેરફાર: પ્રિવ્યૂ સ્લિપની અંદર જ એડિટ કરવા માટે નવું બટન -->
-                <button onclick="window.editMgSlipInline('${encodedData}')" style="background:#10B981; color:#fff; border:none; padding:6px 10px; border-radius:4px; font-size:12px; font-weight:bold; white-space:nowrap; margin:0; cursor:pointer;">✏️ Edit Slip</button>
-                <button onclick="window.openMgSlipSplit('${encodedData}')" style="background:#7C3AED; color:#fff; border:none; padding:6px 10px; border-radius:4px; font-size:12px; font-weight:bold; white-space:nowrap; margin:0; cursor:pointer;">✂️ Split Slip</button>
-                <button onclick="document.getElementById('printAreaContainer').classList.add('hidden'); window.editMgGroup('${encodedData}')" style="background:#F59E0B; color:#fff; border:none; padding:6px 10px; border-radius:4px; font-size:12px; font-weight:bold; white-space:nowrap; margin:0; cursor:pointer;">✏️ Edit</button>
-                <button onclick="window.print()" class="success" style="padding:6px 10px; border-radius:4px; font-size:12px; font-weight:bold; white-space:nowrap; margin:0;">🖨️ Print</button>
-                <button onclick="document.getElementById('printAreaContainer').classList.add('hidden')" class="danger" style="padding:6px 10px; border-radius:4px; font-size:12px; font-weight:bold; white-space:nowrap; margin:0;">✕ Close</button>
             </div>
             <div class="preview-content" style="padding:0; background:#fff;">
                 ${content}
@@ -22519,7 +22805,7 @@ window.viewMgSlip = function(encodedData) {
     `;
     container.classList.remove('hidden');
 };
-// ============================================================
+
 // ============================================================
 //  MANUAL GUEST SLIP SPLIT (ASSIGN EACH ITEM TO A SLIP NUMBER)
 // ============================================================
@@ -22580,65 +22866,186 @@ window.saveMgSlipSplit = function() {
     }).catch(err => appAlert('Error', err.message));
 };
 
-//  INLINE GUEST SLIP EDITOR (EDIT ITEMS INSIDE THE SLIP)
 // ============================================================
-window.editMgSlipInline = function(encodedData) {
+//  INLINE GUEST SLIP EDITOR (EDIT VENDOR, DATE, REQ BY, CATEGORY + VENDOR-WISE ITEM AUTO-SUGGEST & AUTO-RATE)
+// ============================================================
+window.handleInlineSlipItemAc = function(inp) {
+    let list = document.getElementById('mgInlineSlipItemAcList');
+    if (!list) {
+        list = document.createElement('div');
+        list.id = 'mgInlineSlipItemAcList';
+        list.style.cssText = 'position:fixed;background:#fff;border:1px solid #0A56D0;box-shadow:0 6px 18px rgba(15,23,42,.25);z-index:2147483645;display:none;flex-direction:column;max-height:190px;overflow-y:auto;border-radius:6px;min-width:170px;';
+        document.body.appendChild(list);
+    }
+    window._inlineSlipActiveItemInput = inp;
+    const vendorName = String(document.getElementById('islipVendor')?.value || '').trim();
+    const vKey = vendorName.toLowerCase();
+    const catalog = (vKey && Array.isArray(vendorItemsCatalog[vKey])) ? vendorItemsCatalog[vKey] : [];
+    const q = String(inp.value || '').trim().toLowerCase();
+
+    const matches = catalog.filter(it => !q || String(it.name || '').toLowerCase().includes(q));
+    if (!catalog.length) {
+        list.innerHTML = `<div class="mg-smart-ac-item" style="cursor:default;color:#64748B;font-size:11px;padding:7px 9px;">${vendorName ? 'No items configured for ' + safeStr(vendorName) : 'Select a Vendor first to see items'}</div>`;
+    } else if (!matches.length) {
+        list.style.display = 'none';
+        return;
+    } else {
+        const escJs = s => String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+        list.innerHTML = matches.slice(0, 80).map(it => {
+            const nm = String(it.name || '').trim();
+            const rt = Number(it.rate) || 0;
+            return `<div class="mg-smart-ac-item" onmousedown="event.preventDefault()" onclick="window.selectInlineSlipItem('${escJs(nm)}', ${rt})" style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 9px;font-size:11.5px;border-bottom:1px solid #EEF2F7;cursor:pointer;"><span>${safeStr(nm)}</span><b style="color:#0A56D0;font-size:11px;">₹${rt}</b></div>`;
+        }).join('');
+    }
+    const r = inp.getBoundingClientRect();
+    list.style.left = Math.min(r.left, Math.max(8, window.innerWidth - Math.max(r.width, 190) - 8)) + 'px';
+    list.style.width = Math.max(r.width, 190) + 'px';
+    list.style.display = 'flex';
+    const lh = list.offsetHeight || 160;
+    if (r.bottom + lh > window.innerHeight - 8 && r.top > lh + 8) list.style.top = (r.top - lh - 2) + 'px';
+    else list.style.top = (r.bottom + 2) + 'px';
+};
+
+window.selectInlineSlipItem = function(itemName, rateVal) {
+    const inp = window._inlineSlipActiveItemInput;
+    const list = document.getElementById('mgInlineSlipItemAcList');
+    if (list) list.style.display = 'none';
+    if (!inp) return;
+    inp.value = itemName;
+    const row = inp.closest('.inline-slip-row');
+    if (row) {
+        const rateEl = row.querySelector('.islip-rate');
+        if (rateEl && Number.isFinite(Number(rateVal))) rateEl.value = Number(rateVal);
+    }
+    window.calcInlineSlipTotal();
+};
+
+window.fetchInlineSlipRowRate = function(inp) {
+    const vendorKey = String(document.getElementById('islipVendor')?.value || '').trim().toLowerCase();
+    const itemKey = String(inp?.value || '').trim().toLowerCase();
+    if (!vendorKey || !itemKey) return;
+    const catalog = Array.isArray(vendorItemsCatalog[vendorKey]) ? vendorItemsCatalog[vendorKey] : [];
+    const match = catalog.find(it => String(it.name || '').trim().toLowerCase() === itemKey);
+    if (match && Number.isFinite(Number(match.rate))) {
+        const row = inp.closest('.inline-slip-row');
+        const rateEl = row?.querySelector('.islip-rate');
+        if (rateEl) rateEl.value = Number(match.rate);
+        window.calcInlineSlipTotal();
+    }
+};
+
+if (!window._inlineSlipAcOutsideBound) {
+    window._inlineSlipAcOutsideBound = true;
+    document.addEventListener('click', (e) => {
+        if (!e.target.classList?.contains('islip-name') && !e.target.closest?.('#mgInlineSlipItemAcList')) {
+            const list = document.getElementById('mgInlineSlipItemAcList');
+            if (list) list.style.display = 'none';
+        }
+    });
+}
+
+window.editMgSlipInline = function(encodedData, slipIndex = -1) {
     const slip = JSON.parse(decodeURIComponent(encodedData));
     const container = document.querySelector('#printAreaContainer .preview-content');
     if(!container) return;
 
     window._currentInlineSlip = slip;
+    window._currentInlineSlipIndex = slipIndex;
+    const escAttr = v => String(v == null ? '' : v).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    const rawYMD = (slip.RawDateForSort && /^\d{4}-\d{2}-\d{2}$/.test(slip.RawDateForSort))
+        ? slip.RawDateForSort
+        : (slip.items?.[0]?.RawDate || parseDMYToYMD(slip.DateFormatted) || new Date().toISOString().split('T')[0]);
 
-    let itemRows = slip.items.map(it => `
+    const vendorNames = [...new Set((typeof canteenList !== 'undefined' ? canteenList.map(c => c.name) : []).concat(['DAU Direct Purchase', slip.Vendor || '']))].filter(Boolean).sort((a,b) => a.localeCompare(b));
+    const empOpts = (typeof employeeList !== 'undefined' ? employeeList : []).filter(e => e && e.name && e.status !== 'Inactive').map(e => `<option value="${escAttr(e.name)}"></option>`).join('');
+    const initCat = window.dauGetMeetingCategory(slip.Type || slip.Category || slip.items?.[0]?.Type || 'Meeting');
+    const initSubCat = window.dauNormalizeSubCategory(slip.SubCategory || slip.items?.[0]?.SubCategory || (initCat === 'High Tea' ? 'High Tea' : 'Tea, Coffee & Snacks'));
+    const initDocType = window.dauNormalizeDocType(slip.DocumentType || slip.items?.[0]?.DocumentType || 'Guest Slip');
+
+    let itemRows = (slip.items || []).map(it => `
         <tr class="inline-slip-row">
             <td style="padding:4px 2px; border-bottom:1px dashed #cbd5e1;">
-                <input type="text" class="islip-name" value="${safeStr(it.Item)}" style="width:100%; padding:6px; font-size:12px; border:1px solid #0A56D0; border-radius:4px; box-sizing:border-box;">
+                <input type="text" class="islip-name" value="${escAttr(it.Item)}" placeholder="Type or pick item..." autocomplete="off"
+                  onfocus="window.handleInlineSlipItemAc(this)" onclick="window.handleInlineSlipItemAc(this)"
+                  oninput="window.handleInlineSlipItemAc(this); window.fetchInlineSlipRowRate(this)"
+                  style="width:100%; padding:6px; font-size:12px; border:1px solid #0A56D0; border-radius:4px; box-sizing:border-box;">
             </td>
             <td style="padding:4px 2px; text-align:center; border-bottom:1px dashed #cbd5e1;">
                 <input type="number" class="islip-qty" value="${it.Qty}" min="1" oninput="window.calcInlineSlipTotal()" style="width:100%; padding:6px; font-size:12px; text-align:center; border:1px solid #0A56D0; border-radius:4px; box-sizing:border-box;">
             </td>
             <td style="padding:4px 2px; text-align:center; border-bottom:1px dashed #cbd5e1;">
-                <input type="number" class="islip-rate" value="${it.Rate !== '-' ? it.Rate : 0}" min="0" oninput="window.calcInlineSlipTotal()" style="width:100%; padding:6px; font-size:12px; text-align:center; border:1px solid #0A56D0; border-radius:4px; box-sizing:border-box;">
+                <input type="number" class="islip-rate" value="${it.Rate !== '-' ? it.Rate : 0}" min="0" step="0.01" oninput="window.calcInlineSlipTotal()" style="width:100%; padding:6px; font-size:12px; text-align:center; border:1px solid #0A56D0; border-radius:4px; box-sizing:border-box;">
             </td>
             <td style="padding:4px 2px; text-align:right; font-weight:bold; border-bottom:1px dashed #cbd5e1; color:#0A56D0;">
                 ₹<span class="islip-amt">${Number(it.Amount || 0).toFixed(2)}</span>
             </td>
             <td style="padding:4px 2px; text-align:center; border-bottom:1px dashed #cbd5e1;">
-                <button onclick="this.closest('tr').remove(); window.calcInlineSlipTotal();" style="background:#fee2e2; color:#dc3545; border:none; padding:6px 10px; border-radius:4px; cursor:pointer; font-weight:bold;">✕</button>
+                <button type="button" onclick="this.closest('tr').remove(); window.calcInlineSlipTotal();" style="background:#fee2e2; color:#dc3545; border:none; padding:6px 10px; border-radius:4px; cursor:pointer; font-weight:bold; min-height:28px;">✕</button>
             </td>
         </tr>
     `).join('');
 
     const content = `
-        <div class="slip-card" style="background:#fff; border:2px solid #0A56D0; border-radius:8px; padding:12px; margin:auto; max-width:450px; color:#000; box-shadow:0 4px 12px rgba(0,0,0,0.1);">
+        <div class="slip-card" style="background:#fff; border:2px solid #0A56D0; border-radius:8px; padding:12px; margin:auto; max-width:560px; color:#000; box-shadow:0 4px 12px rgba(0,0,0,0.1);">
             <div style="background:#EFF6FF; color:#0A56D0; padding:8px; border-radius:6px; margin-bottom:10px; font-weight:bold; text-align:center; font-size:14px;">
-                ✏️ EDIT ITEMS IN GUEST SLIP #${slip.slipNo.split('-').pop()}
+                ✏️ EDIT GUEST SLIP #${safeStr(String(slip.slipNo || '').split('-').pop())}
             </div>
             
-            <div style="display:flex; justify-content:space-between; font-size:11px; margin-bottom:12px; background:#F8FAFC; padding:8px; border-radius:6px; border:1px solid #E2E8F0;">
-                <div><b style="color:#64748B;">Vendor:</b><br><span style="font-size:13px; font-weight:bold; color:#D97706;">${slip.Vendor}</span></div>
-                <div style="text-align:right;">
-                    <b style="color:#64748B;">Date:</b> <b>${slip.DateFormatted}</b><br>
-                    <b style="color:#64748B;">Req By:</b> <b>${slip.ReqName}</b>
+            <datalist id="islipEmpList">${empOpts}</datalist>
+
+            <!-- Editable Header Fields: Vendor, Date, Request By -->
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:8px; margin-bottom:10px; background:#F8FAFC; padding:10px; border-radius:8px; border:1px solid #CBD5E1;">
+                <div>
+                    <label for="islipVendor" style="display:block;font-size:10.5px;font-weight:800;color:#475569;margin-bottom:3px;">🏢 Vendor</label>
+                    <select id="islipVendor" style="width:100%;margin:0;height:34px;min-height:34px;padding:4px 8px;font-size:12px;font-weight:700;color:#D97706;border:1px solid #CBD5E1;border-radius:6px;background:#fff;">
+                        ${vendorNames.map(v => `<option value="${escAttr(v)}" ${String(v).toLowerCase() === String(slip.Vendor || '').trim().toLowerCase() ? 'selected' : ''}>${safeStr(v)}</option>`).join('')}
+                    </select>
+                </div>
+                <div>
+                    <label for="islipDate" style="display:block;font-size:10.5px;font-weight:800;color:#475569;margin-bottom:3px;">📅 Date</label>
+                    <input type="date" id="islipDate" value="${escAttr(rawYMD)}" style="width:100%;margin:0;height:34px;min-height:34px;padding:4px 8px;font-size:12px;font-weight:700;border:1px solid #CBD5E1;border-radius:6px;background:#fff;">
+                </div>
+                <div>
+                    <label for="islipReqBy" style="display:block;font-size:10.5px;font-weight:800;color:#475569;margin-bottom:3px;">👤 Request By</label>
+                    <input type="text" id="islipReqBy" list="islipEmpList" value="${escAttr(slip.ReqName)}" placeholder="Requested By..." style="width:100%;margin:0;height:34px;min-height:34px;padding:4px 8px;font-size:12px;font-weight:700;border:1px solid #CBD5E1;border-radius:6px;background:#fff;">
                 </div>
             </div>
             
-            <div style="display:flex;align-items:center;gap:8px;margin:0 0 10px;padding:8px;background:#EFF6FF;border:1px solid #BFDBFE;border-radius:6px;">
-                <label for="islipCategory" style="font-size:11px;font-weight:800;color:#1E40AF;white-space:nowrap;">Entry Category</label>
-                <select id="islipCategory" style="flex:1;margin:0;min-height:32px;height:32px;padding:4px 8px;font-size:12px;">
-                    <option value="Meeting" ${(slip.Type || slip.Category || 'Meeting') === 'Meeting' ? 'selected' : ''}>Meeting</option>
-                    <option value="Event" ${(slip.Type || slip.Category) === 'Event' ? 'selected' : ''}>Event</option>
-                    <option value="High Tea" ${(slip.Type || slip.Category) === 'High Tea' ? 'selected' : ''}>High Tea</option>
-                </select>
+            <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0 0 10px;padding:8px;background:#EFF6FF;border:1px solid #BFDBFE;border-radius:6px;">
+                <div>
+                    <label for="islipCategory" style="display:block;font-size:10px;font-weight:800;color:#1E40AF;margin-bottom:2px;">Category</label>
+                    <select id="islipCategory" style="width:100%;margin:0;min-height:30px;height:30px;padding:2px 6px;font-size:11px;">
+                        <option value="Meeting" ${initCat === 'Meeting' ? 'selected' : ''}>Meeting</option>
+                        <option value="Event" ${initCat === 'Event' ? 'selected' : ''}>Event</option>
+                        <option value="Workshop" ${initCat === 'Workshop' ? 'selected' : ''}>Workshop</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="islipSubCategory" style="display:block;font-size:10px;font-weight:800;color:#1E40AF;margin-bottom:2px;">Sub Category</label>
+                    <select id="islipSubCategory" style="width:100%;margin:0;min-height:30px;height:30px;padding:2px 6px;font-size:11px;">
+                        <option value="Tea, Coffee & Snacks" ${initSubCat === 'Tea, Coffee & Snacks' ? 'selected' : ''}>Tea, Coffee &amp; Snacks</option>
+                        <option value="Only Tea Coffee" ${initSubCat === 'Only Tea Coffee' ? 'selected' : ''}>Only Tea Coffee</option>
+                        <option value="High Tea" ${initSubCat === 'High Tea' ? 'selected' : ''}>High Tea</option>
+                        <option value="Lunch / Dinner" ${initSubCat === 'Lunch / Dinner' ? 'selected' : ''}>Lunch / Dinner</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="islipDocType" style="display:block;font-size:10px;font-weight:800;color:#1E40AF;margin-bottom:2px;">Doc Type</label>
+                    <select id="islipDocType" style="width:100%;margin:0;min-height:30px;height:30px;padding:2px 6px;font-size:11px;">
+                        <option value="Guest Slip" ${initDocType === 'Guest Slip' ? 'selected' : ''}>🧾 Guest Slip</option>
+                        <option value="Bill" ${initDocType === 'Bill' ? 'selected' : ''}>💵 Bill</option>
+                    </select>
+                </div>
             </div>
+
             <table style="width:100%; border-collapse:collapse; margin-bottom:10px; font-size:12px;">
                 <thead>
                     <tr style="background:#F1F5F9;">
-                        <th style="text-align:left; padding:6px 4px; border:1px solid #CBD5E1; color:#334155;">Item Name</th>
+                        <th style="text-align:left; padding:6px 4px; border:1px solid #CBD5E1; color:#334155;">Item (Auto-Suggest)</th>
                         <th style="text-align:center; padding:6px 4px; border:1px solid #CBD5E1; width:60px; color:#334155;">Qty</th>
-                        <th style="text-align:center; padding:6px 4px; border:1px solid #CBD5E1; width:60px; color:#334155;">Rate</th>
-                        <th style="text-align:right; padding:6px 4px; border:1px solid #CBD5E1; width:65px; color:#334155;">Total</th>
-                        <th style="text-align:center; padding:6px 4px; border:1px solid #CBD5E1; width:40px; color:#334155;">Del</th>
+                        <th style="text-align:center; padding:6px 4px; border:1px solid #CBD5E1; width:65px; color:#334155;">Rate</th>
+                        <th style="text-align:right; padding:6px 4px; border:1px solid #CBD5E1; width:68px; color:#334155;">Total</th>
+                        <th style="text-align:center; padding:6px 4px; border:1px solid #CBD5E1; width:38px; color:#334155;">Del</th>
                     </tr>
                 </thead>
                 <tbody id="inlineSlipTbody">
@@ -22647,51 +23054,65 @@ window.editMgSlipInline = function(encodedData) {
                 <tfoot>
                     <tr style="background:#f8fafc;">
                         <td colspan="5" style="padding:10px 4px; text-align:center; border-bottom:1px solid #E2E8F0;">
-                            <button onclick="window.addInlineSlipRow()" style="background:#10B981; color:#fff; border:none; padding:8px 16px; border-radius:6px; font-weight:bold; cursor:pointer; font-size:12px; width:100%; box-shadow:0 2px 4px rgba(16,185,129,0.2);">➕ Add New Item</button>
+                            <button type="button" onclick="window.addInlineSlipRow()" style="background:#10B981; color:#fff; border:none; padding:8px 16px; border-radius:6px; font-weight:bold; cursor:pointer; font-size:12px; width:100%; box-shadow:0 2px 4px rgba(16,185,129,0.2);">➕ Add New Item</button>
                         </td>
                     </tr>
                     <tr style="background:#E0F2FE;">
                         <td colspan="3" style="text-align:right; padding:10px 8px; font-weight:bold; font-size:13px; color:#0A56D0;">Grand Total:</td>
-                        <td colspan="2" style="text-align:left; padding:10px 8px; font-weight:900; font-size:15px; color:#0A56D0;">₹<span id="islipGrandTotal">${slip.totalAmt.toFixed(2)}</span></td>
+                        <td colspan="2" style="text-align:left; padding:10px 8px; font-weight:900; font-size:15px; color:#0A56D0;">₹<span id="islipGrandTotal">${Number(slip.totalAmt || 0).toFixed(2)}</span></td>
                     </tr>
                 </tfoot>
             </table>
 
             <div class="inline-slip-editor-actions" style="display:flex; gap:10px; margin-top:12px; padding:10px 0 4px; background:#fff; border-top:1px solid #E2E8F0;">
-                <button type="button" onclick="window.viewMgSlip('${encodedData}')" class="danger" style="flex:1; padding:12px; border-radius:8px; font-weight:bold; font-size:13px;">Cancel</button>
+                <button type="button" onclick="window.viewMgSlip(${slipIndex >= 0 ? slipIndex : "'" + encodedData + "'"})" class="danger" style="flex:1; padding:12px; border-radius:8px; font-weight:bold; font-size:13px;">Cancel</button>
                 <button type="button" onclick="window.saveInlineSlip()" class="success" style="flex:2; padding:12px; border-radius:8px; font-weight:bold; font-size:13px; box-shadow:0 2px 4px rgba(20,108,67,0.3);">💾 Save Changes</button>
             </div>
         </div>
     `;
 
     container.innerHTML = content;
-    
+
+    // When Vendor changes in Edit Slip, auto-update matching item rates from the newly selected vendor's catalog
+    const venSel = document.getElementById('islipVendor');
+    if (venSel) {
+        venSel.addEventListener('change', () => {
+            document.querySelectorAll('#inlineSlipTbody .islip-name').forEach(inp => window.fetchInlineSlipRowRate(inp));
+        });
+    }
+
     const header = document.querySelector('#printAreaContainer .preview-header');
     if(header) header.style.display = 'none';
 };
 
 window.addInlineSlipRow = function() {
     const tbody = document.getElementById('inlineSlipTbody');
+    if (!tbody) return;
     const tr = document.createElement('tr');
     tr.className = 'inline-slip-row new-row';
     tr.innerHTML = `
         <td style="padding:4px 2px; border-bottom:1px dashed #cbd5e1;">
-            <input type="text" class="islip-name" placeholder="Item Name" style="width:100%; padding:6px; font-size:12px; border:1px solid #0A56D0; border-radius:4px; box-sizing:border-box;">
+            <input type="text" class="islip-name" placeholder="Type or pick item..." autocomplete="off"
+              onfocus="window.handleInlineSlipItemAc(this)" onclick="window.handleInlineSlipItemAc(this)"
+              oninput="window.handleInlineSlipItemAc(this); window.fetchInlineSlipRowRate(this)"
+              style="width:100%; padding:6px; font-size:12px; border:1px solid #0A56D0; border-radius:4px; box-sizing:border-box;">
         </td>
         <td style="padding:4px 2px; text-align:center; border-bottom:1px dashed #cbd5e1;">
             <input type="number" class="islip-qty" value="1" min="1" oninput="window.calcInlineSlipTotal()" style="width:100%; padding:6px; font-size:12px; text-align:center; border:1px solid #0A56D0; border-radius:4px; box-sizing:border-box;">
         </td>
         <td style="padding:4px 2px; text-align:center; border-bottom:1px dashed #cbd5e1;">
-            <input type="number" class="islip-rate" value="0" min="0" oninput="window.calcInlineSlipTotal()" style="width:100%; padding:6px; font-size:12px; text-align:center; border:1px solid #0A56D0; border-radius:4px; box-sizing:border-box;">
+            <input type="number" class="islip-rate" value="0" min="0" step="0.01" oninput="window.calcInlineSlipTotal()" style="width:100%; padding:6px; font-size:12px; text-align:center; border:1px solid #0A56D0; border-radius:4px; box-sizing:border-box;">
         </td>
         <td style="padding:4px 2px; text-align:right; font-weight:bold; border-bottom:1px dashed #cbd5e1; color:#0A56D0;">
             ₹<span class="islip-amt">0.00</span>
         </td>
         <td style="padding:4px 2px; text-align:center; border-bottom:1px dashed #cbd5e1;">
-            <button onclick="this.closest('tr').remove(); window.calcInlineSlipTotal();" style="background:#fee2e2; color:#dc3545; border:none; padding:6px 10px; border-radius:4px; cursor:pointer; font-weight:bold;">✕</button>
+            <button type="button" onclick="this.closest('tr').remove(); window.calcInlineSlipTotal();" style="background:#fee2e2; color:#dc3545; border:none; padding:6px 10px; border-radius:4px; cursor:pointer; font-weight:bold; min-height:28px;">✕</button>
         </td>
     `;
     tbody.appendChild(tr);
+    const inp = tr.querySelector('.islip-name');
+    if (inp) { inp.focus(); window.handleInlineSlipItemAc(inp); }
 };
 
 window.calcInlineSlipTotal = function() {
@@ -22709,77 +23130,114 @@ window.calcInlineSlipTotal = function() {
 
 window.saveInlineSlip = function() {
     const slip = window._currentInlineSlip;
-    const rows = document.querySelectorAll('.inline-slip-row');
-    if(rows.length === 0) return appAlert('Error', 'Slip cannot be empty. Please add at least one item or delete the slip entirely from the history menu.');
+    const rows = Array.from(document.querySelectorAll('.inline-slip-row'));
+    if (!slip || rows.length === 0) return appAlert('Error', 'Slip cannot be empty. Please add at least one item.');
 
-    const updates = {};
-    
-    // Delete old
-    let oldEventsDeleted = new Set();
-    (slip.idsToDelete || []).forEach(it => {
-        if (it.isOldEvent || it.isOld) {
-            const oId = it.originalId;
-            if (oId && !oldEventsDeleted.has(oId)) {
-                updates['eventLogs/' + oId] = null;
-                oldEventsDeleted.add(oId);
-            }
-        } else {
-            updates['meetingsGuestsRecords/' + it.id] = null;
-        }
-    });
+    const editedVendor = String(document.getElementById('islipVendor')?.value || slip.Vendor || '').trim();
+    const editedDateYMD = String(document.getElementById('islipDate')?.value || '').trim() || slip.RawDateForSort || slip.items?.[0]?.RawDate || parseDMYToYMD(slip.DateFormatted);
+    const editedDateDMY = convertYMDtoDMY(editedDateYMD);
+    const editedReqBy = String(document.getElementById('islipReqBy')?.value || '').trim();
+    if (!editedVendor || !editedDateYMD || !editedReqBy) {
+        return appAlert('Missing Info', 'Vendor, Date, and Request By are required.');
+    }
 
-    // Re-insert
-    const rawYMD = slip.items[0].RawDate || parseDMYToYMD(slip.DateFormatted);
-    const timeVal = slip.Time || '09:00';
-    const rowVendor = slip.Vendor; 
+    const editedCat = document.getElementById('islipCategory')?.value || slip.Type || slip.Category || 'Meeting';
+    const editedSubCat = document.getElementById('islipSubCategory')?.value || slip.SubCategory || 'Tea, Coffee & Snacks';
+    const editedDocType = window.dauNormalizeDocType(document.getElementById('islipDocType')?.value || slip.DocumentType || 'Guest Slip');
+    const deptCategory = slip.DepartmentCategory || slip.items?.[0]?.DepartmentCategory || 'Office';
+    const roomName = slip.RoomName || slip.items?.[0]?.RoomName || '';
+    const physChecked = (slip.items || []).length > 0 && slip.items.every(it => it.PhysicalSlipChecked === true || it.physicalSlipChecked === true);
+    const acctVerified = (slip.items || []).some(it => it.AccountVerified === true);
+    const timeVal = slip.Time || slip.items?.[0]?.Time || '09:00';
 
-    rows.forEach((row, idx) => {
+    const parsedItems = [];
+    rows.forEach(row => {
         const iName = row.querySelector('.islip-name').value.trim();
         const iQty = parseFloat(row.querySelector('.islip-qty').value) || 0;
         const iRate = parseFloat(row.querySelector('.islip-rate').value) || 0;
-        const amt = iQty * iRate;
-        
-        if(iName && iQty > 0) {
-            const id = 'mgrec_' + Date.now() + '_' + idx + '_' + Math.random().toString(36).substring(2, 5);
-            updates['meetingsGuestsRecords/' + id] = {
-                id: id,
-                RawDate: rawYMD,
-                DateFormatted: slip.DateFormatted,
-                Day: typeof getDayOfWeek === 'function' ? getDayOfWeek(slip.DateFormatted.replace(/-/g, '/')) : '',
-                Time: timeVal,
-                Item: iName,
-                Qty: iQty,
-                Rate: iRate,
-                Amount: amt,
-                Unit: 'Nos',
-                ReqName: slip.ReqName,
-                Purpose: slip.Purpose,
-                Location: slip.Location || 'Campus',
-                Vendor: rowVendor,
-                ServedBy: slip.ServedBy,
-                Status: 'Approved', 
-                Timestamp: Date.now() + idx,
-                SlipNo: slip.slipNo,
-                Type: document.getElementById('islipCategory')?.value || slip.Type || slip.Category || 'Meeting',
-                Category: document.getElementById('islipCategory')?.value || slip.Type || slip.Category || 'Meeting',
-                isEvent: (document.getElementById('islipCategory')?.value || slip.Type || slip.Category || 'Meeting') === 'Event'
-            };
-            
-            window.upsertVendorCatalogRate(rowVendor, iName, iRate, updates);
+        if (iName && iQty > 0) parsedItems.push({ iName, iQty, iRate, amt: Number((iQty * iRate).toFixed(2)) });
+    });
+    if (!parsedItems.length) return appAlert('Error', 'Please enter at least one valid item with Qty > 0.');
+
+    const newCatalogItems = [];
+    const seenNew = new Set();
+    parsedItems.forEach(p => {
+        if (!window.isItemInVendorCatalog(editedVendor, p.iName)) {
+            const k = p.iName.toLowerCase();
+            if (!seenNew.has(k)) { seenNew.add(k); newCatalogItems.push({ vendor: editedVendor, item: p.iName, rate: p.iRate }); }
         }
     });
 
-    db.ref().update(updates).then(() => {
-        appAlert('Success', 'Guest Slip items updated successfully!');
-        document.getElementById('printAreaContainer').classList.add('hidden');
-        
-        const header = document.querySelector('#printAreaContainer .preview-header');
-        if(header) header.style.display = '';
+    const commitInlineSave = (allowAddNew) => {
+        const updates = {};
+        const oldEventsDeleted = new Set();
+        (slip.idsToDelete || []).forEach(it => {
+            if (it.isOldEvent || it.isOld) {
+                const oId = it.originalId;
+                if (oId && !oldEventsDeleted.has(oId)) {
+                    updates['eventLogs/' + oId] = null;
+                    oldEventsDeleted.add(oId);
+                }
+            } else if (it.id) {
+                updates['meetingsGuestsRecords/' + it.id] = null;
+            }
+        });
 
-        if(typeof window.renderMgHistoryTable === 'function') window.renderMgHistoryTable();
-    }).catch(err => {
-        appAlert('Error', err.message);
-    });
+        parsedItems.forEach((p, idx) => {
+            const id = 'mgrec_' + Date.now() + '_' + idx + '_' + Math.random().toString(36).substring(2, 5);
+            updates['meetingsGuestsRecords/' + id] = {
+                id: id,
+                RawDate: editedDateYMD,
+                DateFormatted: editedDateDMY,
+                Day: typeof getDayOfWeek === 'function' ? getDayOfWeek(editedDateDMY.replace(/-/g, '/')) : '',
+                Time: timeVal,
+                Item: p.iName,
+                Qty: p.iQty,
+                Rate: p.iRate,
+                Amount: p.amt,
+                Unit: 'Nos',
+                ReqName: editedReqBy,
+                Purpose: slip.Purpose,
+                DepartmentCategory: deptCategory,
+                Location: slip.Location || 'Campus',
+                RoomName: roomName,
+                Vendor: editedVendor,
+                ServedBy: slip.ServedBy,
+                PhysicalSlipChecked: physChecked,
+                AccountVerified: acctVerified,
+                Status: 'Approved',
+                Timestamp: Date.now() + idx,
+                SlipNo: slip.slipNo,
+                Type: editedCat,
+                Category: editedCat,
+                SubCategory: editedSubCat,
+                DocumentType: editedDocType,
+                isEvent: editedCat === 'Event'
+            };
+
+            if (window.isItemInVendorCatalog(editedVendor, p.iName)) {
+                window.upsertVendorCatalogRate(editedVendor, p.iName, p.iRate, updates, false);
+            } else if (allowAddNew) {
+                window.upsertVendorCatalogRate(editedVendor, p.iName, p.iRate, updates, true);
+            }
+        });
+
+        db.ref().update(updates).then(() => {
+            const acList = document.getElementById('mgInlineSlipItemAcList');
+            if (acList) acList.style.display = 'none';
+            appAlert('Success', 'Guest Slip updated successfully!');
+            document.getElementById('printAreaContainer').classList.add('hidden');
+            const header = document.querySelector('#printAreaContainer .preview-header');
+            if (header) header.style.display = '';
+            if (typeof window.renderMgHistoryTable === 'function') window.renderMgHistoryTable();
+        }).catch(err => appAlert('Error', err.message));
+    };
+
+    if (newCatalogItems.length > 0 && typeof window.confirmAddNewVendorItems === 'function') {
+        window.confirmAddNewVendorItems(newCatalogItems, commitInlineSave);
+    } else {
+        commitInlineSave(false);
+    }
 };
             // ✏️ Edit Group Function (આખી મીટિંગ એડિટ કરવા માટે)
             window.editMgGroup = function(encodedData) {
@@ -28695,56 +29153,113 @@ table.pbr-delivery-tbl tr.pbr-total-row td {
 
 <style id="dau-mobile-bottom-space-fix-v101">
 /* =====================================================================
-   DAU PANTRY SERVICE - MOBILE BOTTOM EMPTY SPACE FIX (v1.0.101)
-   Eliminates forced fixed height / extra bottom empty space on Mobile
+   DAU PANTRY SERVICE - MOBILE SCROLL & BOTTOM FIT FIX (v1.0.105)
+   Fixes frozen/unscrollable Manage Employees list on Mobile while keeping
+   zero extra bottom space & pinned filters/action toolbar.
    ===================================================================== */
 @media (max-width: 899px) {
-  /* Manage Employees: let the list naturally fill & wrap content with zero extra empty space at bottom */
+  /* Lock outer viewport chain and give #employeeListContainer exact remaining height to scroll smoothly */
+  #adminScreen:has(#employeeListContainer) {
+    display: flex !important;
+    flex-direction: column !important;
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    overflow: hidden !important;
+  }
+  #adminScreen #adminContentArea:has(#employeeListContainer) {
+    display: flex !important;
+    flex-direction: column !important;
+    flex: 1 1 0 !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+    padding: 4px 6px 4px !important;
+  }
   #adminContent:has(#employeeListContainer) {
-    padding-bottom: 4px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    flex: 1 1 0 !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+    padding: 0 !important;
   }
   #adminContent:has(#employeeListContainer) .a-card {
-    height: auto !important;
+    display: flex !important;
+    flex-direction: column !important;
+    flex: 1 1 0 !important;
+    height: 100% !important;
     min-height: 0 !important;
-    margin-bottom: 0 !important;
-    padding-bottom: 6px !important;
+    overflow: hidden !important;
+    margin: 0 !important;
+    padding: 8px 8px 6px !important;
   }
-  #employeeListContainer {
-    height: auto !important;
-    min-height: 0 !important;
-    max-height: none !important;
+  #adminContent:has(#employeeListContainer) .a-card > :not(#employeeListContainer):not(#pastEmployeeSection) {
     flex: 0 0 auto !important;
-    overflow-y: visible !important;
-    margin-bottom: 0 !important;
-    padding-bottom: 4px !important;
   }
-  #pastEmployeeListContainer {
-    height: auto !important;
+  #adminContent #employeeListContainer {
+    flex: 1 1 0 !important;
+    height: 0 !important;
     min-height: 0 !important;
     max-height: none !important;
-    overflow-y: visible !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    -webkit-overflow-scrolling: touch !important;
+    overscroll-behavior-y: auto !important;
+    touch-action: pan-y !important;
+    margin: 0 !important;
+    padding: 6px 4px 28px !important;
+  }
+  #adminContent #employeeListContainer .employee-management-card {
+    touch-action: pan-y !important;
+  }
+  #adminContent:has(#pastEmployeeSection:not(.hidden)) #employeeListContainer {
+    flex: 1 1 0 !important;
+    min-height: 130px !important;
+  }
+  #adminContent #pastEmployeeSection:not(.hidden) {
+    display: flex !important;
+    flex-direction: column !important;
+    flex: 0 0 42% !important;
+    min-height: 140px !important;
+    max-height: 45% !important;
+    overflow: hidden !important;
+    margin: 6px 0 0 !important;
+    padding: 8px !important;
+  }
+  #adminContent #pastEmployeeListContainer {
+    flex: 1 1 0 !important;
+    height: 0 !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    -webkit-overflow-scrolling: touch !important;
+    overscroll-behavior-y: auto !important;
+    touch-action: pan-y !important;
   }
 
   /* Other standard scrollable Admin & Pantry screens: trim excess bottom padding/margin */
-  #adminScreen #adminContentArea,
+  #adminScreen #adminContentArea:not(:has(#employeeListContainer)),
   #pantryScreen #pantryContentArea {
     padding-bottom: 4px !important;
   }
-  #adminScreen #adminContent,
+  #adminScreen #adminContent:not(:has(#employeeListContainer)),
   #pantryScreen #pantryContent {
     padding-bottom: 6px !important;
+    -webkit-overflow-scrolling: touch !important;
   }
   #adminContent > .a-card:last-child,
   #adminContent > .card:last-child,
   #pantryContent > .card:last-child {
     margin-bottom: 2px !important;
   }
-  #adminContent .scroll-list-box:not(.venue-list-compact),
+  #adminContent .scroll-list-box:not(.venue-list-compact):not(#employeeListContainer):not(#pastEmployeeListContainer),
   #pantryContent .scroll-list-box {
     height: auto !important;
     min-height: 0 !important;
     max-height: none !important;
     margin-bottom: 0 !important;
+    overscroll-behavior: auto !important;
   }
 }
 </style>
@@ -29537,6 +30052,30 @@ table.pbr-delivery-tbl tr.pbr-total-row td {
     border-top: 1.5px solid #93C5FD !important;
     font-size: clamp(7.5px, 2.15vw, 9px) !important;
     padding: 5px 3px !important;
+  }
+}
+</style>
+
+<style id="dau-v104-polish">
+#mgHistoryPopupOverlay .mg-load-more-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 8px 10px;
+  background: #FFFFFF;
+  border: 1px solid #BFDBFE;
+  border-radius: 8px;
+}
+@media (max-width: 899px) {
+  #adminScreen .mg-toolbar-row button,
+  #adminScreen .mg-toolbar-row label,
+  #pantryScreen .mg-toolbar-row button,
+  #pantryScreen .mg-toolbar-row label {
+    font-size: clamp(7.5px, 2.25vw, 10px) !important;
+    padding: 0 2px !important;
   }
 }
 </style>
