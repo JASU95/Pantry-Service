@@ -6,7 +6,7 @@
     <meta http-equiv="Expires" content="0" />
 <script>
     // ⚠️ જ્યારે પણ તમે ગિટહબ પર નવો કોડ નાખો, ત્યારે આ વર્ઝન નંબર બદલી નાખવો (દા.ત. 1.0.109 થી 1.0.110)
-    const APP_VERSION = "1.0.116";
+    const APP_VERSION = "1.0.119";
     (function() {
         const clearAllBrowserCaches = async () => {
             try {
@@ -12549,28 +12549,6 @@
                                   </div>
                                   <input type="search" id="pbUnifiedSearch" class="pb-unified-search" placeholder="🔍 Search pantry boy or location..." value="${safeStr(window._pbUnifiedSearchVal || '')}">
                                 </div>
-                                <div class="pb-summary-bar-v115" id="pbSummaryBar">
-                                  <div class="pb-kpi-card">
-                                    <span class="pb-kpi-label">Pantry Boys</span>
-                                    <strong class="pb-kpi-value" id="pbSumBoys">0</strong>
-                                    <small class="pb-kpi-sub" id="pbSumDutySplit">0 On · 0 Off</small>
-                                  </div>
-                                  <div class="pb-kpi-card">
-                                    <span class="pb-kpi-label">Locations</span>
-                                    <strong class="pb-kpi-value" id="pbSumLocs">0</strong>
-                                    <small class="pb-kpi-sub">Standardized</small>
-                                  </div>
-                                  <div class="pb-kpi-card">
-                                    <span class="pb-kpi-label">Employees</span>
-                                    <strong class="pb-kpi-value" id="pbSumEmps">0</strong>
-                                    <small class="pb-kpi-sub" id="pbSumNoLocEmps">Active staff</small>
-                                  </div>
-                                  <button type="button" class="pb-kpi-card pb-kpi-clickable" id="pbSumUnassignedBtn" onclick="window.openUnassignedLocationsModal()" title="Tap to view and assign Unassigned Locations">
-                                    <span class="pb-kpi-label">Unassigned Locs</span>
-                                    <strong class="pb-kpi-value" id="pbSumUnassigned">0</strong>
-                                    <small class="pb-kpi-sub" id="pbSumUnassignedHint">Tap to assign</small>
-                                  </button>
-                                </div>
                                 <div class="pb-unified-actions-row">
                                   <div class="pb-action-group">
                                     <button type="button" id="pbAddBtn" class="pb-act-btn pb-btn-add">＋ Add New</button>
@@ -12681,6 +12659,7 @@
                                 if (e.target.checked) window.employeeAdminSelectedIds.add(id);
                                 else window.employeeAdminSelectedIds.delete(id);
                                 cb.checked = e.target.checked;
+                                cb.closest('.employee-management-card')?.classList.toggle('emp-card-selected-v117', e.target.checked);
                             });
                             updateEmployeeSelectionToolbar();
                         };
@@ -14450,7 +14429,7 @@ window.generateExecSummaryReport = function(isExcel, inlineTargetId = null) {
                 const subs = window.dauParseSubCategories(it?.subCategories ?? it?.SubCategories ?? it?.subCategory ?? it?.SubCategory ?? '').map(s => s.toLowerCase());
                 const cat = String(it?.category ?? it?.Type ?? it?.Category ?? '').toLowerCase();
 
-                const nameIsLunch = /lunch|dinner|thali|thaali|થાળી|meal|food\s*plate/.test(txt);
+                const nameIsLunch = /lunch|dinner|thali|thaali|\u0AA5\u0ABE\u0AB3\u0AC0|meal|food\s*plate/.test(txt);
                 const nameIsHighTea = /high\s*tea|hightea/.test(nm);
                 const nameIsTeaCoffee = !nameIsHighTea && /green\s*tea|black\s*tea|lemon\s*tea|masala\s*tea|\btea\b|chai|coffee/.test(nm);
                 const nameIsSnacks = nameIsHighTea || /snack|breakfast|poha|idli|vada|sandwich|cookie|biscuit|samosa|dhokla|khaman|kachori|puff|upma|bonda|farsan|pastry|cake|wafer|khakhra|thepla|muthiya|handvo|pakoda|bhajiya|pav\s*bhaji|chole|sweet|gulab|kaju|barfi|juice|water|buttermilk|lassi/.test(txt);
@@ -14976,10 +14955,44 @@ window.generateExecSummaryReport = function(isExcel, inlineTargetId = null) {
                     if (vendorDisplay && vendorDisplay !== '-') remBits.push(`Vendor: ${vendorDisplay}`);
                     if (statusLabel === 'Continued / Ongoing') remBits.push('Continued / Ongoing');
 
+                    // Executive Summary Statement Filter (v1.0.117 — Display, Print & Excel only; DB untouched):
+                    // Include ONLY:
+                    // 1) Location: CEP Conference Room, CEP VIP Lounge (esp. Lunch/Dinner), or DG Office
+                    // 2) Category: Event or Workshop
+                    // 3) Special VIP arrangements: Shrikant Kulkarni, Brahmbhatt, Harshad, Tina Ambani / Ambani Family, or any VIP
+                    const isVipLoungeLoc = /cep\s*vip\s*lounge|\bvip\s*lounge\b/i.test(evLocRoomCombined);
+                    const isDgOfficeLoc = /\bdg\s*office\b|d\.g\.\s*office|director\s*general(?:\s*office)?/i.test(evLocRoomCombined);
+                    const isCepConfLoc = isConferenceLocation(evLocRoomCombined);
+                    const isPriorityLocation = isCepConfLoc || isVipLoungeLoc || isDgOfficeLoc;
+
+                    const isPriorityCategory = ev.categories.has('Event') || ev.categories.has('Workshop');
+
+                    const vipSearchHaystack = [
+                        ev.purpose || '',
+                        coordDisplay || '',
+                        bossExtra || '',
+                        orgDisplay || '',
+                        evLocRoomCombined || '',
+                        menuSummary || '',
+                        ev.items.map(it => `${it.itemName || ''} ${it.itemDetails || ''}`).join(' ')
+                    ].join(' ');
+                    const isVipMention = /shrikant(?:\s+kulkarni)?|s\.?\s*kulkarni|brahmbhatt?|\bharshad\b|tina\s*ambani|ambani(?:\s*family)?|anil\s*ambani|kokilaben|mukesh\s*ambani|nita\s*ambani|\bv\.?i\.?p\.?\b|very\s*important\s*person|chief\s*guest|governor|minister|chancellor|trustee|board\s*of\s*governors|\bbog\b|dignitar|\u0AB6\u0ACD\u0AB0\u0AC0\u0A95\u0ABE\u0A82\u0AA4|\u0A95\u0AC1\u0AB2\u0A95\u0AB0\u0ACD\u0AA3\u0AC0|\u0AAC\u0ACD\u0AB0\u0AB9\u0ACD\u0AAE\u0AAD\u0A9F\u0ACD\u0A9F|\u0AB9\u0AB0\u0ACD\u0AB7\u0AA6|\u0A9F\u0AC0\u0AA8\u0ABE|\u0A85\u0A82\u0AAC\u0ABE\u0AA3\u0AC0/i.test(vipSearchHaystack);
+
+                    const includeInExecStatement = isPriorityLocation || isPriorityCategory || isVipMention;
+
+                    // Ensure saved Meeting Name (e.g., Faculty Interview) is clearly shown, especially for CEP VIP Lounge Lunch/Dinner
+                    const displayEventName = (ev.purpose && ev.purpose !== 'Unspecified')
+                        ? ev.purpose
+                        : (bossExtra || (isVipLoungeLoc && hasLunch ? 'VIP Lounge Lunch / Dinner' : 'Meeting'));
+
+                    if (isVipLoungeLoc && hasLunch && !remBits.some(b => /vip\s*lounge\s*lunch/i.test(b))) {
+                        remBits.push('VIP Lounge Lunch/Dinner');
+                    }
+
                     const rowObj = {
                         dateDisplay,
                         firstYmd: ev.firstYmd,
-                        eventName: ev.purpose,
+                        eventName: displayEventName,
                         statusLabel,
                         category: primaryCat,
                         subCategory: Array.from(ev.subCategories).join(', '),
@@ -14992,7 +15005,7 @@ window.generateExecSummaryReport = function(isExcel, inlineTargetId = null) {
                         remarks: remBits.join(' | ') || '-'
                     };
 
-                    if (!searchQ || `${rowObj.dateDisplay} ${rowObj.eventName} ${rowObj.category} ${rowObj.coordinator} ${rowObj.organizer} ${rowObj.menu} ${rowObj.remarks}`.toLowerCase().includes(searchQ)) {
+                    if (includeInExecStatement && (!searchQ || `${rowObj.dateDisplay} ${rowObj.eventName} ${rowObj.category} ${rowObj.subCategory} ${rowObj.coordinator} ${rowObj.organizer} ${rowObj.menu} ${rowObj.remarks}`.toLowerCase().includes(searchQ))) {
                         statementRows.push(rowObj);
                     }
                 });
@@ -15191,7 +15204,7 @@ window.generateExecSummaryReport = function(isExcel, inlineTargetId = null) {
                           <tr class="r6-col-hdr">
                             <th style="width:38px;">S.No</th>
                             <th style="width:110px;">Date(s)</th>
-                            <th style="min-width:155px;">Event Name</th>
+                            <th style="min-width:155px;">Event / Meeting Name</th>
                             <th style="width:92px;">Category</th>
                             <th style="width:74px;">No. of People</th>
                             <th style="min-width:120px;">Coordinator</th>
@@ -15434,7 +15447,7 @@ window.generateExecSummaryReport = function(isExcel, inlineTargetId = null) {
                 const s3 = [
                     [`EVENT-WISE CATERING STATEMENT — ${period.periodLabel}`],
                     [],
-                    ['S.No', 'Date(s)', 'Event Name', 'Status', 'Category', 'No. of People', 'Coordinator', 'Organizer', 'Menu / Items Arranged', 'Remarks']
+                    ['S.No', 'Date(s)', 'Event / Meeting Name', 'Status', 'Category', 'No. of People', 'Coordinator', 'Organizer', 'Menu / Items Arranged', 'Remarks']
                 ];
                 let sumPeople = 0;
                 statementRows.forEach((r, idx) => {
@@ -15997,7 +16010,7 @@ if (
                     </div>
 
                     <div class="esl-safe-notice">
-                      🔒 <b>Safe Non-Overwrite Sync (v1.0.116):</b> Menu/footer links are filtered out. Existing <b>Category</b>, <b>Location</b>, <b>Room</b>, <b>Department</b>, <b>Designation</b> &amp; <b>Pantry Boy</b> are <b>never overwritten</b> or auto-transferred — only blank fields are filled. Staff link entries stay <b>Staff</b>.
+                      🔒 <b>Smart Change-Only Sync (v1.0.117):</b> Checks websites daily and only adds new employees or updates existing ones when a real website change occurs in <b>Location</b>, <b>Department</b>, <b>Designation</b>, or <b>Room No.</b> Existing data is never deleted or falsely re-updated.
                     </div>
 
                     <div class="esl-toggle-bar">
@@ -16991,11 +17004,29 @@ if (
                 const updatedList = [];
                 const removedList = [];
                 const fetchedByCategory = {};
+                const allFetchedNames = [];
                 const linkErrorsByCategory = new Set();
                 const rootUpdates = {};
                 const allExisting = Array.isArray(employeeList) ? [...employeeList] : [];
                 const addedNamesThisRun = new Set();
                 const knownVenueKeys = new Set((venueList || []).map(v => window.normalizeVenueName ? window.normalizeVenueName(v?.name) : String(v?.name || '').trim().toLowerCase()).filter(Boolean));
+
+                const normSyncVal = (v) => String(v || '').replace(/\s+/g, ' ').trim().toLowerCase();
+                const normSyncLoc = (v) => {
+                    const raw = String(v || '').trim();
+                    if (!raw || (window.isPlaceholderLocation && window.isPlaceholderLocation(raw))) return '';
+                    return window.normalizeVenueName ? window.normalizeVenueName(raw) : raw.toLowerCase();
+                };
+
+                // Load stored per-employee website baseline snapshots (v1.0.117 diff-only sync)
+                let savedSnapshots = {};
+                try {
+                    const snapRes = await db.ref('employeeSyncSnapshots').once('value');
+                    const val = snapRes.val();
+                    if (val && typeof val === 'object') savedSnapshots = { ...val };
+                } catch (e) {
+                    try { savedSnapshots = JSON.parse(localStorage.getItem('dau_emp_sync_snapshots_v1') || '{}') || {}; } catch (e2) {}
+                }
 
                 // Always scan Staff links first so Staff employees keep Category = 'Staff' (never overwritten by Faculty)
                 const orderedLinks = [...activeLinks].sort((a, b) => {
@@ -17026,6 +17057,7 @@ if (
                                 const cName = cleanName(item.name);
                                 if (!cName || addedNamesThisRun.has(cName)) return;
                                 fetchedByCategory[linkNormCat].push(item.name);
+                                allFetchedNames.push(item.name);
 
                                 let bestMatch = null;
                                 let highestSim = 0;
@@ -17053,91 +17085,95 @@ if (
                                 const webPhone = String(item.phone || '').trim();
                                 const webPhoto = String(item.photoUrl || '').trim();
 
+                                const currSnap = {
+                                    location: webBuilding || '',
+                                    department: webDept || '',
+                                    designation: webDesig || '',
+                                    roomNo: webRoom || ''
+                                };
+
                                 if (bestMatch && highestSim >= 0.82) {
                                     const empId = bestMatch.id;
-                                    let changed = false;
-                                    const diffNotes = [];
-
-                                    // STRICT NON-OVERWRITE PROTECTION (v1.0.116):
-                                    // Never overwrite existing Category, Location, Room, Department, Designation,
-                                    // Qualification, Email, Phone, Photo, or Assigned Pantry Boy! Fill ONLY blank fields.
                                     const oldCat = window.normalizeEmployeeCategoryLabel(bestMatch.category);
-                                    if (!oldCat && normCategory) {
-                                        rootUpdates[`employees/${empId}/category`] = normCategory;
-                                        diffNotes.push(`Category added: ${normCategory}`);
-                                        changed = true;
-                                    }
+                                    const prevSnap = savedSnapshots[empId] || null;
 
-                                    const existingLocRaw = String(bestMatch.locationNode || '').trim();
-                                    const existingLocEmpty = !existingLocRaw || (window.isPlaceholderLocation && window.isPlaceholderLocation(existingLocRaw));
-                                    if (existingLocEmpty && webBuilding) {
-                                        rootUpdates[`employees/${empId}/locationNode`] = webBuilding;
-                                        diffNotes.push(`Location added: ${webBuilding}`);
-                                        changed = true;
-                                        if (webLocKey && !knownVenueKeys.has(webLocKey)) {
-                                            knownVenueKeys.add(webLocKey);
-                                            const vId = 'vnu_' + Date.now() + '_' + Math.floor(Math.random() * 10000);
-                                            rootUpdates['venues/' + vId] = { id: vId, name: webBuilding };
+                                    if (!prevSnap) {
+                                        // First baseline check for this existing employee:
+                                        // Record website snapshot silently so unchanged existing employees are NEVER falsely marked "Updated"
+                                        rootUpdates[`employeeSyncSnapshots/${empId}`] = currSnap;
+                                        savedSnapshots[empId] = currSnap;
+                                    } else {
+                                        // Real website-change detection ONLY for Location, Department, Designation, and Room No.
+                                        let changed = false;
+                                        const diffNotes = [];
+                                        let snapChanged = !!prevSnap.removedNotified;
+
+                                        const currLocKey = normSyncLoc(currSnap.location);
+                                        const prevLocKey = normSyncLoc(prevSnap.location);
+                                        const dbLocKey = normSyncLoc(bestMatch.locationNode);
+                                        if (currLocKey !== prevLocKey) snapChanged = true;
+                                        if (currLocKey && currLocKey !== prevLocKey && currLocKey !== dbLocKey) {
+                                            rootUpdates[`employees/${empId}/locationNode`] = webBuilding;
+                                            diffNotes.push(`Location: ${bestMatch.locationNode || 'None'} → ${webBuilding}`);
+                                            changed = true;
+                                            if (webLocKey && !knownVenueKeys.has(webLocKey)) {
+                                                knownVenueKeys.add(webLocKey);
+                                                const vId = 'vnu_' + Date.now() + '_' + Math.floor(Math.random() * 10000);
+                                                rootUpdates['venues/' + vId] = { id: vId, name: webBuilding };
+                                            }
+                                            if (!hasAnyExistingPantryBoy(bestMatch)) {
+                                                const autoPb = getPantryBoyForLocationSafe(webBuilding);
+                                                if (autoPb) {
+                                                    rootUpdates[`employees/${empId}/assignedPantryId`] = autoPb;
+                                                    rootUpdates[`employees/${empId}/assignedPantryIds`] = { [autoPb]: true };
+                                                    rootUpdates[`employees/${empId}/excludedPantryIds/${autoPb}`] = null;
+                                                }
+                                            }
                                         }
-                                    }
 
-                                    if (!String(bestMatch.roomNo || '').trim() && webRoom) {
-                                        rootUpdates[`employees/${empId}/roomNo`] = webRoom;
-                                        diffNotes.push(`Room added: ${webRoom}`);
-                                        changed = true;
-                                    }
-                                    if (!String(bestMatch.department || '').trim() && webDept) {
-                                        rootUpdates[`employees/${empId}/department`] = webDept;
-                                        diffNotes.push(`Dept added: ${webDept}`);
-                                        changed = true;
-                                    }
-                                    if (!String(bestMatch.designation || '').trim() && webDesig) {
-                                        rootUpdates[`employees/${empId}/designation`] = webDesig;
-                                        diffNotes.push(`Designation added: ${webDesig}`);
-                                        changed = true;
-                                    }
-                                    if (!String(bestMatch.qualification || '').trim() && webQual) {
-                                        rootUpdates[`employees/${empId}/qualification`] = webQual;
-                                        diffNotes.push('Qualification added');
-                                        changed = true;
-                                    }
-                                    if (!String(bestMatch.email || '').trim() && webEmail) {
-                                        rootUpdates[`employees/${empId}/email`] = webEmail;
-                                        diffNotes.push('Email added');
-                                        changed = true;
-                                    }
-                                    if (!String(bestMatch.phone || '').trim() && webPhone) {
-                                        rootUpdates[`employees/${empId}/phone`] = webPhone;
-                                        diffNotes.push('Phone added');
-                                        changed = true;
-                                    }
-                                    if (!String(bestMatch.photoUrl || '').trim() && webPhoto) {
-                                        rootUpdates[`employees/${empId}/photoUrl`] = webPhoto;
-                                        diffNotes.push('Photo added');
-                                        changed = true;
-                                    }
-
-                                    // Only assign a Pantry Boy if the employee has NONE yet — NEVER auto-transfer an existing owner!
-                                    if (!hasAnyExistingPantryBoy(bestMatch)) {
-                                        const effectiveLoc = !existingLocEmpty ? existingLocRaw : webBuilding;
-                                        const autoPb = getPantryBoyForLocationSafe(effectiveLoc);
-                                        if (autoPb) {
-                                            rootUpdates[`employees/${empId}/assignedPantryId`] = autoPb;
-                                            rootUpdates[`employees/${empId}/assignedPantryIds`] = { [autoPb]: true };
-                                            rootUpdates[`employees/${empId}/excludedPantryIds/${autoPb}`] = null;
-                                            const pbName = window.getPantryNameById ? window.getPantryNameById(autoPb) : autoPb;
-                                            diffNotes.push(`Pantry Boy added: ${pbName}`);
+                                        const currDeptN = normSyncVal(currSnap.department);
+                                        const prevDeptN = normSyncVal(prevSnap.department);
+                                        const dbDeptN = normSyncVal(bestMatch.department);
+                                        if (currDeptN !== prevDeptN) snapChanged = true;
+                                        if (currDeptN && currDeptN !== prevDeptN && currDeptN !== dbDeptN) {
+                                            rootUpdates[`employees/${empId}/department`] = webDept;
+                                            diffNotes.push(`Department: ${bestMatch.department || 'None'} → ${webDept}`);
                                             changed = true;
                                         }
-                                    }
 
-                                    if (changed) {
-                                        updatedCount++;
-                                        updatedList.push({
-                                            name: bestMatch.name || item.name,
-                                            category: oldCat || normCategory,
-                                            changes: diffNotes
-                                        });
+                                        const currDesigN = normSyncVal(currSnap.designation);
+                                        const prevDesigN = normSyncVal(prevSnap.designation);
+                                        const dbDesigN = normSyncVal(bestMatch.designation);
+                                        if (currDesigN !== prevDesigN) snapChanged = true;
+                                        if (currDesigN && currDesigN !== prevDesigN && currDesigN !== dbDesigN) {
+                                            rootUpdates[`employees/${empId}/designation`] = webDesig;
+                                            diffNotes.push(`Designation: ${bestMatch.designation || 'None'} → ${webDesig}`);
+                                            changed = true;
+                                        }
+
+                                        const currRoomN = normSyncVal(currSnap.roomNo);
+                                        const prevRoomN = normSyncVal(prevSnap.roomNo);
+                                        const dbRoomN = normSyncVal(bestMatch.roomNo);
+                                        if (currRoomN !== prevRoomN) snapChanged = true;
+                                        if (currRoomN && currRoomN !== prevRoomN && currRoomN !== dbRoomN) {
+                                            rootUpdates[`employees/${empId}/roomNo`] = webRoom;
+                                            diffNotes.push(`Room No.: ${bestMatch.roomNo || 'None'} → ${webRoom}`);
+                                            changed = true;
+                                        }
+
+                                        if (snapChanged) {
+                                            rootUpdates[`employeeSyncSnapshots/${empId}`] = currSnap;
+                                            savedSnapshots[empId] = currSnap;
+                                        }
+
+                                        if (changed) {
+                                            updatedCount++;
+                                            updatedList.push({
+                                                name: bestMatch.name || item.name,
+                                                category: oldCat || normCategory,
+                                                changes: diffNotes
+                                            });
+                                        }
                                     }
                                     addedNamesThisRun.add(cName);
                                 } else {
@@ -17161,6 +17197,8 @@ if (
                                         photoUrl: webPhoto || ''
                                     };
                                     rootUpdates['employees/' + empId] = newEmpObj;
+                                    rootUpdates['employeeSyncSnapshots/' + empId] = currSnap;
+                                    savedSnapshots[empId] = currSnap;
                                     allExisting.push(newEmpObj);
                                     addedNamesThisRun.add(cName);
                                     addedCount++;
@@ -17187,24 +17225,31 @@ if (
                         }
                     }
 
-                    Object.entries(fetchedByCategory).forEach(([catName, fetchedNames]) => {
-                        if (linkErrorsByCategory.has(catName) || fetchedNames.length < 3) return;
-                        const activeWebsiteEmps = (employeeList || []).filter(e =>
-                            e && e.source === 'website' &&
-                            !['Inactive', 'Retired', 'Left', 'Past'].includes(e.status) &&
-                            window.normalizeEmployeeCategoryLabel(e.category) === catName
-                        );
-                        activeWebsiteEmps.forEach(emp => {
-                            const stillPresent = fetchedNames.some(fn => getSimilarity(fn, emp.name || '') >= 0.82);
-                            if (!stillPresent) {
-                                removedList.push({
-                                    name: emp.name || 'Unknown',
-                                    category: catName,
-                                    location: (emp.locationNode && window.standardizeLocationName ? window.standardizeLocationName(emp.locationNode) : emp.locationNode) || ''
-                                });
-                            }
+                    // Detect newly removed website employees only when no link failed for their category and not already reported
+                    if (allFetchedNames.length >= 3) {
+                        Object.entries(fetchedByCategory).forEach(([catName, fetchedNames]) => {
+                            if (linkErrorsByCategory.has(catName) || fetchedNames.length < 3) return;
+                            const activeWebsiteEmps = (employeeList || []).filter(e =>
+                                e && e.source === 'website' &&
+                                !['Inactive', 'Retired', 'Left', 'Past'].includes(e.status) &&
+                                window.normalizeEmployeeCategoryLabel(e.category) === catName
+                            );
+                            activeWebsiteEmps.forEach(emp => {
+                                const prevS = savedSnapshots[emp.id];
+                                if (!prevS || prevS.removedNotified) return;
+                                const stillPresent = allFetchedNames.some(fn => getSimilarity(fn, emp.name || '') >= 0.82);
+                                if (!stillPresent) {
+                                    removedList.push({
+                                        name: emp.name || 'Unknown',
+                                        category: catName,
+                                        location: (emp.locationNode && window.standardizeLocationName ? window.standardizeLocationName(emp.locationNode) : emp.locationNode) || ''
+                                    });
+                                    rootUpdates[`employeeSyncSnapshots/${emp.id}/removedNotified`] = true;
+                                    savedSnapshots[emp.id] = { ...prevS, removedNotified: true };
+                                }
+                            });
                         });
-                    });
+                    }
 
                     const removedCount = removedList.length;
                     const nowTs = Date.now();
@@ -17213,7 +17258,7 @@ if (
                     const hasChanges = (addedCount + updatedCount + removedCount) > 0;
                     const summaryText = hasChanges
                         ? `Added ${addedCount}, Updated ${updatedCount}${removedCount ? `, Missing/Removed ${removedCount}` : ''} (Scanned ${fetchedTotal} from ${activeLinks.length} link${activeLinks.length > 1 ? 's' : ''}${errors.length ? `, ${errors.length} error(s)` : ''})`
-                        : `All up to date (Scanned ${fetchedTotal} from ${activeLinks.length} link${activeLinks.length > 1 ? 's' : ''}${errors.length ? `, ${errors.length} error(s)` : ''})`;
+                        : `All up to date — No new changes (Scanned ${fetchedTotal} from ${activeLinks.length} link${activeLinks.length > 1 ? 's' : ''}${errors.length ? `, ${errors.length} error(s)` : ''})`;
 
                     const logId = 'synclog_' + nowTs + '_' + Math.floor(Math.random() * 1000);
                     const logEntry = {
@@ -17236,25 +17281,37 @@ if (
                     rootUpdates['employeeSyncConfig/lastAutoSyncDate'] = todayLocalYMD;
                     rootUpdates['employeeSyncConfig/lastSyncAt'] = nowTs;
                     rootUpdates['employeeSyncConfig/lastSyncSummary'] = summaryText;
-                    rootUpdates['employeeSyncHistory/' + logId] = logEntry;
+                    if (hasChanges) {
+                        rootUpdates['employeeSyncHistory/' + logId] = logEntry;
+                    }
 
                     await db.ref().update(rootUpdates);
                     localStorage.setItem('dau_emp_last_autosync_date', todayLocalYMD);
+                    try { localStorage.setItem('dau_emp_sync_snapshots_v1', JSON.stringify(savedSnapshots)); } catch (e) {}
 
-                    employeeSyncHistoryData = [logEntry, ...(employeeSyncHistoryData || []).filter(x => x && x.id !== logId)].slice(0, 50);
-                    try { localStorage.setItem('dau_emp_sync_history_cache', JSON.stringify(employeeSyncHistoryData.slice(0, 30))); } catch (e) {}
-
-                    window._lastEmpSyncBannerEntry = logEntry;
                     if (hasChanges) {
+                        employeeSyncHistoryData = [logEntry, ...(employeeSyncHistoryData || []).filter(x => x && x.id !== logId)].slice(0, 50);
+                        try { localStorage.setItem('dau_emp_sync_history_cache', JSON.stringify(employeeSyncHistoryData.slice(0, 30))); } catch (e) {}
+                        window._lastEmpSyncBannerEntry = logEntry;
+                        window._lastEmpSyncUpToDate = false;
                         try { localStorage.setItem('dau_emp_sync_last_unread_ts', String(nowTs)); } catch (e) {}
+                    } else {
+                        // No real website change: clear/suppress stale update banner
+                        window._lastEmpSyncBannerEntry = null;
+                        window._lastEmpSyncUpToDate = true;
+                        const prevLatestId = (employeeSyncHistoryData && employeeSyncHistoryData[0] && employeeSyncHistoryData[0].id) || '';
+                        if (prevLatestId) {
+                            try { sessionStorage.setItem('dau_emp_sync_banner_dismissed', prevLatestId); } catch (e) {}
+                        }
                     }
+
                     if (typeof window.updateEmpSyncLogBadge === 'function') window.updateEmpSyncLogBadge();
                     if (typeof window.renderEmpSyncNoticeBanner === 'function') window.renderEmpSyncNoticeBanner();
 
                     const parts = [];
-                    if (addedCount > 0) parts.push(`${addedCount} નવા Employee${addedCount > 1 ? 's' : ''} ઉમેરાયા`);
-                    if (updatedCount > 0) parts.push(`${updatedCount} અપડેટ થયા`);
-                    if (removedCount > 0) parts.push(`${removedCount} વેબસાઈટ પરથી હટ્યા/રિટાયર્ડ`);
+                    if (addedCount > 0) parts.push(`${addedCount} new Employee${addedCount > 1 ? 's' : ''} added`);
+                    if (updatedCount > 0) parts.push(`${updatedCount} updated`);
+                    if (removedCount > 0) parts.push(`${removedCount} removed/retired from website`);
 
                     const buildDetailHtml = () => {
                         let out = '';
@@ -17276,14 +17333,12 @@ if (
                     if (isAuto) {
                         if (hasChanges) {
                             window.showEmpSyncToast(`🔔 Auto-Sync Complete: ${parts.join(' · ')}`, buildDetailHtml(), true);
-                        } else if (!errors.length) {
-                            window.showEmpSyncToast('✅ Auto-Sync: All up to date', `<div style="font-size:11px;color:#475569;">Scanned ${fetchedTotal} records from ${activeLinks.length} links. No new changes.</div>`, false);
                         }
                     } else if (!silent) {
                         if (hasChanges) {
                             window.showEmpSyncResultModal(`🔔 Sync Complete: ${parts.join(', ')}`, logEntry, buildDetailHtml());
                         } else if (!errors.length) {
-                            window.showEmpSyncResultModal('✅ All up to date', logEntry, `<div style="color:#059669;font-weight:700;font-size:12.5px;margin:6px 0;">બધા Employees અપડેટ છે — કોઈ નવો ફેરફાર મળ્યો નથી.</div><div style="font-size:11px;color:#475569;">Scanned ${fetchedTotal} profiles across ${activeLinks.length} link(s).</div>`);
+                            window.showEmpSyncResultModal('✅ All up to date', logEntry, `<div style="color:#059669;font-weight:700;font-size:12.5px;margin:6px 0;">All up to date — No new changes found on the website.</div><div style="font-size:11px;color:#475569;">Scanned ${fetchedTotal} profiles across ${activeLinks.length} link(s). Existing records were not modified.</div>`);
                         } else {
                             window.showEmpSyncResultModal('⚠️ Sync Finished with Notes', logEntry, buildDetailHtml());
                         }
@@ -17315,6 +17370,7 @@ if (
             window.renderEmpSyncNoticeBanner = function() {
                 const host = document.getElementById('empSyncNoticeBanner');
                 if (!host) return;
+                if (window._lastEmpSyncUpToDate) { host.innerHTML = ''; return; }
                 const latest = window._lastEmpSyncBannerEntry || (employeeSyncHistoryData && employeeSyncHistoryData[0]) || null;
                 if (!latest) { host.innerHTML = ''; return; }
                 const dismissedId = sessionStorage.getItem('dau_emp_sync_banner_dismissed') || '';
@@ -17323,7 +17379,7 @@ if (
                 const updC = Number(latest.updatedCount) || 0;
                 const remC = Number(latest.removedCount) || 0;
                 const hasChg = (addC + updC + remC) > 0;
-                if (!hasChg && !window._lastEmpSyncBannerEntry) { host.innerHTML = ''; return; }
+                if (!hasChg) { host.innerHTML = ''; return; }
 
                 const chips = [];
                 if (addC) chips.push(`<span class="esb-chip add">➕ ${addC} Added: ${(latest.addedList || []).slice(0, 4).map(x => safeStr(x.name)).join(', ')}${addC > 4 ? '…' : ''}</span>`);
@@ -17525,46 +17581,47 @@ if (
                 const container = document.getElementById('employeeListContainer');
                 if (!container) return;
                 if (!filtered.length) {
-                    container.innerHTML = `<p style="text-align:center;padding:14px;color:#74777F;font-size:.85rem;">No employees.</p>`;
+                    container.innerHTML = `<p style="text-align:center;padding:18px;color:#74777F;font-size:.85rem;">No employees found.</p>`;
                 } else {
                     const esc = window.dauEscHtml || (v => String(v || ''));
-                    container.innerHTML = filtered.map(emp => {
+                    container.innerHTML = `<div class="emp-grid-wrap-v119">` + filtered.map(emp => {
                         const pantryName = getAssignedIds(emp).map(id => pantryTeam.find(p => p.id === id)?.name).filter(Boolean).join(', ') || 'Unassigned';
                         const loc = emp.locationNode ? (window.standardizeLocationName ? window.standardizeLocationName(emp.locationNode) : emp.locationNode) : 'No Location';
                         const dept = String(emp.department || '').trim() || 'No Department';
                         const desig = String(emp.designation || '').trim();
                         const email = String(emp.email || '').trim();
                         const phone = String(emp.phone || '').trim();
-                        const roomStr = emp.roomNo ? ` · Room ${esc(emp.roomNo)}` : '';
+                        const roomStr = emp.roomNo ? ` · Rm ${esc(emp.roomNo)}` : '';
                         const safePhoto = String(emp.photoUrl || '').trim();
                         const safePhotoJs = safePhoto.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
                         const photoHtml = safePhoto.length > 5
                             ? `<img src="${esc(safePhoto)}" class="employee-photo-compact" onclick="window.openEmployeePhoto('${esc(safePhotoJs)}')" style="cursor:pointer;" onerror="this.style.display='none';">`
                             : `<div class="employee-photo-placeholder">👤</div>`;
                         const isJunk = window.isJunkMenuEmployeeName && window.isJunkMenuEmployeeName(emp.name);
+                        const isSel = selectedIds.has(String(emp.id));
                         const contactParts = [];
                         if (email) contactParts.push(`<span>✉️ ${esc(email)}</span>`);
                         if (phone) contactParts.push(`<span>📞 ${esc(phone)}</span>`);
                         return `
-                        <div class="employee-item employee-management-card ${isJunk ? 'emp-junk-flagged-v116' : ''}">
-                          <div class="employee-main-row">
-                            ${photoHtml}
-                            <div class="employee-details-compact">
-                              <button type="button" class="employee-full-name" data-employee-action-id="${esc(emp.id)}" title="Tap to view employee actions">${esc(emp.name)}${emp.vipMultipleTea ? ' <small style="color:#B45309;font-weight:800;">★VIP</small>' : ''}${isJunk ? ' <small class="emp-junk-tag-v116">JUNK LINK</small>' : ''}</button>
-                              <div class="employee-meta-line">${esc(window.formatEmployeeCategoryDisplay(emp.category) || 'No Category')}${desig ? ` · <b class="emp-desig-v116">${esc(desig)}</b>` : ''} · ${esc(dept)}</div>
-                              <div class="employee-meta-line">📍 ${esc(loc)}${roomStr} · 👨‍🍳 <span class="employee-pantry-line">${esc(pantryName)}</span></div>
-                              ${contactParts.length ? `<div class="employee-meta-line emp-contact-line-v116">${contactParts.join(' · ')}</div>` : ''}
-                            </div>
-                            <label class="employee-select-label" title="Select employee">
-                              <input type="checkbox" class="employeeCheckbox" data-id="${esc(emp.id)}" ${selectedIds.has(String(emp.id)) ? 'checked' : ''}>
-                            </label>
+                        <div class="employee-item employee-management-card emp-grid-card-v117 ${isJunk ? 'emp-junk-flagged-v116' : ''} ${isSel ? 'emp-card-selected-v117' : ''}">
+                          <div class="emp-card-photo-v118">${photoHtml}</div>
+                          <div class="emp-card-info-v118">
+                            <button type="button" class="employee-full-name" data-employee-action-id="${esc(emp.id)}" title="Tap to view employee actions">${esc(emp.name)}${emp.vipMultipleTea ? ' <span class="emp-vip-tag-v117">★VIP</span>' : ''}${isJunk ? ' <small class="emp-junk-tag-v116">JUNK</small>' : ''}</button>
+                            <div class="employee-meta-line emp-cat-dept-v117">${esc(window.formatEmployeeCategoryDisplay(emp.category) || 'No Category')}${desig ? ` · <b class="emp-desig-v116">${esc(desig)}</b>` : ''} · ${esc(dept)}</div>
+                            <div class="employee-meta-line">📍 ${esc(loc)}${roomStr}</div>
+                            <div class="employee-meta-line">👨‍🍳 <span class="employee-pantry-line">${esc(pantryName)}</span></div>
+                            ${contactParts.length ? `<div class="employee-meta-line emp-contact-line-v116">${contactParts.join(' · ')}</div>` : ''}
                           </div>
+                          <label class="employee-select-label emp-card-chk-v117" title="Select employee">
+                            <input type="checkbox" class="employeeCheckbox" data-id="${esc(emp.id)}" ${isSel ? 'checked' : ''}>
+                          </label>
                         </div>`;
-                    }).join('');
+                    }).join('') + `</div>`;
                 }
                 container.querySelectorAll('.employeeCheckbox').forEach(cb => cb.addEventListener('change', () => {
                     const id = String(cb.dataset.id);
                     if (cb.checked) selectedIds.add(id); else selectedIds.delete(id);
+                    cb.closest('.employee-management-card')?.classList.toggle('emp-card-selected-v117', cb.checked);
                     updateEmployeeSelectionToolbar();
                 }));
                 container.querySelectorAll('.employee-full-name').forEach(btn => btn.addEventListener('click', () => window.openEmployeeActionsPopup(btn.dataset.employeeActionId)));
@@ -17732,11 +17789,11 @@ if (
                       
                       <div class="emp-extra-grid-v116">
                           <div>
-                              <label style="font-size:.82rem; color:#0F172A; display:block; font-weight:700; margin-bottom:3px;">Designation (હોદ્દો):</label>
+                              <label style="font-size:.82rem; color:#0F172A; display:block; font-weight:700; margin-bottom:3px;">Designation:</label>
                               <input id="empDesignation" placeholder="E.g. Assistant Manager - Sports" value="${window.dauEscHtml(existing?.designation)}" style="width:100%; box-sizing:border-box;">
                           </div>
                           <div>
-                              <label style="font-size:.82rem; color:#0F172A; display:block; font-weight:700; margin-bottom:3px;">Department (વિભાગ):</label>
+                              <label style="font-size:.82rem; color:#0F172A; display:block; font-weight:700; margin-bottom:3px;">Department:</label>
                               <input id="empDepartmentAssign" list="empDeptDatalist" placeholder="Type or select department..." value="${window.dauEscHtml(existing?.department)}" style="width:100%; box-sizing:border-box;">
                               <datalist id="empDeptDatalist">
                                   ${['Administration','Admissions','Finance','HR','IT','Library','Law','SoL','Sports','Placement','Estate','Academics','Faculty','Staff','Outsource'].map(d => `<option value="${d}"></option>`).join('')}
@@ -17752,7 +17809,7 @@ if (
                           </div>
                       </div>
                       <div style="margin-bottom:8px;">
-                          <label style="font-size:.82rem; color:#0F172A; display:block; font-weight:700; margin-bottom:3px;">Qualification (માત્ર માહિતી — Location નહીં બદલે):</label>
+                          <label style="font-size:.82rem; color:#0F172A; display:block; font-weight:700; margin-bottom:3px;">Qualification (Info only — does not change Location):</label>
                           <input id="empQualification" placeholder="E.g. B.A, LL.B., Diploma..." value="${window.dauEscHtml(existing?.qualification)}" style="width:100%; box-sizing:border-box;">
                       </div>
                       <div class="emp-sync-safe-note-v116">🔒 Admin edits saved here are protected — Auto Sync &amp; Sync Now fill only blank fields and never overwrite saved values.</div>
@@ -24929,9 +24986,9 @@ window.handleMgExcelUpload = function(event) {
                 });
 
                 if (totalRemoved > 0 || Object.keys(updates).length > 0) {
-                    appConfirm('Clean Duplicates', `અમને ડેટાબેઝમાં ${totalRemoved} જેટલી ડબલ એન્ટ્રીઓ (બિલકુલ સરખી આઇટમ્સ) મળી છે. શું તમે તેને ડીલીટ કરીને ટોટલ રકમ સરખી કરવા માંગો છો?`, () => {
+                    appConfirm('Clean Duplicates', `Found ${totalRemoved} duplicate entries (identical items) in the database. Do you want to delete them and recalculate the total amount?`, () => {
                         db.ref().update(updates).then(() => {
-                            appAlert('Success', `${totalRemoved} ડુપ્લીકેટ આઇટમ્સ સફળતાપૂર્વક ડીલીટ થઈ ગઈ!`);
+                            appAlert('Success', `${totalRemoved} duplicate items deleted successfully!`);
                             if (window.renderMgHistoryTable) window.renderMgHistoryTable();
                             if (window.openEventHistoryModal && !document.getElementById('eventHistoryModal').classList.contains('hidden')) {
                                 window.openEventHistoryModal();
@@ -25018,16 +25075,16 @@ window.handleMgExcelUpload = function(event) {
                 ).join('');
                 modal.innerHTML = `
                   <div class="popup-card" style="max-width:420px;padding:20px;text-align:center;">
-                    <h3 style="color:#0A56D0;margin:0 0 8px;font-size:16px;">🆕 નવી આઈટમ કન્ફર્મેશન</h3>
+                    <h3 style="color:#0A56D0;margin:0 0 8px;font-size:16px;">🆕 New Item Confirmation</h3>
                     <p style="margin:0 0 10px;color:#334155;font-size:13px;font-weight:700;line-height:1.45;">
-                      શું તમે આ નવી આઈટમ વેન્ડર લિસ્ટમાં ઉમેરવા માંગો છો?
+                      Do you want to add this new item to the vendor list?
                     </p>
                     <ul style="text-align:left;background:#F8FAFC;border:1px solid #CBD5E1;border-radius:8px;padding:8px 12px 8px 24px;margin:0 0 16px;max-height:150px;overflow:auto;">
                       ${listHtml}
                     </ul>
                     <div style="display:flex;gap:10px;justify-content:center;width:100%;">
-                      <button type="button" id="btnNewItemNo" style="background:#E2E8F0;color:#1E293B;flex:1;border-radius:10px;min-height:40px;font-size:12px;font-weight:700;">✕ No (ના)</button>
-                      <button type="button" id="btnNewItemYes" class="success" style="flex:1;border-radius:10px;min-height:40px;font-size:12px;font-weight:700;">✅ Yes (હા, ઉમેરો)</button>
+                      <button type="button" id="btnNewItemNo" style="background:#E2E8F0;color:#1E293B;flex:1;border-radius:10px;min-height:40px;font-size:12px;font-weight:700;">✕ No</button>
+                      <button type="button" id="btnNewItemYes" class="success" style="flex:1;border-radius:10px;min-height:40px;font-size:12px;font-weight:700;">✅ Yes (Add)</button>
                     </div>
                   </div>
                 `;
@@ -27786,7 +27843,7 @@ window.openMgSlipSplit = function(encodedData) {
           <h3 style="margin:0;color:#6D28D9;font-size:16px;">✂️ Split Guest Slip</h3>
           <button type="button" class="danger sm" onclick="document.getElementById('mgSlipSplitModal').remove()">✕ Close</button>
         </div>
-        <div style="font-size:12px;color:#475569;margin-bottom:8px;">દરેક Item સામે Slip No. મેન્યુઅલી લખો. એકસરખા Slip No. ધરાવતી Items એક જ Slip માં જશે. હાલનો નંબર રાખવો હોય તો એ જ રહેવા દો.</div>
+        <div style="font-size:12px;color:#475569;margin-bottom:8px;">Enter a Slip No. manually for each item. Items with the same Slip No. will be grouped into one slip. Leave the current number unchanged to keep it as is.</div>
         <div style="display:grid;grid-template-columns:1.5fr .55fr .7fr;gap:5px;padding:6px;background:#F1F5F9;font-size:11px;font-weight:800;"><div>Item</div><div style="text-align:center;">Qty</div><div>Slip No.</div></div>
         <div id="mgSlipSplitRows" style="max-height:55vh;overflow:auto;"></div>
         <div style="display:flex;gap:8px;margin-top:12px;">
@@ -28843,7 +28900,7 @@ window.openDuplicateReviewModal = function() {
                             
                             <!-- Translation Buttons (એકદમ કોમ્પેક્ટ) -->
                             <div style="display:flex; gap:4px; padding:6px; background:#F8FAFC; border-bottom:1px solid #E2E8F0; flex-shrink:0;">
-                                <button onclick="window.translateBroadcast('gu')" style="flex:1; padding:4px; font-size:10px; border-radius:4px; border:1px solid #0A56D0; background:#EFF6FF; color:#0A56D0; font-weight:bold;">અ ગુજરાતી</button>
+                                <button onclick="window.translateBroadcast('gu')" style="flex:1; padding:4px; font-size:10px; border-radius:4px; border:1px solid #0A56D0; background:#EFF6FF; color:#0A56D0; font-weight:bold;">Gujarati</button>
                                 <button onclick="window.translateBroadcast('hi')" style="flex:1; padding:4px; font-size:10px; border-radius:4px; border:1px solid #D97706; background:#FFFBEB; color:#D97706; font-weight:bold;">अ हिन्दी</button>
                                 <button onclick="window.translateBroadcast('en')" style="flex:1; padding:4px; font-size:10px; border-radius:4px; border:1px solid #10B981; background:#ECFDF5; color:#10B981; font-weight:bold;">A English</button>
                             </div>
@@ -37874,6 +37931,237 @@ table.pbr-delivery-tbl tr.pbr-total-row td {
     }
     #adminContent #employeeListContainer .employee-meta-line {
       font-size: 10px !important;
+    }
+  }
+</style>
+
+
+<style id="dau-v117-emp-compact-grid">
+  /* =====================================================================
+     Admin -> Manage Employees: Full-Detail Responsive Grid View (v1.0.119)
+     - #employeeListContainer stays display:block scroll container (no row collapse!)
+     - .emp-grid-wrap-v119 is the free-height CSS Grid inside the scroller
+     - Cards use height:auto; min-height:auto; max-height:none; so FULL employee
+       details (Photo, Name, VIP, Category/Dept, Location/Room, Pantry Boy,
+       Email/Phone, Checkbox) display cleanly with zero clipping or overlap.
+     ===================================================================== */
+  #adminContent #employeeListContainer {
+    display: block !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    padding: 10px !important;
+    background: #F8FAFC !important;
+    box-sizing: border-box !important;
+  }
+  #adminContent #employeeListContainer .emp-grid-wrap-v119 {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)) !important;
+    grid-auto-rows: auto !important;
+    gap: 12px !important;
+    align-items: stretch !important;
+    align-content: start !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    box-sizing: border-box !important;
+  }
+  #adminContent #employeeListContainer .emp-grid-wrap-v119 .employee-management-card.emp-grid-card-v117 {
+    display: grid !important;
+    grid-template-columns: 38px minmax(0, 1fr) 18px !important;
+    column-gap: 9px !important;
+    align-items: start !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    height: auto !important;
+    min-height: auto !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 10px 12px !important;
+    background: #FFFFFF !important;
+    border: 1px solid #CBD5E1 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    box-sizing: border-box !important;
+    overflow: visible !important;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+  }
+  #adminContent #employeeListContainer .emp-grid-wrap-v119 .employee-management-card.emp-grid-card-v117:hover {
+    border-color: #0A56D0 !important;
+  }
+  #adminContent #employeeListContainer .emp-grid-wrap-v119 .employee-management-card.emp-card-selected-v117 {
+    border-color: #0A56D0 !important;
+    background: #EFF6FF !important;
+  }
+  #adminContent #employeeListContainer .emp-grid-wrap-v119 .emp-card-photo-v118 {
+    display: flex !important;
+    align-items: flex-start !important;
+    justify-content: center !important;
+    padding-top: 2px !important;
+    margin: 0 !important;
+  }
+  #adminContent #employeeListContainer .emp-grid-wrap-v119 .emp-grid-card-v117 .employee-photo-compact,
+  #adminContent #employeeListContainer .emp-grid-wrap-v119 .emp-grid-card-v117 .employee-photo-placeholder {
+    width: 38px !important;
+    height: 38px !important;
+    min-width: 38px !important;
+    border-radius: 50% !important;
+    font-size: 16px !important;
+    margin: 0 !important;
+  }
+  #adminContent #employeeListContainer .emp-grid-wrap-v119 .emp-card-info-v118 {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 4px !important;
+    min-width: 0 !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+  #adminContent #employeeListContainer .emp-grid-wrap-v119 .emp-grid-card-v117 .employee-full-name {
+    display: block !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    font-size: 12.5px !important;
+    font-weight: 800 !important;
+    line-height: 1.3 !important;
+    color: #0F172A !important;
+    white-space: normal !important;
+    overflow: visible !important;
+    text-overflow: unset !important;
+    word-wrap: break-word !important;
+    overflow-wrap: anywhere !important;
+    word-break: break-word !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    text-align: left !important;
+    box-shadow: none !important;
+  }
+  #adminContent #employeeListContainer .emp-grid-wrap-v119 .emp-vip-tag-v117 {
+    display: inline-block !important;
+    color: #B45309 !important;
+    background: #FEF3C7 !important;
+    border: 1px solid #FDE68A !important;
+    font-size: 8.5px !important;
+    font-weight: 800 !important;
+    padding: 0 4px !important;
+    margin-left: 3px !important;
+    vertical-align: middle !important;
+    line-height: 1.35 !important;
+  }
+  #adminContent #employeeListContainer .emp-grid-wrap-v119 .emp-grid-card-v117 .employee-meta-line {
+    display: block !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    font-size: 10.5px !important;
+    line-height: 1.35 !important;
+    color: #1E293B !important;
+    white-space: normal !important;
+    overflow: visible !important;
+    text-overflow: unset !important;
+    word-wrap: break-word !important;
+    overflow-wrap: anywhere !important;
+    word-break: break-word !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  #adminContent #employeeListContainer .emp-grid-wrap-v119 .emp-cat-dept-v117 {
+    color: #334155 !important;
+  }
+  #adminContent #employeeListContainer .emp-grid-wrap-v119 .emp-grid-card-v117 .emp-contact-line-v116 {
+    font-size: 10px !important;
+    color: #0A56D0 !important;
+    font-weight: 600 !important;
+  }
+  #adminContent #employeeListContainer .emp-grid-wrap-v119 .emp-card-chk-v117 {
+    display: flex !important;
+    align-items: flex-start !important;
+    justify-content: center !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    width: 18px !important;
+  }
+  #adminContent #employeeListContainer .emp-grid-wrap-v119 .emp-card-chk-v117 input.employeeCheckbox {
+    width: 17px !important;
+    height: 17px !important;
+    min-height: 17px !important;
+    margin: 2px 0 0 !important;
+    cursor: pointer;
+  }
+
+  /* Tablet & Wide Mobile (520px – 899px): 3 equal-height cards per row */
+  @media (min-width: 520px) and (max-width: 899px) {
+    #adminContent #employeeListContainer {
+      padding: 8px !important;
+    }
+    #adminContent #employeeListContainer .emp-grid-wrap-v119 {
+      grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+      gap: 8px !important;
+    }
+    #adminContent #employeeListContainer .emp-grid-wrap-v119 .employee-management-card.emp-grid-card-v117 {
+      grid-template-columns: 30px minmax(0, 1fr) 16px !important;
+      column-gap: 7px !important;
+      padding: 8px 9px !important;
+    }
+    #adminContent #employeeListContainer .emp-grid-wrap-v119 .emp-grid-card-v117 .employee-photo-compact,
+    #adminContent #employeeListContainer .emp-grid-wrap-v119 .emp-grid-card-v117 .employee-photo-placeholder {
+      width: 30px !important;
+      height: 30px !important;
+      min-width: 30px !important;
+      font-size: 14px !important;
+    }
+  }
+
+  /* Mobile (< 520px): 2 equal-height cards side-by-side */
+  @media (max-width: 519px) {
+    #adminContent #employeeListContainer {
+      padding: 6px 5px 24px !important;
+    }
+    #adminContent #employeeListContainer .emp-grid-wrap-v119 {
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      gap: 6px !important;
+    }
+    #adminContent #employeeListContainer .emp-grid-wrap-v119 .employee-management-card.emp-grid-card-v117 {
+      grid-template-columns: 26px minmax(0, 1fr) 16px !important;
+      column-gap: 6px !important;
+      padding: 7px 8px !important;
+    }
+    #adminContent #employeeListContainer .emp-grid-wrap-v119 .emp-card-info-v118 {
+      gap: 3px !important;
+    }
+    #adminContent #employeeListContainer .emp-grid-wrap-v119 .emp-grid-card-v117 .employee-photo-compact,
+    #adminContent #employeeListContainer .emp-grid-wrap-v119 .emp-grid-card-v117 .employee-photo-placeholder {
+      width: 26px !important;
+      height: 26px !important;
+      min-width: 26px !important;
+      font-size: 12px !important;
+    }
+    #adminContent #employeeListContainer .emp-grid-wrap-v119 .emp-grid-card-v117 .employee-full-name {
+      font-size: 11px !important;
+      line-height: 1.25 !important;
+    }
+    #adminContent #employeeListContainer .emp-grid-wrap-v119 .emp-grid-card-v117 .employee-meta-line {
+      font-size: 9.2px !important;
+      line-height: 1.3 !important;
+    }
+    #adminContent #employeeListContainer .emp-grid-wrap-v119 .emp-grid-card-v117 .emp-contact-line-v116 {
+      font-size: 8.5px !important;
+    }
+    #adminContent #employeeListContainer .emp-grid-wrap-v119 .emp-card-chk-v117 {
+      width: 16px !important;
+    }
+    #adminContent #employeeListContainer .emp-grid-wrap-v119 .emp-card-chk-v117 input.employeeCheckbox {
+      width: 15px !important;
+      height: 15px !important;
+      min-height: 15px !important;
     }
   }
 </style>
