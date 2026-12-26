@@ -6,7 +6,7 @@
     <meta http-equiv="Expires" content="0" />
 <script>
     // ⚠️ જ્યારે પણ તમે ગિટહબ પર નવો કોડ નાખો, ત્યારે આ વર્ઝન નંબર બદલી નાખવો (દા.ત. 1.0.109 થી 1.0.110)
-    const APP_VERSION = "1.0.124";
+    const APP_VERSION = "1.0.127";
     (function() {
         const clearAllBrowserCaches = async () => {
             try {
@@ -3600,6 +3600,17 @@
             }
 
             window.DAU_SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+            window.formatDateDMYShortDay = function(year, month, day) {
+                const y = Number(year), m = Number(month), d = Number(day);
+                if (!y || !m || !d) return '';
+                const dObj = new Date(y, m - 1, d);
+                if (isNaN(dObj.getTime())) return '';
+                const dd = String(d).padStart(2, '0');
+                const mm = String(m).padStart(2, '0');
+                const dayShort = dObj.toLocaleDateString('en-US', { weekday: 'short' });
+                return `${dd}/${mm}/${y} (${dayShort})`;
+            };
 
             window.formatFullDateWithDay = function(year, month, day) {
                 const y = Number(year), m = Number(month), d = Number(day);
@@ -8449,11 +8460,7 @@
                     <div class="wt-brand-group">
                       <h3 class="wt-page-title">👷 Workers Tea <span id="wtActiveDeptBadge" class="wt-dept-badge">${activeDept === 'All' ? 'All Departments' : activeDept}</span> <span id="wtMonthLockBadge" class="wt-lock-pill">🔒 Locked</span></h3>
                     </div>
-                    <div class="wt-kpi-strip">
-                      <span class="wt-kpi-chip">Tea <b id="wtKpiTea">0</b></span>
-                      <span class="wt-kpi-chip">Coffee <b id="wtKpiCoffee">0</b></span>
-                      <span class="wt-kpi-chip grand">Total <b id="wtKpiTotal">0</b></span>
-                    </div>
+                    <!-- Top duplicate Tea/Coffee/Total strip removed (MONTH TOTAL & GRAND TOTAL shown at bottom) -->
                     <div class="wt-month-box">
                       <button type="button" class="wt-month-nav" onclick="window.wtShiftMonth(-1)" title="Previous Month">‹</button>
                       <input type="month" id="workersTeaMonthPicker" value="${currentMonth}" aria-label="Select Month">
@@ -9686,8 +9693,11 @@
                 // Daily Tea Entry માં Cross-Pantry Approval / Waiting for Approval વિભાગ બતાવો.
                 if (typeof window.updateCrossServeAlerts === 'function') window.updateCrossServeAlerts();
 
-                // શરૂઆતમાં તારીખ સેટ કરવા માટે
-                setTimeout(window.updateDailyCustomDisplay, 50);
+                // શરૂઆતમાં તારીખ અને ટોપ હેડર સેટ કરવા માટે
+                setTimeout(() => {
+                    window.updateDailyCustomDisplay();
+                    if (typeof window.syncPantryEntryTopHeader === 'function') window.syncPantryEntryTopHeader('name');
+                }, 50);
 
                 let currentMode = 'name';
 
@@ -9737,6 +9747,7 @@
                         const dVal = inpDaily.value;
                         if(dVal) inpMonthly.value = dVal.substring(0, 7);
                     }
+                    if (typeof window.syncPantryEntryTopHeader === 'function') window.syncPantryEntryTopHeader(mode);
                     renderBeverageModeContent(mode);
                 }
                 
@@ -16090,7 +16101,7 @@ window.generateExecSummaryReport = function(isExcel, inlineTargetId = null) {
 
                     <!-- TABLE 1: 4 MAIN REFRESHMENT TOTAL HEADINGS (EXACT WORDINGS) + SPECIAL CATEGORIES -->
                     <div class="r6-table-wrap">
-                      <table class="r6-sheet-table">
+                      <table class="r6-sheet-table r6-kpi-table ${months.length === 1 ? 'r6-single-month' : 'r6-multi-month'}">
                         <thead>
                           <tr class="r6-sec-banner"><th colspan="${colSpanAll}">A. Refreshments for meetings – number of arrangements</th></tr>
                           <tr class="r6-col-hdr">
@@ -16140,8 +16151,8 @@ window.generateExecSummaryReport = function(isExcel, inlineTargetId = null) {
                     </div>
 
                     <!-- TABLE 2: EVENT MANAGEMENT SUPPORT – EVENTS SUPPORTED BY CATEGORY (12 EXACT KPI ROWS) -->
-                    <div class="r6-table-wrap" style="margin-top:12px;">
-                      <table class="r6-sheet-table">
+                    <div class="r6-table-wrap r6-table-wrap-t2" style="margin-top:12px;">
+                      <table class="r6-sheet-table r6-kpi-table ${months.length === 1 ? 'r6-single-month' : 'r6-multi-month'}">
                         <thead>
                           <tr class="r6-sec-banner"><th colspan="${colSpanAll}">Events supported by category (count per month) — Event Management Support</th></tr>
                           <tr class="r6-col-hdr">
@@ -22090,14 +22101,15 @@ window.recalcAdminLiveGridTotals = function() {
 
                     rowCounts.forEach((v, idx) => { colSums[idx] += v; });
 
+                    const formattedDateDay = window.formatDateDMYShortDay ? window.formatDateDMYShortDay(yy, mm, d) : dateStr;
                     tbodyHtml += `
                         <tr>
-                            <td class="pbr-dt-cell">${window.formatDateTwoLineHtml(yy, mm, d)}</td>
+                            <td class="pbr-dt-cell r34-dt-cell">${formattedDateDay}</td>
                             ${rowCounts.map(v => `<td>${v || '-'}</td>`).join('')}
                         </tr>
                     `;
 
-                    excelData.push([window.formatDateTwoLineText(yy, mm, d)].concat(rowCounts.map(v => v || 0)));
+                    excelData.push([formattedDateDay].concat(rowCounts.map(v => v || 0)));
                 }
 
                 tbodyHtml += `
@@ -22113,14 +22125,15 @@ window.recalcAdminLiveGridTotals = function() {
                     const wb = XLSX.utils.book_new();
                     const ws = XLSX.utils.aoa_to_sheet(excelData);
                     ws['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: beverageCols.length } }];
+                    ws['!cols'] = [{ wch: 19 }, ...beverageCols.map(() => ({ wch: 12 }))];
                     XLSX.utils.book_append_sheet(wb, ws, "Delivery Report");
                     const safeFileLabel = String(pantryName || 'All').replace(/[^a-zA-Z0-9_-]+/g, '_').replace(/^_+|_+$/g, '');
                     window.pantryDownloadExcelFile(wb, `Delivery_Report_${type}_${safeFileLabel}_${month}.xlsx`);
                     return;
                 }
 
-                const dateColPct = 22;
-                const bevColPct = beverageCols.length ? ((100 - dateColPct) / beverageCols.length).toFixed(2) : 78;
+                const dateColPct = window.innerWidth < 900 ? 29 : 25;
+                const bevColPct = beverageCols.length ? ((100 - dateColPct) / beverageCols.length).toFixed(2) : (100 - dateColPct);
                 const colgroupHtml = `<colgroup><col style="width:${dateColPct}%">${beverageCols.map(() => `<col style="width:${bevColPct}%">`).join('')}</colgroup>`;
                 const headerCellsHtml = beverageCols.map(col => `<th>${safeStr(col)}</th>`).join('');
 
@@ -25287,7 +25300,7 @@ window.renderMeetingsGuestsUI = function(containerId, currentRole) {
                         .mg-toolbar-row button,.mg-toolbar-row label { min-width:0 !important; min-height:34px !important; height:34px !important; padding:4px 6px !important; font-size:11px !important; border-radius:7px !important; white-space:nowrap !important; }
                         .mg-category-selector-row { grid-column:2; grid-row:1; min-width:0; margin:0 !important; padding:4px 7px !important; gap:5px !important; }
                         .mg-category-selector-row select { flex:1; min-width:0; width:100%; }
-                        .mg-category-selector-row span { display:none; }
+                        .mg-category-selector-row > span { display:none; }
                         .mg-grid-panel { grid-column:1 / -1; grid-row:2; min-height:0 !important; }
                         /* Desktop: compact grid, all meeting rows visible without inner scrolling. */
                         .mg-grid-viewport { overflow:hidden !important; min-height:0 !important; overscroll-behavior:contain; }
@@ -25997,12 +26010,12 @@ window.renderMeetingsGuestsUI = function(containerId, currentRole) {
                         const hiddenEl = document.getElementById('mgSubCategory');
                         const lblEl = document.getElementById('mgSubCategoryBtnLabel');
                         const btnEl = document.getElementById('mgSubCategoryBtn');
-                        if (hiddenEl) hiddenEl.value = finalArr.join(', ');
+                        const displayVal = finalArr.join(', ');
+                        if (hiddenEl) hiddenEl.value = displayVal;
                         if (lblEl) {
-                            if (finalArr.length <= 2) lblEl.textContent = finalArr.join(', ');
-                            else lblEl.textContent = `${finalArr.length} Selected`;
+                            lblEl.textContent = displayVal || 'Select Sub Category...';
                         }
-                        if (btnEl) btnEl.title = 'Sub Cat: ' + finalArr.join(', ');
+                        if (btnEl) btnEl.title = 'Sub Cat: ' + (displayVal || 'Select Sub Category...');
                         if (!skipDraftSave && typeof window.saveMgFormDraft === 'function') window.saveMgFormDraft();
                     };
 
@@ -26215,6 +26228,9 @@ window.renderMeetingsGuestsUI = function(containerId, currentRole) {
                         }
                         if (window.calcMgGrandTotal) window.calcMgGrandTotal();
                     } else {
+                        if (typeof window.setMgFormSubCategories === 'function') {
+                            window.setMgFormSubCategories(['Tea, Coffee & Snacks'], true);
+                        }
                         for(let i=0; i<initialMgColumns; i++) { window.addMgRow(); }
                     }
                     const mgLayoutEl = container.querySelector('.mg-form-layout');
@@ -30191,10 +30207,60 @@ window.openDuplicateReviewModal = function() {
                 globalBack.textContent = '←';
                 globalBack.style.display = 'none';
                 pantryScreen.appendChild(globalBack);
+
+                // Top Header Bar beside Menu (☰) & Back (←) for Daily/Monthly Entry & Cover Duty
+                const prevTopBar = document.getElementById('pantryEntryTopHeaderBar');
+                if (prevTopBar) prevTopBar.remove();
+                const entryTopBar = document.createElement('div');
+                entryTopBar.id = 'pantryEntryTopHeaderBar';
+                entryTopBar.className = 'pantry-entry-top-bar-v126';
+                entryTopBar.innerHTML = `
+                  <span id="pantryEntryHeaderTitle" class="petb-title">Daily Entry</span>
+                  <span id="pantryEntryHeaderUser" class="petb-user" title="${safeStr(currentUser?.name || 'Pantry Boy')}">👨‍🍳 ${safeStr(currentUser?.name || 'Pantry Boy')}</span>
+                `;
+                pantryScreen.appendChild(entryTopBar);
+
+                window.syncPantryEntryTopHeader = function(mode) {
+                    const bar = document.getElementById('pantryEntryTopHeaderBar');
+                    const titleEl = document.getElementById('pantryEntryHeaderTitle');
+                    const userEl = document.getElementById('pantryEntryHeaderUser');
+                    const pbName = safeStr(currentUser?.name || 'Pantry Boy');
+
+                    if (mode === 'cover_duty' || activePantryTab === 'cross_serve') {
+                        if (titleEl) titleEl.textContent = '🔄 Cover Duty / Proxy Entry';
+                        if (userEl) userEl.style.display = 'none';
+                        if (bar) {
+                            bar.classList.add('is-cover-duty-bar');
+                            bar.classList.add('has-back-btn');
+                        }
+                        const pcBrand = document.querySelector('#pantryScreen > .top-header .brand');
+                        if (pcBrand) {
+                            pcBrand.innerHTML = `🔄 <span>Cover Duty / Proxy Entry</span> <small style="font-weight:700;color:#475569;margin-left:6px;">· 👨‍🍳 ${pbName}</small>`;
+                        }
+                        return;
+                    }
+
+                    const headingText = mode === 'date' ? 'Monthly Entry' : (mode === 'name' ? 'Daily Entry' : 'Daily / Monthly Entry');
+                    if (titleEl) titleEl.textContent = headingText;
+                    if (userEl) {
+                        userEl.style.display = '';
+                        userEl.textContent = '👨‍🍳 ' + pbName;
+                        userEl.title = 'Pantry Boy: ' + pbName;
+                    }
+                    if (bar) {
+                        bar.classList.remove('is-cover-duty-bar');
+                        bar.classList.add('has-back-btn');
+                    }
+                    const pcBrand = document.querySelector('#pantryScreen > .top-header .brand');
+                    if (pcBrand && activePantryTab === 'serve') {
+                        pcBrand.innerHTML = `☕ <span>${headingText}</span> <small style="font-weight:700;color:#475569;margin-left:6px;">· 👨‍🍳 ${pbName}</small>`;
+                    }
+                };
                 window.pushPantryPageHistory = function(tab, state) {
                     window.pantryPageHistory = window.pantryPageHistory || [];
                     window.pantryPageHistory.push({ tab: tab, state: state || {} });
                     globalBack.style.display = 'inline-flex';
+                    if (typeof window.syncPantryEntryTopHeader === 'function') window.syncPantryEntryTopHeader();
                 };
                 window.handlePantrySmartBack = function() {
                     const previous = (window.pantryPageHistory || []).pop();
@@ -30833,15 +30899,13 @@ window.openDuplicateReviewModal = function() {
 
                 container.innerHTML = `
                     <style>
-                        .cd-shell-v120{display:flex;flex-direction:column;flex:1;height:100%;min-height:0;position:relative;padding-bottom:42px;overflow:hidden;box-sizing:border-box;background:#F8FAFC}
-                        .cd-top-bar-v120{display:flex;align-items:center;justify-content:space-between;gap:5px;padding:4px 7px;background:#EFF6FF;border:1px solid #BFDBFE;border-radius:7px;margin-bottom:3px;flex:0 0 auto;flex-wrap:nowrap}
-                        .cd-title-v120{font-size:12px;font-weight:800;color:#0A56D0;display:flex;align-items:center;gap:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-                        .cd-top-btns{display:flex;align-items:center;gap:4px;flex-shrink:0}
-                        .cd-top-btns button{min-height:25px!important;height:25px!important;padding:0 8px!important;border-radius:6px!important;font-size:10px!important;font-weight:800!important;white-space:nowrap;margin:0!important}
+                        .cd-shell-v120{display:flex;flex-direction:column;flex:1;height:100%;min-height:0;position:relative;padding-top:0!important;padding-bottom:42px;overflow:hidden;box-sizing:border-box;background:#F8FAFC}
                         #cdIncomingBanner{display:none;align-items:center;justify-content:space-between;gap:6px;padding:3px 7px;margin-bottom:3px;background:#FEF2F2;border:1px solid #FCA5A5;border-radius:6px;color:#991B1B;font-size:10px;font-weight:700;flex:0 0 auto;white-space:nowrap;overflow:hidden}
-                        .cd-req-bar-v120{display:grid!important;grid-template-columns:1.25fr 1fr auto;align-items:center;gap:4px;padding:3px 5px;background:#FFFFFF;border:1px solid #CBD5E1;border-radius:7px;margin-bottom:3px;flex:0 0 auto;box-sizing:border-box}
-                        .cd-req-bar-v120 select,.cd-req-bar-v120 input{width:100%!important;min-width:0!important;height:26px!important;min-height:26px!important;margin:0!important;padding:1px 5px!important;font-size:10px!important;border:1px solid #CBD5E1!important;border-radius:5px!important;box-sizing:border-box}
-                        .cd-req-bar-v120 .cd-req-send-btn{min-height:26px!important;height:26px!important;padding:0 9px!important;border-radius:5px!important;background:#0A56D0!important;color:#fff!important;font-size:10px!important;font-weight:800!important;white-space:nowrap;margin:0!important}
+                        .cd-req-bar-v120{display:grid!important;grid-template-columns:minmax(0,1.2fr) minmax(0,1.02fr) auto auto auto;align-items:center;gap:4px;padding:4px 5px;background:#FFFFFF;border:1px solid #CBD5E1;border-radius:7px;margin-bottom:3px;flex:0 0 auto;box-sizing:border-box;width:100%}
+                        .cd-req-bar-v120 select,.cd-req-bar-v120 input{width:100%!important;min-width:0!important;height:27px!important;min-height:27px!important;margin:0!important;padding:1px 5px!important;font-size:10px!important;border:1px solid #CBD5E1!important;border-radius:5px!important;box-sizing:border-box}
+                        .cd-req-bar-v120 .cd-req-send-btn{min-height:27px!important;height:27px!important;padding:0 9px!important;border-radius:5px!important;background:#0A56D0!important;color:#fff!important;font-size:10px!important;font-weight:800!important;white-space:nowrap;margin:0!important}
+                        .cd-req-bar-v120 .cd-reqs-btn{min-height:27px!important;height:27px!important;padding:0 8px!important;border-radius:5px!important;background:#EFF6FF!important;color:#0A56D0!important;border:1px solid #93C5FD!important;font-size:10px!important;font-weight:800!important;white-space:nowrap;margin:0!important}
+                        .cd-req-bar-v120 .cd-submit-btn{min-height:27px!important;height:27px!important;padding:0 9px!important;border-radius:5px!important;background:#10B981!important;color:#fff!important;border:0!important;font-size:10px!important;font-weight:800!important;white-space:nowrap;margin:0!important}
                         .cd-status-strip{font-size:9.5px;font-weight:700;padding:2px 7px;border-radius:5px;margin-bottom:3px;flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:5px;background:#FFFBEB;border:1px solid #FDE68A;color:#92400E;white-space:nowrap;overflow:hidden;cursor:pointer}
                         .cd-status-strip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1}
                         .cd-status-strip.has-approved{background:#ECFDF5;border-color:#A7F3D0;color:#065F46}
@@ -30868,13 +30932,10 @@ window.openDuplicateReviewModal = function() {
                         #csGridScroller .l-cell.cd-cell-draft{background:#DBEAFE!important;color:#1D4ED8!important;border:1px dashed #3B82F6}
                         #csGridScroller .fill-handle{display:none!important}
                         @media(max-width:899px){
-                            .cd-shell-v120{padding-top:34px!important;padding-bottom:40px!important}
-                            .cd-top-bar-v120{padding:3px 5px;margin-bottom:3px}
-                            .cd-title-v120{font-size:11px}
-                            .cd-top-btns button{height:24px!important;min-height:24px!important;padding:0 6px!important;font-size:9.5px!important}
-                            .cd-req-bar-v120{grid-template-columns:1.15fr 0.95fr auto!important;gap:3px!important;padding:3px 4px!important;margin-bottom:3px!important}
-                            .cd-req-bar-v120 select,.cd-req-bar-v120 input{height:25px!important;min-height:25px!important;font-size:9px!important;padding:1px 3px!important}
-                            .cd-req-bar-v120 .cd-req-send-btn{height:25px!important;min-height:25px!important;padding:0 6px!important;font-size:9px!important}
+                            .cd-shell-v120{padding-top:2px!important;padding-bottom:40px!important}
+                            .cd-req-bar-v120{grid-template-columns:minmax(0,1.08fr) minmax(0,0.96fr) auto auto auto!important;gap:2.5px!important;padding:3px!important;margin-bottom:3px!important}
+                            .cd-req-bar-v120 select,.cd-req-bar-v120 input{height:25px!important;min-height:25px!important;font-size:8.2px!important;padding:1px 2px!important}
+                            .cd-req-bar-v120 .cd-req-send-btn,.cd-req-bar-v120 .cd-reqs-btn,.cd-req-bar-v120 .cd-submit-btn{height:25px!important;min-height:25px!important;padding:0 4.5px!important;font-size:8.2px!important;letter-spacing:-0.15px!important}
                             .cd-status-strip{font-size:8.5px!important;padding:2px 5px!important;margin-bottom:3px!important}
                             #csFilterBar{grid-template-columns:18px 1.02fr 18px 0.88fr 0.92fr 0.78fr 1.15fr!important;gap:2px!important;padding:3px!important;margin-bottom:3px!important}
                             #csFilterBar .cd-mnav-btn{width:18px!important;min-width:18px!important;height:25px!important;min-height:25px!important;font-size:9px!important}
@@ -30884,14 +30945,6 @@ window.openDuplicateReviewModal = function() {
                         }
                     </style>
                     <div class="cd-shell-v120">
-                        <div class="cd-top-bar-v120">
-                            <div class="cd-title-v120">🔄 Cover Duty / Proxy Entry</div>
-                            <div class="cd-top-btns">
-                                <button type="button" onclick="window.openCoverDutyRequestsModal()" style="background:#FFFFFF!important;color:#0A56D0!important;border:1px solid #93C5FD!important;">📥 Requests <span id="cdReqBtnBadge" style="display:none;margin-left:3px;background:#DC2626;color:#fff;padding:0 5px;border-radius:999px;font-size:9px;">0</span></button>
-                                <button type="button" id="csSendDraftBtn" onclick="window.submitCoverDutyDrafts()" style="background:#10B981!important;color:#fff!important;border:0!important;">💾 Submit (0)</button>
-                            </div>
-                        </div>
-
                         <div id="cdIncomingBanner"></div>
 
                         <div class="cd-req-bar-v120">
@@ -30900,7 +30953,9 @@ window.openDuplicateReviewModal = function() {
                                 ${otherPantryStaff.map(p => `<option value="${p.id}">👨‍🍳 ${safeStr(p.name)}${p.onLeave ? ' (Leave)' : ''}</option>`).join('')}
                             </select>
                             <input type="date" id="cdReqDateInput" value="${todayYMD}" aria-label="Cover Duty Date">
-                            <button type="button" class="cd-req-send-btn" onclick="window.sendCoverDutyAccessRequest()">📨 Request</button>
+                            <button type="button" class="cd-req-send-btn" onclick="window.sendCoverDutyAccessRequest()">Request</button>
+                            <button type="button" class="cd-reqs-btn" onclick="window.openCoverDutyRequestsModal()">Requests<span id="cdReqBtnBadge" style="display:none;margin-left:2px;background:#DC2626;color:#fff;padding:0 4px;border-radius:999px;font-size:8px;">0</span></button>
+                            <button type="button" id="csSendDraftBtn" class="cd-submit-btn" onclick="window.submitCoverDutyDrafts()">Submit (0)</button>
                         </div>
 
                         <div id="cdStatusStrip" class="cd-status-strip" title="Tap to hide/show notice" onclick="this.classList.add('is-collapsed')"><span>🔒 All dates locked — Request Cover Duty &amp; wait for Accept.</span><small style="opacity:.7;font-size:9px;flex-shrink:0;">✕</small></div>
@@ -30932,6 +30987,7 @@ window.openDuplicateReviewModal = function() {
                     </div>
                 `;
 
+                if (typeof window.syncPantryEntryTopHeader === 'function') window.syncPantryEntryTopHeader('cover_duty');
                 window.updateCoverDutyBadgesUI();
                 window.openCrossServeLiveGrid();
             };
@@ -31026,7 +31082,7 @@ window.openDuplicateReviewModal = function() {
                 if(!emps.length) {
                     wrapper.innerHTML = `<div style="flex:1;display:flex;justify-content:center;align-items:center;text-align:center;padding:20px;color:#475569;font-weight:700;font-size:12px;">No employees found for this filter / search.</div>`;
                     const sendBtn = document.getElementById('csSendDraftBtn');
-                    if (sendBtn) sendBtn.textContent = `💾 Submit (${Object.keys(window.crossServeDrafts || {}).length})`;
+                    if (sendBtn) sendBtn.textContent = `Submit (${Object.keys(window.crossServeDrafts || {}).length})`;
                     return;
                 }
 
@@ -31122,7 +31178,7 @@ window.openDuplicateReviewModal = function() {
                 wrapper.innerHTML = htmlArr.join('');
 
                 const sendBtn = document.getElementById('csSendDraftBtn');
-                if (sendBtn) sendBtn.textContent = `💾 Submit (${Object.keys(window.crossServeDrafts || {}).length})`;
+                if (sendBtn) sendBtn.textContent = `Submit (${Object.keys(window.crossServeDrafts || {}).length})`;
 
                 if (typeof window.syncMonthlyStickyHeaders === 'function') {
                     window.syncMonthlyStickyHeaders('csGridScroller');
@@ -31246,7 +31302,7 @@ window.openDuplicateReviewModal = function() {
                         cellEl.innerHTML = '-';
                     }
                     const sendBtn = document.getElementById('csSendDraftBtn');
-                    if (sendBtn) sendBtn.textContent = `💾 Submit (${Object.keys(window.crossServeDrafts || {}).length})`;
+                    if (sendBtn) sendBtn.textContent = `Submit (${Object.keys(window.crossServeDrafts || {}).length})`;
                     return;
                 }
 
@@ -32010,42 +32066,37 @@ window.openDuplicateReviewModal = function() {
                     return `${a.holderName} ${a.holderSub} ${itemNames}`.toLowerCase().includes(q);
                 });
                 return `
-                  <div class="cr-kpi-grid">
-                    <div class="cr-kpi blue"><small>Total Crockery</small><b>${sum.totalMaster}</b><span>${sum.items.length} Item Types</span></div>
-                    <div class="cr-kpi teal"><small>With Pantry Boys</small><b>${sum.pantryAllotted}</b><span>${sum.allots.filter(a=>a.holderType!=='office').length} Staff</span></div>
-                    <div class="cr-kpi amber"><small>In Offices / Rooms</small><b>${sum.officeAllotted}</b><span>${sum.allots.filter(a=>a.holderType==='office').length} Locations</span></div>
-                    <div class="cr-kpi red"><small>Broken / Lost</small><b>${sum.totalBroken}</b><span>${sum.breaks.length} Reports</span></div>
-                  </div>
                   <div class="cr-filter-bar">
                     <select id="crDashTypeFilter" onchange="window.crFilterDashboard()">
                       <option value="all" ${filterVal==='all'?'selected':''}>All Holders</option>
-                      <option value="pantry" ${filterVal==='pantry'?'selected':''}>👨‍🍳 Pantry Boys Only</option>
-                      <option value="office" ${filterVal==='office'?'selected':''}>🏢 Offices / Rooms Only</option>
+                      <option value="pantry" ${filterVal==='pantry'?'selected':''}>Pantry Boys Only</option>
+                      <option value="office" ${filterVal==='office'?'selected':''}>Offices / Rooms Only</option>
                     </select>
-                    <input type="search" id="crDashSearch" value="${crEsc(searchVal)}" placeholder="🔍 Search Pantry Boy, Office or Item..." oninput="window.crFilterDashboard()">
+                    <input type="search" id="crDashSearch" value="${crEsc(searchVal)}" placeholder="Search Pantry Boy, Office or Item..." oninput="window.crFilterDashboard()">
                   </div>
                   <div class="cr-cards-grid">
                     ${allots.length ? allots.map(a => {
-                        const chips = Object.entries(a.items || {})
+                        const rows = Object.entries(a.items || {})
                             .filter(([, qty]) => Number(qty) > 0)
                             .map(([iid, qty]) => {
                                 const it = (crockeryItems || {})[iid];
-                                return `<span class="cr-item-chip">${crEsc(it?.name || iid)} <b>${qty}</b></span>`;
+                                return `<tr><td class="cr-clean-name">${crEsc(it?.name || iid)}</td><td class="cr-clean-qty">${qty} ${crEsc(it?.unit || 'Pcs')}</td></tr>`;
                             }).join('');
-                        const holderBrk = sum.breaks.filter(b => b.holderKey === a.id).reduce((s, b) => s + (Number(b.qty) || 0), 0);
                         return `
                           <div class="cr-holder-card ${a.holderType === 'office' ? 'office' : 'pantry'}">
                             <div class="cr-hc-top">
                               <div>
-                                <span class="cr-badge ${a.holderType === 'office' ? 'office' : 'pantry'}">${a.holderType === 'office' ? '🏢 Office' : '👨‍🍳 Pantry Boy'}</span>
+                                <span class="cr-badge ${a.holderType === 'office' ? 'office' : 'pantry'}">${a.holderType === 'office' ? 'Office / Room' : 'Pantry Boy'}</span>
                                 <strong>${crEsc(a.holderName)}</strong>
                               </div>
-                              <div class="cr-hc-tot"><b>${a.totalQty || 0}</b><small>Pcs</small></div>
                             </div>
-                            <div class="cr-chip-wrap">${chips || '<span style="color:#94A3B8;font-size:11px;">No items currently allotted</span>'}</div>
-                            ${holderBrk > 0 ? `<div class="cr-hc-foot">⚠️ Broken/Lost so far: <b>${holderBrk}</b></div>` : ''}
+                            ${rows ? `
+                              <table class="cr-clean-tbl">
+                                <thead><tr><th>Item Name</th><th style="width:96px;text-align:right;">Quantity</th></tr></thead>
+                                <tbody>${rows}</tbody>
+                              </table>` : '<div class="cr-empty-box" style="padding:10px;">No items currently allotted.</div>'}
                           </div>`;
-                    }).join('') : '<div class="cr-empty-box">🍽️ No crockery allotments found yet. Use the <b>Items</b> &amp; <b>Allotment</b> tabs to start!</div>'}
+                    }).join('') : '<div class="cr-empty-box">No crockery stock allotted yet. Use the <b>Items</b> &amp; <b>Allotment</b> tabs to add and assign items.</div>'}
                   </div>`;
             }
 
@@ -32079,6 +32130,8 @@ window.openDuplicateReviewModal = function() {
                 const venues = typeof window.getUniqueVenueList === 'function' ? window.getUniqueVenueList(true) : (venueList || []);
                 const todayYMD = new Date().toISOString().split('T')[0];
 
+                if (crockeryAdminTab === 'breakage') crockeryAdminTab = 'report_breakage';
+
                 let tabBody = '';
                 if (crockeryAdminTab === 'dashboard' || isSeniorLimited) {
                     tabBody = `<div id="crDashDynamicBody">${crRenderStockDashboardHtml(sum, 'all', '')}</div>`;
@@ -32086,14 +32139,14 @@ window.openDuplicateReviewModal = function() {
                     tabBody = `
                       <div class="cr-card">
                         <div class="cr-card-head">
-                          <b>➕ Add / Edit Crockery Item</b>
+                          <b>Add / Edit Crockery Item</b>
                           <button type="button" class="cr-auto-btn" onclick="window.crAutoGenerateStandardItems()">⚡ Auto-Generate Standard List</button>
                         </div>
                         <div class="cr-form-grid">
                           <div><label>Item Name</label><input id="crItemNameInp" type="text" placeholder="e.g. Tea Cup, Tray, Thermos..."></div>
                           <div><label>Category</label><select id="crItemCatInp"><option>Tea &amp; Coffee</option><option>Cutlery</option><option>Serving</option><option>Glassware</option><option>Flasks &amp; Kettles</option><option>Plates &amp; Bowls</option><option>Other</option></select></div>
                           <div><label>Unit</label><input id="crItemUnitInp" type="text" value="Pcs" placeholder="Pcs / Set"></div>
-                          <div><label>Total Stock</label><input id="crItemStockInp" type="number" min="0" placeholder="0"></div>
+                          <div><label>Quantity</label><input id="crItemStockInp" type="number" min="0" placeholder="0"></div>
                           <div class="cr-form-acts">
                             <button type="button" id="crItemSaveBtn" class="success" onclick="window.crSaveItemForm()">➕ Add Item</button>
                             <button type="button" id="crItemCancelBtn" style="display:none;background:#64748B;color:#fff;" onclick="window.crCancelEditItem()">Cancel</button>
@@ -32102,7 +32155,7 @@ window.openDuplicateReviewModal = function() {
                       </div>
                       <div class="cr-tbl-wrap">
                         <table class="cr-tbl">
-                          <thead><tr><th>#</th><th>Item Name</th><th>Category</th><th>Unit</th><th>Master Stock</th><th>Allotted</th><th>In Store</th><th>Actions</th></tr></thead>
+                          <thead><tr><th>#</th><th>Item Name</th><th>Category</th><th>Quantity</th><th>Allotted</th><th>In Store</th><th>Actions</th></tr></thead>
                           <tbody>
                             ${sum.items.length ? sum.items.map((it, idx) => {
                                 const al = sum.allottedByItem[it.id] || 0;
@@ -32111,8 +32164,7 @@ window.openDuplicateReviewModal = function() {
                                   <td>${idx + 1}</td>
                                   <td style="text-align:left;font-weight:800;">${crEsc(it.name)}</td>
                                   <td>${crEsc(it.category || '-')}</td>
-                                  <td>${crEsc(it.unit || 'Pcs')}</td>
-                                  <td style="font-weight:800;color:#0A56D0;">${Number(it.totalStock) || 0}</td>
+                                  <td style="font-weight:800;color:#0A56D0;">${Number(it.totalStock) || 0} ${crEsc(it.unit || 'Pcs')}</td>
                                   <td style="font-weight:700;color:#047857;">${al}</td>
                                   <td style="font-weight:700;color:#475569;">${st}</td>
                                   <td style="white-space:nowrap;">
@@ -32120,20 +32172,20 @@ window.openDuplicateReviewModal = function() {
                                     <button type="button" class="cr-mini-dl" onclick="window.crDeleteItem('${it.id}')">🗑</button>
                                   </td>
                                 </tr>`;
-                            }).join('') : '<tr><td colspan="8" style="padding:18px;color:#64748B;">No crockery items yet. Click <b>⚡ Auto-Generate Standard List</b> or add manually above.</td></tr>'}
+                            }).join('') : '<tr><td colspan="7" style="padding:18px;color:#64748B;">No crockery items yet. Click <b>Auto-Generate Standard List</b> or add manually above.</td></tr>'}
                           </tbody>
                         </table>
                       </div>`;
                 } else if (crockeryAdminTab === 'allotment') {
                     tabBody = `
                       <div class="cr-card">
-                        <div class="cr-card-head"><b>📦 Assign / Update Crockery Stock (Pantry Boy or Office / Room)</b></div>
+                        <div class="cr-card-head"><b>Assign / Update Crockery Stock</b></div>
                         <div class="cr-form-grid">
                           <div>
                             <label>Holder Type</label>
                             <select id="crAllotTypeSel" onchange="(function(v){document.getElementById('crAllotPbBox').style.display=v==='pantry'?'':'none';document.getElementById('crAllotOffBox').style.display=v==='office'?'':'none';document.getElementById('crAllotOffCustBox').style.display=v==='office'?'':'none';document.getElementById('crAllotOffRmBox').style.display=v==='office'?'':'none';})(this.value)">
-                              <option value="pantry">👨‍🍳 Pantry Boy</option>
-                              <option value="office">🏢 Other Office / Building / Room</option>
+                              <option value="pantry">Pantry Boy</option>
+                              <option value="office">Office / Building / Room</option>
                             </select>
                           </div>
                           <div id="crAllotPbBox">
@@ -32156,49 +32208,51 @@ window.openDuplicateReviewModal = function() {
                           </div>
                           <div id="crAllotOffRmBox" style="display:none;">
                             <label>Room No. (Optional)</label>
-                            <input id="crAllotOfficeRoom" type="text" placeholder="e.g. Rm 104">
+                            <input id="crAllotOfficeRoom" type="text" placeholder="e.g. Room 104">
                           </div>
                         </div>
                         <div class="cr-allot-items-grid">
                           ${sum.items.length ? sum.items.map(it => `
                             <div class="cr-allot-row">
-                              <div><b>${crEsc(it.name)}</b><small>${crEsc(it.category || '')} · Master: ${Number(it.totalStock)||0} ${crEsc(it.unit||'Pcs')}</small></div>
+                              <div><b>${crEsc(it.name)}</b><small>${crEsc(it.category || '')} · Available: ${Number(it.totalStock)||0} ${crEsc(it.unit||'Pcs')}</small></div>
                               <input type="number" min="0" class="cr-allot-qty-inp" data-itemid="${it.id}" placeholder="0">
                             </div>`).join('') : '<div class="cr-empty-box">Please add Crockery Items first in the <b>Items</b> tab.</div>'}
                         </div>
                         <div style="display:flex;justify-content:flex-end;margin-top:8px;">
-                          <button type="button" class="success" style="min-height:36px;padding:0 18px;border-radius:8px;font-size:12px;" onclick="window.crSaveAllotment()">💾 Save Allotment Stock</button>
+                          <button type="button" class="success" style="min-height:36px;padding:0 18px;border-radius:8px;font-size:12px;" onclick="window.crSaveAllotment()">💾 Save Allotment</button>
                         </div>
                       </div>`;
-                } else if (crockeryAdminTab === 'breakage') {
+                } else if (crockeryAdminTab === 'report_breakage') {
                     tabBody = `
-                      <div class="cr-card">
-                        <div class="cr-card-head"><b>⚠️ Record Breakage / Lost Entry (Auto-Deducts Stock)</b></div>
+                      <div class="cr-card" style="border-left:4px solid #DC2626;">
+                        <div class="cr-card-head"><b style="color:#B91C1C;">Report Breakage / Lost (Auto-Deducts Stock)</b></div>
                         <div class="cr-form-grid">
                           <div>
                             <label>Pantry Boy / Office</label>
                             <select id="crAdminBrkHolder">
                               <option value="">-- Select Holder --</option>
-                              ${sum.allots.map(a => `<option value="${crEsc(a.id)}">${a.holderType==='office'?'🏢 ':'👨‍🍳 '}${crEsc(a.holderName)}</option>`).join('')}
+                              ${sum.allots.map(a => `<option value="${crEsc(a.id)}">${a.holderType==='office'?'Office: ':'Pantry: '}${crEsc(a.holderName)}</option>`).join('')}
                             </select>
                           </div>
                           <div>
-                            <label>Crockery Item</label>
+                            <label>Item Name</label>
                             <select id="crAdminBrkItem">
                               <option value="">-- Select Item --</option>
                               ${sum.items.map(i => `<option value="${crEsc(i.id)}">${crEsc(i.name)}</option>`).join('')}
                             </select>
                           </div>
-                          <div><label>Qty</label><input id="crAdminBrkQty" type="number" min="1" value="1"></div>
+                          <div><label>Quantity</label><input id="crAdminBrkQty" type="number" min="1" value="1"></div>
                           <div><label>Date</label><input id="crAdminBrkDate" type="date" value="${todayYMD}"></div>
-                          <div><label>Status</label><select id="crAdminBrkType"><option value="Broken">Broken (તૂટી ગયું)</option><option value="Lost">Lost (ખોવાઈ ગયું)</option><option value="Damaged">Damaged (ખરાબ થયું)</option></select></div>
-                          <div><label>Reason</label><input id="crAdminBrkReason" type="text" placeholder="Write exact reason..."></div>
-                          <div class="cr-form-acts"><button type="button" class="danger" onclick="window.crSubmitBreakage({isAdmin:true})">⚠️ Submit &amp; Deduct</button></div>
+                          <div><label>Type</label><select id="crAdminBrkType"><option value="Broken">Broken</option><option value="Lost">Lost</option><option value="Damaged">Damaged</option></select></div>
+                          <div style="grid-column:1 / -1;"><label>Reason</label><input id="crAdminBrkReason" type="text" placeholder="Explain how it broke, got lost, or was damaged..."></div>
+                          <div class="cr-form-acts" style="grid-column:1 / -1;"><button type="button" class="danger" onclick="window.crSubmitBreakage({isAdmin:true})">Submit Breakage / Lost Entry</button></div>
                         </div>
-                      </div>
+                      </div>`;
+                } else if (crockeryAdminTab === 'breakage_history') {
+                    tabBody = `
                       <div class="cr-tbl-wrap">
                         <table class="cr-tbl">
-                          <thead><tr><th>#</th><th>Date</th><th>Holder</th><th>Item</th><th>Qty</th><th>Type</th><th>Reason</th><th>Left Stock</th><th>By</th></tr></thead>
+                          <thead><tr><th>#</th><th>Date</th><th>Holder</th><th>Item Name</th><th>Quantity</th><th>Type</th><th>Reason</th><th>Remaining</th><th>Reported By</th></tr></thead>
                           <tbody>
                             ${sum.breaks.length ? sum.breaks.map((b, i) => `
                               <tr>
@@ -32211,7 +32265,7 @@ window.openDuplicateReviewModal = function() {
                                 <td style="text-align:left;">${crEsc(b.reason)}</td>
                                 <td style="font-weight:700;color:#047857;">${b.remainingStock ?? '-'}</td>
                                 <td>${crEsc(b.reportedByName || '')}</td>
-                              </tr>`).join('') : '<tr><td colspan="9" style="padding:18px;color:#64748B;">No breakage or lost records yet.</td></tr>'}
+                              </tr>`).join('') : '<tr><td colspan="9" style="padding:18px;color:#64748B;">No breakage or lost history found.</td></tr>'}
                           </tbody>
                         </table>
                       </div>`;
@@ -32219,7 +32273,7 @@ window.openDuplicateReviewModal = function() {
                     tabBody = `
                       <div class="cr-card">
                         <div class="cr-card-head">
-                          <b>👑 Senior Pantry Boy / Responsible Person Special Access</b>
+                          <b>Senior Pantry Boy / Responsible Person Access</b>
                           <button type="button" class="cr-auto-btn" onclick="window.crCreateShareLink()">🔗 Generate Audit Link</button>
                         </div>
                         <p style="font-size:11px;color:#475569;margin:0 0 8px;">Grant any Senior Pantry Boy permission to view/audit or fully manage all Pantry Boys &amp; Office crockery stock.</p>
@@ -32228,11 +32282,11 @@ window.openDuplicateReviewModal = function() {
                               const lvl = crGetAccessLevel(p.id);
                               return `
                                 <div class="cr-access-row">
-                                  <div><b>👨‍🍳 ${crEsc(p.name)}</b><small>${lvl === 'manage' ? 'Full Crockery Manage Access' : (lvl === 'view' ? 'Audit / View All Stock' : 'Own Stock Only')}</small></div>
+                                  <div><b>${crEsc(p.name)}</b><small>${lvl === 'manage' ? 'Full Manage Access' : (lvl === 'view' ? 'View / Audit All Stock' : 'Own Stock Only')}</small></div>
                                   <select class="cr-access-sel" data-pid="${crEsc(p.id)}">
                                     <option value="none" ${lvl==='none'?'selected':''}>Own Stock Only</option>
-                                    <option value="view" ${lvl==='view'?'selected':''}>👁️ Senior View / Audit All</option>
-                                    <option value="manage" ${lvl==='manage'?'selected':''}>👑 Full Manage Access</option>
+                                    <option value="view" ${lvl==='view'?'selected':''}>Senior View / Audit All</option>
+                                    <option value="manage" ${lvl==='manage'?'selected':''}>Full Manage Access</option>
                                   </select>
                                 </div>`;
                           }).join('')}
@@ -32248,7 +32302,7 @@ window.openDuplicateReviewModal = function() {
                     <div class="cr-header">
                       <div class="cr-h-left">
                         <h3>🍽️ Crockery Management</h3>
-                        <span>${isSeniorLimited ? 'Senior Audit View' : 'Master Stock, Allotment & Breakage Control'}</span>
+                        <span>${isSeniorLimited ? 'Senior Audit View' : 'Stock, Allotment & Breakage Management'}</span>
                       </div>
                       <div class="cr-h-acts">
                         <button type="button" onclick="window.crOpenPrintReport()" style="background:#EFF6FF;color:#0A56D0;">🖨️ Print</button>
@@ -32257,10 +32311,11 @@ window.openDuplicateReviewModal = function() {
                     </div>
                     ${isSeniorLimited ? '' : `
                     <div class="cr-tabs">
-                      <button type="button" class="${crockeryAdminTab==='dashboard'?'active':''}" onclick="window.crSwitchAdminTab('dashboard')">📊 Dashboard</button>
-                      <button type="button" class="${crockeryAdminTab==='items'?'active':''}" onclick="window.crSwitchAdminTab('items')">🍽️ Items (${sum.items.length})</button>
+                      <button type="button" class="${crockeryAdminTab==='dashboard'?'active':''}" onclick="window.crSwitchAdminTab('dashboard')">🍽️ Stock</button>
+                      <button type="button" class="${crockeryAdminTab==='items'?'active':''}" onclick="window.crSwitchAdminTab('items')">📋 Items</button>
                       <button type="button" class="${crockeryAdminTab==='allotment'?'active':''}" onclick="window.crSwitchAdminTab('allotment')">📦 Allotment</button>
-                      <button type="button" class="${crockeryAdminTab==='breakage'?'active':''}" onclick="window.crSwitchAdminTab('breakage')">⚠️ Breakage (${sum.breaks.length})</button>
+                      <button type="button" class="${crockeryAdminTab==='report_breakage'?'active':''}" onclick="window.crSwitchAdminTab('report_breakage')">⚠️ Report Breakage</button>
+                      <button type="button" class="${crockeryAdminTab==='breakage_history'?'active':''}" onclick="window.crSwitchAdminTab('breakage_history')">📜 History</button>
                       <button type="button" class="${crockeryAdminTab==='access'?'active':''}" onclick="window.crSwitchAdminTab('access')">👑 Access</button>
                     </div>`}
                     <div class="cr-body">${tabBody}</div>
@@ -32284,18 +32339,20 @@ window.openDuplicateReviewModal = function() {
                 const myAllot = (crockeryAllotments || {})[myKey] || { items: {}, totalQty: 0 };
                 const myItemsList = Object.entries(myAllot.items || {})
                     .filter(([, q]) => Number(q) > 0)
-                    .map(([iid, q]) => ({ id: iid, qty: Number(q), item: (crockeryItems || {})[iid] || { name: iid, unit: 'Pcs', category: '' } }));
+                    .map(([iid, q]) => ({ id: iid, qty: Number(q), item: (crockeryItems || {})[iid] || { name: iid, unit: 'Pcs', category: '' } }))
+                    .sort((a, b) => String(a.item.name || '').localeCompare(String(b.item.name || '')));
                 const myBreaks = sum.breaks.filter(b => b.holderKey === myKey);
-                const myBrokenTotal = myBreaks.reduce((s, b) => s + (Number(b.qty) || 0), 0);
                 const todayYMD = new Date().toISOString().split('T')[0];
 
                 let bodyHtml = '';
                 if (crockeryPantryTab === 'senior_all' && hasSpecial) {
                     if (accessLvl === 'manage') {
-                        cont.innerHTML = `<div id="crPantryShell" class="cr-shell">
-                          <div class="cr-tabs" style="margin-bottom:6px;">
+                        cont.innerHTML = `<div id="crPantryShell" class="cr-shell cr-pantry-shell">
+                          <div class="cr-tabs" style="margin-bottom:4px;">
                             <button type="button" onclick="window.crSwitchPantryTab('my_stock')">🍽️ My Crockery</button>
-                            <button type="button" class="active" onclick="window.crSwitchPantryTab('senior_all')">👑 Manage All Stock</button>
+                            <button type="button" onclick="window.crSwitchPantryTab('report_breakage')">⚠️ Report Breakage</button>
+                            <button type="button" onclick="window.crSwitchPantryTab('breakage_history')">📜 History</button>
+                            <button type="button" class="active" onclick="window.crSwitchPantryTab('senior_all')">👑 Manage All</button>
                           </div>
                           <div id="crSeniorManageMount" style="flex:1;min-height:0;display:flex;flex-direction:column;"></div>
                         </div>`;
@@ -32303,54 +32360,55 @@ window.openDuplicateReviewModal = function() {
                         return;
                     }
                     bodyHtml = `<div id="crDashDynamicBody">${crRenderStockDashboardHtml(sum, 'all', '')}</div>`;
-                } else {
+                } else if (crockeryPantryTab === 'report_breakage') {
                     bodyHtml = `
-                      <div class="cr-kpi-grid" style="grid-template-columns:repeat(3,minmax(0,1fr));">
-                        <div class="cr-kpi blue"><small>My Total Stock</small><b>${myAllot.totalQty || 0}</b><span>Allotted Pcs</span></div>
-                        <div class="cr-kpi teal"><small>Item Types</small><b>${myItemsList.length}</b><span>Active Items</span></div>
-                        <div class="cr-kpi red"><small>Broken / Lost</small><b>${myBrokenTotal}</b><span>${myBreaks.length} Logs</span></div>
-                      </div>
-
-                      <div class="cr-card">
-                        <div class="cr-card-head"><b>🍽️ My Allotted Crockery Stock</b></div>
-                        ${myItemsList.length ? `
-                          <div class="cr-pb-stock-grid">
-                            ${myItemsList.map(x => `
-                              <div class="cr-pb-stock-item">
-                                <div><b>${crEsc(x.item.name)}</b><small>${crEsc(x.item.category || 'Crockery')}</small></div>
-                                <span class="cr-pb-qty">${x.qty} <small>${crEsc(x.item.unit || 'Pcs')}</small></span>
-                              </div>`).join('')}
-                          </div>` : '<div class="cr-empty-box">No crockery has been allotted to your account yet. Contact Admin.</div>'}
-                      </div>
-
                       <div class="cr-card" style="border-left:4px solid #DC2626;">
-                        <div class="cr-card-head"><b style="color:#B91C1C;">⚠️ Report Breakage / Lost (Auto-Deducts Stock)</b></div>
+                        <div class="cr-card-head"><b style="color:#B91C1C;">Report Breakage / Lost (Auto-Deducts Stock)</b></div>
                         <div class="cr-form-grid">
                           <div>
-                            <label>Select Item</label>
+                            <label>Item Name</label>
                             <select id="crPbBrkItem">
                               <option value="">-- Choose Item --</option>
-                              ${myItemsList.map(x => `<option value="${crEsc(x.id)}">${crEsc(x.item.name)} (In Stock: ${x.qty})</option>`).join('')}
+                              ${myItemsList.map(x => `<option value="${crEsc(x.id)}">${crEsc(x.item.name)} (Available: ${x.qty})</option>`).join('')}
                             </select>
                           </div>
                           <div><label>Quantity</label><input id="crPbBrkQty" type="number" min="1" value="1"></div>
                           <div><label>Date</label><input id="crPbBrkDate" type="date" value="${todayYMD}"></div>
-                          <div><label>Type</label><select id="crPbBrkType"><option value="Broken">Broken (તૂટી ગયું)</option><option value="Lost">Lost (ખોવાઈ ગયું)</option><option value="Damaged">Damaged (ખરાબ થયું)</option></select></div>
-                          <div style="grid-column:1 / -1;"><label>Reason (કારણ)</label><input id="crPbBrkReason" type="text" placeholder="Explain how it broke or got lost..."></div>
-                          <div class="cr-form-acts" style="grid-column:1 / -1;"><button type="button" class="danger" style="width:100%;" onclick="window.crSubmitBreakage({isAdmin:false})">⚠️ Submit Breakage / Lost Entry</button></div>
+                          <div><label>Type</label><select id="crPbBrkType"><option value="Broken">Broken</option><option value="Lost">Lost</option><option value="Damaged">Damaged</option></select></div>
+                          <div style="grid-column:1 / -1;"><label>Reason</label><input id="crPbBrkReason" type="text" placeholder="Explain how it broke, got lost, or was damaged..."></div>
+                          <div class="cr-form-acts" style="grid-column:1 / -1;"><button type="button" class="danger" style="width:100%;" onclick="window.crSubmitBreakage({isAdmin:false})">Submit Breakage / Lost Entry</button></div>
                         </div>
-                      </div>
-
+                      </div>`;
+                } else if (crockeryPantryTab === 'breakage_history') {
+                    bodyHtml = `
                       <div class="cr-card">
-                        <div class="cr-card-head"><b>📜 My Breakage / Lost History</b></div>
+                        <div class="cr-card-head"><b>Breakage / Lost History</b></div>
                         <div class="cr-tbl-wrap">
                           <table class="cr-tbl">
-                            <thead><tr><th>Date</th><th>Item</th><th>Qty</th><th>Type</th><th>Reason</th><th>Left</th></tr></thead>
+                            <thead><tr><th>Date</th><th>Item Name</th><th>Quantity</th><th>Type</th><th>Reason</th><th>Remaining</th></tr></thead>
                             <tbody>
-                              ${myBreaks.length ? myBreaks.map(b => `<tr><td>${window.formatDateStrTwoLineHtml(b.date)}</td><td style="font-weight:700;">${crEsc(b.itemName)}</td><td style="color:#DC2626;font-weight:800;">-${b.qty}</td><td>${crEsc(b.type)}</td><td style="text-align:left;">${crEsc(b.reason)}</td><td><b>${b.remainingStock ?? '-'}</b></td></tr>`).join('') : '<tr><td colspan="6" style="padding:14px;color:#64748B;">No breakage / lost entries submitted.</td></tr>'}
+                              ${myBreaks.length ? myBreaks.map(b => `<tr><td>${window.formatDateStrTwoLineHtml(b.date)}</td><td style="font-weight:700;text-align:left;">${crEsc(b.itemName)}</td><td style="color:#DC2626;font-weight:800;">-${b.qty}</td><td><span class="cr-brk-pill">${crEsc(b.type || 'Broken')}</span></td><td style="text-align:left;">${crEsc(b.reason)}</td><td><b>${b.remainingStock ?? '-'}</b></td></tr>`).join('') : '<tr><td colspan="6" style="padding:16px;color:#64748B;">No breakage or lost history found.</td></tr>'}
                             </tbody>
                           </table>
                         </div>
+                      </div>`;
+                } else {
+                    bodyHtml = `
+                      <div class="cr-card">
+                        <div class="cr-card-head"><b>My Allotted Crockery</b></div>
+                        ${myItemsList.length ? `
+                          <div class="cr-tbl-wrap">
+                            <table class="cr-clean-tbl">
+                              <thead><tr><th>Item Name</th><th style="width:110px;text-align:right;">Quantity</th></tr></thead>
+                              <tbody>
+                                ${myItemsList.map(x => `
+                                  <tr>
+                                    <td class="cr-clean-name">${crEsc(x.item.name)}</td>
+                                    <td class="cr-clean-qty">${x.qty} ${crEsc(x.item.unit || 'Pcs')}</td>
+                                  </tr>`).join('')}
+                              </tbody>
+                            </table>
+                          </div>` : '<div class="cr-empty-box">No crockery has been allotted to your account yet. Contact Admin.</div>'}
                       </div>`;
                 }
 
@@ -32359,14 +32417,15 @@ window.openDuplicateReviewModal = function() {
                     <div class="cr-header">
                       <div class="cr-h-left">
                         <h3>🍽️ Crockery Management</h3>
-                        <span>👨‍🍳 ${crEsc(currentUser.name || 'Pantry Boy')}</span>
+                        <span>${crEsc(currentUser.name || 'Pantry Boy')}</span>
                       </div>
                     </div>
-                    ${hasSpecial ? `
                     <div class="cr-tabs">
                       <button type="button" class="${crockeryPantryTab==='my_stock'?'active':''}" onclick="window.crSwitchPantryTab('my_stock')">🍽️ My Crockery</button>
-                      <button type="button" class="${crockeryPantryTab==='senior_all'?'active':''}" onclick="window.crSwitchPantryTab('senior_all')">👑 ${accessLvl==='manage'?'Manage All Stock':'All Stock (Senior Audit)'}</button>
-                    </div>` : ''}
+                      <button type="button" class="${crockeryPantryTab==='report_breakage'?'active':''}" onclick="window.crSwitchPantryTab('report_breakage')">⚠️ Report Breakage</button>
+                      <button type="button" class="${crockeryPantryTab==='breakage_history'?'active':''}" onclick="window.crSwitchPantryTab('breakage_history')">📜 History</button>
+                      ${hasSpecial ? `<button type="button" class="${crockeryPantryTab==='senior_all'?'active':''}" onclick="window.crSwitchPantryTab('senior_all')">👑 ${accessLvl==='manage'?'Manage All':'All Stock'}</button>` : ''}
+                    </div>
                     <div class="cr-body">${bodyHtml}</div>
                   </div>`;
             };
@@ -39700,29 +39759,29 @@ table.pbr-delivery-tbl tr.pbr-total-row td {
 }
 @media (max-width: 899px) {
   #adminReportDetailView .ard-filter-bar:has(.r1-has-reorder) {
-    padding: 3px 4px !important;
-    overflow-x: auto !important;
-    scrollbar-width: thin;
+    padding: 4px 5px !important;
+    overflow-x: hidden !important;
   }
   #adminReportDetailView .ard-filter-grid.r1-has-reorder {
     display: flex !important;
     flex-direction: row !important;
-    flex-wrap: nowrap !important;
+    flex-wrap: wrap !important;
     align-items: flex-end !important;
-    gap: 4px !important;
-    width: max-content !important;
-    min-width: 100% !important;
+    gap: 4px 5px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
   }
   #adminReportDetailView .ard-filter-grid.r1-has-reorder .ard-field {
-    flex: 0 0 auto !important;
     grid-column: auto !important;
     min-width: 0 !important;
+    box-sizing: border-box !important;
   }
-  #adminReportDetailView .ard-filter-grid.r1-has-reorder .ard-field:nth-child(1) { width: 132px !important; }
-  #adminReportDetailView .ard-filter-grid.r1-has-reorder .ard-field:nth-child(2) { width: 88px !important; }
-  #adminReportDetailView .ard-filter-grid.r1-has-reorder .ard-field:nth-child(3) { width: 92px !important; }
-  #adminReportDetailView .ard-filter-grid.r1-has-reorder .ard-field:nth-child(4) { width: 82px !important; }
-  #adminReportDetailView .ard-filter-grid.r1-has-reorder .r1-reorder-field { width: auto !important; }
+  #adminReportDetailView .ard-filter-grid.r1-has-reorder .ard-field:nth-child(1) { flex: 1 1 52% !important; width: auto !important; }
+  #adminReportDetailView .ard-filter-grid.r1-has-reorder .ard-field:nth-child(2) { flex: 1 1 42% !important; width: auto !important; }
+  #adminReportDetailView .ard-filter-grid.r1-has-reorder .ard-field:nth-child(3) { flex: 1 1 32% !important; width: auto !important; }
+  #adminReportDetailView .ard-filter-grid.r1-has-reorder .ard-field:nth-child(4) { flex: 1 1 30% !important; width: auto !important; }
+  #adminReportDetailView .ard-filter-grid.r1-has-reorder .r1-reorder-field { flex: 1 1 30% !important; width: auto !important; }
   #adminReportDetailView .ard-filter-grid.r1-has-reorder label {
     font-size: 8px !important;
     margin-bottom: 1px !important;
@@ -39730,23 +39789,23 @@ table.pbr-delivery-tbl tr.pbr-total-row td {
   }
   #adminReportDetailView .ard-filter-grid.r1-has-reorder input,
   #adminReportDetailView .ard-filter-grid.r1-has-reorder select {
-    height: 25px !important;
-    min-height: 25px !important;
-    font-size: 9px !important;
+    height: 26px !important;
+    min-height: 26px !important;
+    font-size: 9.5px !important;
     padding: 1px 4px !important;
   }
   #adminReportDetailView .ard-filter-grid.r1-has-reorder .ard-step-btn {
-    width: 18px !important;
-    min-width: 18px !important;
-    flex: 0 0 18px !important;
-    height: 25px !important;
-    min-height: 25px !important;
+    width: 20px !important;
+    min-width: 20px !important;
+    flex: 0 0 20px !important;
+    height: 26px !important;
+    min-height: 26px !important;
     font-size: 11px !important;
   }
   #adminReportDetailView .r1-reorder-trigger-btn {
-    height: 25px !important;
-    min-height: 25px !important;
-    padding: 0 7px !important;
+    height: 26px !important;
+    min-height: 26px !important;
+    padding: 0 6px !important;
     font-size: 9px !important;
   }
 }
@@ -42701,6 +42760,414 @@ table.pbr-delivery-tbl tr.pbr-total-row td {
   window.addEventListener('resize', () => window.syncDauSidebarBackdrop(), { passive: true });
 })();
 </script>
+
+
+<style id="dau-v125-updates-styles">
+  /* =====================================================================
+     UPDATE 1: Executive Summary (6. Executive...) Mobile Single-Screen Fit
+     (PC >= 900px layout, Save KPIs, Print & Excel remain 100% unchanged)
+     ===================================================================== */
+  @media (max-width: 899px) {
+    #adminReportDetailView .r6-merged-filter-bar {
+      padding: 3px 5px !important;
+      margin-bottom: 3px !important;
+    }
+    #adminReportDetailView .r6-filter-grid,
+    #adminReportDetailView .r6-filter-grid.r6-filter-3col {
+      display: grid !important;
+      grid-template-columns: 0.95fr 0.95fr 1.1fr !important;
+      gap: 4px !important;
+      align-items: end !important;
+    }
+    #adminReportDetailView .r6-filter-grid .ard-field,
+    #adminReportDetailView .r6-filter-grid .ard-field:last-child {
+      grid-column: auto !important;
+      min-width: 0 !important;
+    }
+    #adminReportDetailView .r6-filter-grid label {
+      font-size: 7.5px !important;
+      line-height: 1 !important;
+      margin: 0 0 1px !important;
+      white-space: nowrap !important;
+      overflow: hidden !important;
+      text-overflow: ellipsis !important;
+    }
+    #adminReportDetailView .r6-filter-grid .r6-multi-month-trigger,
+    #adminReportDetailView .r6-filter-grid select,
+    #adminReportDetailView .r6-filter-grid input {
+      height: 24px !important;
+      min-height: 24px !important;
+      margin: 0 !important;
+      padding: 1px 4px !important;
+      font-size: 9px !important;
+      border-radius: 5px !important;
+    }
+
+    #adminReportDetailView .r6-merged-stage {
+      padding: 4px 5px !important;
+    }
+    #r6ExecStage .r6-doc-head {
+      gap: 2px !important;
+      padding-bottom: 3px !important;
+      margin-bottom: 4px !important;
+      border-bottom-width: 1.5px !important;
+    }
+    #r6ExecStage .r6-main-title {
+      font-size: 9.8px !important;
+      line-height: 1.15 !important;
+    }
+    #r6ExecStage .r6-meta-sub {
+      font-size: 7.2px !important;
+      line-height: 1.1 !important;
+      margin-top: 1px !important;
+    }
+    #r6ExecStage .r6-head-fields {
+      display: flex !important;
+      flex-wrap: nowrap !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+      gap: 4px !important;
+      font-size: 7.6px !important;
+      line-height: 1.1 !important;
+      white-space: nowrap !important;
+      overflow: hidden !important;
+    }
+    #r6ExecStage .r6-head-fields > span {
+      display: inline-flex !important;
+      align-items: center !important;
+      min-width: 0 !important;
+      white-space: nowrap !important;
+    }
+    #r6ExecStage .r6-inline-hdr {
+      width: 66px !important;
+      min-width: 52px !important;
+      height: 16px !important;
+      min-height: 16px !important;
+      margin: 0 0 0 2px !important;
+      padding: 0 3px !important;
+      font-size: 7.6px !important;
+    }
+    #r6ExecStage .r6-head-fields > span:last-child .r6-inline-hdr {
+      width: 56px !important;
+    }
+
+    /* Compact KPI Tables: fit 100% of mobile width with ZERO horizontal scroll & ZERO clipped columns */
+    #r6ExecStage .r6-table-wrap {
+      overflow-x: hidden !important;
+      border-width: 1px !important;
+    }
+    #r6ExecStage .r6-table-wrap.r6-table-wrap-t2 {
+      margin-top: 6px !important;
+    }
+    #r6ExecStage table.r6-sheet-table.r6-kpi-table.r6-single-month {
+      width: 100% !important;
+      min-width: 0 !important;
+      table-layout: fixed !important;
+      font-size: 7.8px !important;
+    }
+    #r6ExecStage table.r6-sheet-table.r6-kpi-table.r6-single-month tr.r6-col-hdr th:nth-child(1) { width: 8% !important; }
+    #r6ExecStage table.r6-sheet-table.r6-kpi-table.r6-single-month tr.r6-col-hdr th:nth-child(2) { width: 32% !important; }
+    #r6ExecStage table.r6-sheet-table.r6-kpi-table.r6-single-month tr.r6-col-hdr th:nth-child(3) { width: 12% !important; }
+    #r6ExecStage table.r6-sheet-table.r6-kpi-table.r6-single-month tr.r6-col-hdr th:nth-child(4) { width: 13% !important; }
+    #r6ExecStage table.r6-sheet-table.r6-kpi-table.r6-single-month tr.r6-col-hdr th:nth-child(5) { width: 13% !important; }
+    #r6ExecStage table.r6-sheet-table.r6-kpi-table.r6-single-month tr.r6-col-hdr th:nth-child(6) { width: 22% !important; }
+
+    #r6ExecStage table.r6-sheet-table.r6-kpi-table.r6-multi-month {
+      width: 100% !important;
+      min-width: 0 !important;
+      table-layout: fixed !important;
+      font-size: 7.2px !important;
+    }
+    #r6ExecStage table.r6-sheet-table.r6-kpi-table th,
+    #r6ExecStage table.r6-sheet-table.r6-kpi-table td {
+      padding: 1.5px 2.5px !important;
+      line-height: 1.1 !important;
+      word-break: break-word !important;
+      overflow-wrap: anywhere !important;
+    }
+    #r6ExecStage table.r6-sheet-table.r6-kpi-table tr.r6-sec-banner th {
+      font-size: 8.2px !important;
+      padding: 2px 4px !important;
+      line-height: 1.15 !important;
+    }
+    #r6ExecStage table.r6-sheet-table.r6-kpi-table tr.r6-col-hdr th {
+      font-size: 7.4px !important;
+      padding: 2px 1.5px !important;
+      line-height: 1.05 !important;
+    }
+    #r6ExecStage table.r6-sheet-table.r6-kpi-table td.r6-rem-cell {
+      padding: 1px 2px !important;
+    }
+    #r6ExecStage table.r6-sheet-table.r6-kpi-table input.r6-num-inp,
+    #r6ExecStage table.r6-sheet-table.r6-kpi-table input.r6-rem-inp {
+      height: 15px !important;
+      min-height: 15px !important;
+      padding: 0 2px !important;
+      font-size: 7.5px !important;
+    }
+    /* Keep Table 3 (Event-wise Catering Statement) horizontally scrollable if needed on mobile */
+    #r6ExecStage .r6-table-wrap:has(.r6-stmt-table) {
+      overflow-x: auto !important;
+      margin-top: 8px !important;
+    }
+  }
+
+  /* =====================================================================
+     UPDATE 2: Admin Meeting / Guest Slip — Sub Cat Button Label Always Visible
+     ===================================================================== */
+  #adminScreen .mg-meta-selectors-v99 #mgSubCategoryBtn,
+  #pantryScreen .mg-meta-selectors-v99 #mgSubCategoryBtn {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 4px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    height: 26px !important;
+    min-height: 26px !important;
+    padding: 0 7px !important;
+    margin: 0 !important;
+    background: #FFFFFF !important;
+    color: #1E293B !important;
+    border: 1px solid #CBD5E1 !important;
+    border-radius: 6px !important;
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    box-shadow: none !important;
+    overflow: hidden !important;
+  }
+  #adminScreen .mg-meta-selectors-v99 #mgSubCategoryBtn span,
+  #pantryScreen .mg-meta-selectors-v99 #mgSubCategoryBtn span,
+  #mgSubCategoryBtn #mgSubCategoryBtnLabel,
+  #mgSubCategoryBtn .mg-form-subcat-caret {
+    display: inline-block !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+  }
+  #mgSubCategoryBtn #mgSubCategoryBtnLabel {
+    display: block !important;
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    color: #1E293B !important;
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    line-height: 1.2 !important;
+    text-align: left !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+  #mgSubCategoryBtn .mg-form-subcat-caret {
+    flex: 0 0 auto !important;
+    color: #475569 !important;
+    font-size: 10px !important;
+    line-height: 1 !important;
+  }
+  @media (max-width: 899px) {
+    #adminScreen .mg-meta-selectors-v99 #mgSubCategoryBtn,
+    #pantryScreen .mg-meta-selectors-v99 #mgSubCategoryBtn {
+      height: 25px !important;
+      min-height: 25px !important;
+      padding: 0 6px !important;
+    }
+    #mgSubCategoryBtn #mgSubCategoryBtnLabel {
+      font-size: 10.5px !important;
+    }
+  }
+</style>
+
+
+<style id="dau-v126-updates-styles">
+  /* =====================================================================
+     UPDATE 1: Admin Reports #3 & #4 Date Cell ('01/12/2026 (Tue)') Fit
+     ===================================================================== */
+  #r3DeliveryStage table.pbr-delivery-tbl td.r34-dt-cell,
+  #r4MeetingDeliveryStage table.pbr-delivery-tbl td.r34-dt-cell,
+  #pbrStage table.pbr-delivery-tbl td.r34-dt-cell,
+  #printAreaContainer table.pbr-delivery-tbl td.r34-dt-cell {
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    font-weight: 800 !important;
+    color: #17365D !important;
+    padding: 2px 3px !important;
+    line-height: 1.15 !important;
+    letter-spacing: -0.15px;
+  }
+  @media (max-width: 899px) {
+    #r3DeliveryStage table.pbr-delivery-tbl td.r34-dt-cell,
+    #r4MeetingDeliveryStage table.pbr-delivery-tbl td.r34-dt-cell,
+    #pbrStage table.pbr-delivery-tbl td.r34-dt-cell {
+      font-size: clamp(6.8px, 2.05vw, 9.2px) !important;
+      padding: 1.5px 2px !important;
+      letter-spacing: -0.25px !important;
+    }
+  }
+
+  /* =====================================================================
+     UPDATE 2: Admin Report #1 (Monthly Total Signature Sheet) Mobile 100% Fit
+     (Zero Horizontal Scrolling on Mobile — PC & Print untouched)
+     ===================================================================== */
+  @media (max-width: 899px) {
+    #adminReportDetailView:has(#r1SignatureStage) {
+      overflow-x: hidden !important;
+    }
+    #r1SignatureStage {
+      overflow-x: hidden !important;
+      padding: 4px !important;
+    }
+    #r1SignatureStage .print-table {
+      width: 100% !important;
+      min-width: 0 !important;
+      max-width: 100% !important;
+      table-layout: fixed !important;
+      border-collapse: collapse !important;
+      margin-bottom: 10px !important;
+    }
+    #r1SignatureStage .print-table thead tr:first-child th {
+      font-size: 9.2px !important;
+      line-height: 1.2 !important;
+      padding: 4px 2px !important;
+      white-space: normal !important;
+      word-break: break-word !important;
+    }
+    #r1SignatureStage .print-table th,
+    #r1SignatureStage .print-table td {
+      height: auto !important;
+      min-height: 22px !important;
+      padding: 2.5px 1.5px !important;
+      font-size: 7.8px !important;
+      line-height: 1.15 !important;
+      word-break: break-word !important;
+      overflow-wrap: anywhere !important;
+    }
+    #r1SignatureStage .print-table th.sr-col,
+    #r1SignatureStage .print-table td:first-child {
+      width: 7% !important;
+      min-width: 0 !important;
+    }
+    #r1SignatureStage .print-table th.name-col,
+    #r1SignatureStage .print-table td.left-align {
+      width: 26% !important;
+      min-width: 0 !important;
+      padding-left: 3px !important;
+      padding-right: 2px !important;
+      text-align: left !important;
+    }
+    #r1SignatureStage .print-table th.drink-col {
+      width: 8.5% !important;
+      min-width: 0 !important;
+      font-size: 6.6px !important;
+      padding: 2px 1px !important;
+    }
+    #r1SignatureStage .print-table th.sign-col,
+    #r1SignatureStage .print-table td:last-child {
+      width: 16% !important;
+      min-width: 0 !important;
+    }
+    #r1SignatureStage .print-table tr.total-row td {
+      font-size: 8px !important;
+      font-weight: 800 !important;
+    }
+  }
+
+  /* =====================================================================
+     v1.0.127: Pantry Top Header Bar (Daily/Monthly Entry + Cover Duty)
+     Zero overlap with ☰ (10..46px) & ← (54..90px) — starts cleanly at 98px!
+     ===================================================================== */
+  #pantryEntryTopHeaderBar.pantry-entry-top-bar-v126 {
+    display: none !important;
+  }
+  @media (max-width: 899px) {
+    #pantryScreen:not(.hidden):has(#beverageEntryModeContent) #pantryEntryTopHeaderBar.pantry-entry-top-bar-v126,
+    #pantryScreen:not(.hidden):has(.cd-shell-v120) #pantryEntryTopHeaderBar.pantry-entry-top-bar-v126 {
+      display: flex !important;
+      position: fixed !important;
+      top: 8px !important;
+      left: 98px !important;
+      right: 10px !important;
+      height: 34px !important;
+      z-index: 1248 !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+      gap: 6px !important;
+      padding: 0 8px !important;
+      background: #FFFFFF !important;
+      border: 1px solid #D8E5FA !important;
+      border-radius: 9px !important;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08) !important;
+      box-sizing: border-box !important;
+      overflow: hidden !important;
+    }
+    #pantryEntryTopHeaderBar .petb-title {
+      flex: 1 1 auto !important;
+      text-align: center !important;
+      font-size: 14px !important;
+      font-weight: 800 !important;
+      color: #0A56D0 !important;
+      white-space: nowrap !important;
+      overflow: hidden !important;
+      text-overflow: ellipsis !important;
+      min-width: 0 !important;
+      margin: 0 2px !important;
+      line-height: 1.15 !important;
+    }
+    #pantryEntryTopHeaderBar.is-cover-duty-bar .petb-title {
+      font-size: 13.5px !important;
+      text-align: center !important;
+    }
+    #pantryEntryTopHeaderBar .petb-user {
+      flex: 0 1 auto !important;
+      font-size: 10.5px !important;
+      font-weight: 800 !important;
+      color: #17365D !important;
+      background: #EFF6FF !important;
+      border: 1px solid #BFDBFE !important;
+      border-radius: 999px !important;
+      padding: 3px 7px !important;
+      white-space: nowrap !important;
+      overflow: hidden !important;
+      text-overflow: ellipsis !important;
+      max-width: 48% !important;
+      line-height: 1.15 !important;
+    }
+  }
+
+  /* Clean Crockery Item Name + Quantity Table (Pantry & Admin) */
+  .cr-clean-tbl {
+    width: 100% !important;
+    border-collapse: collapse !important;
+    font-size: 12.5px !important;
+    background: #FFFFFF !important;
+  }
+  .cr-clean-tbl thead th {
+    background: #EFF6FF !important;
+    color: #0A56D0 !important;
+    font-weight: 800 !important;
+    font-size: 11.5px !important;
+    padding: 8px 10px !important;
+    border-bottom: 1.5px solid #BFDBFE !important;
+    text-align: left !important;
+  }
+  .cr-clean-tbl tbody td {
+    padding: 8px 10px !important;
+    border-bottom: 1px solid #E2E8F0 !important;
+    color: #0F172A !important;
+  }
+  .cr-clean-tbl tbody tr:last-child td {
+    border-bottom: 0 !important;
+  }
+  .cr-clean-tbl td.cr-clean-name {
+    font-weight: 700 !important;
+    text-align: left !important;
+  }
+  .cr-clean-tbl td.cr-clean-qty {
+    font-weight: 800 !important;
+    color: #0A56D0 !important;
+    text-align: right !important;
+    white-space: nowrap !important;
+  }
+</style>
 
 </body>
 </html>
