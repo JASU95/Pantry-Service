@@ -6,7 +6,7 @@
     <meta http-equiv="Expires" content="0" />
 <script>
     // ⚠️ જ્યારે પણ તમે ગિટહબ પર નવો કોડ નાખો, ત્યારે આ વર્ઝન નંબર બદલી નાખવો (દા.ત. 1.0.109 થી 1.0.110)
-    const APP_VERSION = "1.0.127";
+    const APP_VERSION = "1.0.129";
     (function() {
         const clearAllBrowserCaches = async () => {
             try {
@@ -10674,8 +10674,7 @@
                 const PB_REPORTS_LIST = [
                     { key: 'delivery_regular', num: 1, icon: '☕', label: '1. Delivery Report (Regular)' },
                     { key: 'delivery_meetings', num: 2, icon: '🤝', label: '2. Delivery Report (Meetings)' },
-                    { key: 'daily_entry', num: 3, icon: '📅', label: '3. Daily Entry Report' },
-                    { key: 'extra_tea', num: 4, icon: '🫖', label: '4. Extra Tea' }
+                    { key: 'daily_entry', num: 3, icon: '📅', label: '3. Daily Entry Report' }
                 ];
 
                 if (!window._pbActiveReportKey || !PB_REPORTS_LIST.some(r => r.key === window._pbActiveReportKey)) {
@@ -10911,11 +10910,7 @@
                           <span class="pbr-menu-info"><span class="pbr-menu-title">3. Daily Entry Report</span><span class="pbr-menu-desc">Full 1–31 dates employee-wise daily grid with totals</span></span>
                           <span class="pbr-menu-arrow">›</span>
                         </button>
-                        <button type="button" class="pbr-menu-card" onclick="window.openPantryReportPage('extra_tea')">
-                          <span class="pbr-menu-icon" style="background:#fef3c7;color:#b45309;">🫖</span>
-                          <span class="pbr-menu-info"><span class="pbr-menu-title">4. Extra Tea</span><span class="pbr-menu-desc">My extra tea entries with month/date filters &amp; Excel</span></span>
-                          <span class="pbr-menu-arrow">›</span>
-                        </button>
+                        <!-- 4. Extra Tea card removed from Pantry My Records -->
                       </div>
                     </div>
 
@@ -10931,9 +10926,22 @@
                         if (el) el.value = vals.pbReportMonth;
                     }
                     if (vals.pbReportSupplySource !== undefined) {
-                        window._myReportsSupply = vals.pbReportSupplySource;
+                        const srcVal = vals.pbReportSupplySource;
+                        if (window._pbActiveReportKey === 'delivery_meetings') {
+                            window._myReportsMeetingVendor = srcVal;
+                        } else {
+                            window._myReportsSupply = srcVal;
+                        }
                         const el = document.getElementById('pbReportSupplySource');
-                        if (el) el.value = vals.pbReportSupplySource;
+                        if (el) {
+                            if (srcVal && !Array.from(el.options).some(o => o.value === srcVal)) {
+                                const opt = document.createElement('option');
+                                opt.value = srcVal;
+                                opt.textContent = srcVal;
+                                el.appendChild(opt);
+                            }
+                            el.value = srcVal;
+                        }
                     }
                     if (vals.pbGridExportCategory !== undefined) {
                         window._myReportsCategory = vals.pbGridExportCategory;
@@ -10949,12 +10957,12 @@
                     <div class="pbr-unified-bar">
                       <div class="pbr-bar-nav">
                         <div class="pbr-nav-group">
-                          <button type="button" class="pbr-menu-btn" onclick="window.openPantryReportsMenu()" title="All 4 Reports Menu">☰ Menu</button>
-                          <button type="button" class="pbr-rep-step" onclick="window.switchPantryReportByStep(-1)" title="Previous Report (1–4)">‹</button>
-                          <select class="pbr-rep-select" aria-label="Switch Report (1 to 4)" onchange="window.openPantryReportPage(this.value)">
+                          <button type="button" class="pbr-menu-btn" onclick="window.openPantryReportsMenu()" title="All Reports Menu">☰ Menu</button>
+                          <button type="button" class="pbr-rep-step" onclick="window.switchPantryReportByStep(-1)" title="Previous Report (1–3)">‹</button>
+                          <select class="pbr-rep-select" aria-label="Switch Report (1 to 3)" onchange="window.openPantryReportPage(this.value)">
                             ${PB_REPORTS_LIST.map(r => `<option value="${r.key}" ${r.key === activeKey ? 'selected' : ''}>${r.icon} ${r.label}</option>`).join('')}
                           </select>
-                          <button type="button" class="pbr-rep-step" onclick="window.switchPantryReportByStep(1)" title="Next Report (1–4)">›</button>
+                          <button type="button" class="pbr-rep-step" onclick="window.switchPantryReportByStep(1)" title="Next Report (1–3)">›</button>
                         </div>
                         <div class="pbr-top-actions">${actionsHtml}</div>
                       </div>
@@ -11087,6 +11095,7 @@
                 };
 
                 window.openPantryReportPage = function(reportKey) {
+                    if (!PB_REPORTS_LIST.some(r => r.key === reportKey)) reportKey = 'delivery_regular';
                     const menu = document.getElementById('pbRecordsMenuView');
                     const detail = document.getElementById('pbRecordDetailView');
                     if (!detail) return;
@@ -11095,7 +11104,7 @@
                     window._pbActiveReportKey = reportKey;
 
                     const curMonth = document.getElementById('pbReportMonth')?.value || window._myReportsMonth || defaultMonthYMD;
-                    const curSource = document.getElementById('pbReportSupplySource')?.value || window._myReportsSupply || 'Contractor';
+                    const curSource = (window._myReportsSupply === 'DAU Direct Purchase') ? 'DAU Direct Purchase' : 'Contractor';
                     const curCat = document.getElementById('pbGridExportCategory')?.value || window._myReportsCategory || 'All';
                     const curHead = window._myReportsMeetingHead || 'All';
 
@@ -11185,13 +11194,55 @@
                         render2();
 
                     } else if (reportKey === 'delivery_meetings') {
+                        const myPbNameLower = String(currentUser?.name || '').trim().toLowerCase();
+                        const dynamicVendorMap = new Map();
+                        const addMeetingVendorOpt = (rawV) => {
+                            const clean = String(rawV || '').trim().replace(/\s+/g, ' ');
+                            if (!clean || clean === '-' || clean.toLowerCase() === 'unknown') return;
+                            const low = clean.toLowerCase();
+                            if (low === 'ia caterers' || low === 'contractor' || low === 'dau direct purchase' || low === 'dau purchase') return;
+                            if (!dynamicVendorMap.has(low)) dynamicVendorMap.set(low, clean);
+                        };
+                        // 1. All vendors from Vendor Master List (canteenList)
+                        (Array.isArray(canteenList) ? canteenList : []).forEach(c => addMeetingVendorOpt(c?.name));
+                        // 2. All vendors from this Pantry Boy's meeting entries (mgRecordsData & eventLogsData)
+                        (Array.isArray(mgRecordsData) ? mgRecordsData : []).forEach(rec => {
+                            if (!rec || rec.Status === 'Review') return;
+                            if (!myPbNameLower || String(rec.ServedBy || '').toLowerCase().includes(myPbNameLower)) {
+                                addMeetingVendorOpt(rec.Vendor);
+                            }
+                        });
+                        (Array.isArray(eventLogsData) ? eventLogsData : []).forEach(ev => {
+                            if (!ev) return;
+                            if (Array.isArray(ev.items) && ev.items.length) {
+                                ev.items.forEach(it => {
+                                    const srv = String(it.servedBy || ev.servedByName || ev.pantryName || '').toLowerCase();
+                                    if (!myPbNameLower || srv.includes(myPbNameLower)) {
+                                        addMeetingVendorOpt(it.vendor || ev.canteenSource);
+                                    }
+                                });
+                            } else {
+                                const srv = String(ev.servedByName || ev.pantryName || '').toLowerCase();
+                                if (!myPbNameLower || srv.includes(myPbNameLower)) {
+                                    addMeetingVendorOpt(ev.canteenSource);
+                                }
+                            }
+                        });
+                        const extraVendorList = Array.from(dynamicVendorMap.values()).sort((a, b) => a.localeCompare(b));
+                        const curMeetingVendor = window._myReportsMeetingVendor || 'Contractor';
+                        const validMeetingVendor = (curMeetingVendor === 'Contractor' || curMeetingVendor === 'DAU Direct Purchase' || extraVendorList.includes(curMeetingVendor))
+                            ? curMeetingVendor : 'Contractor';
+                        const extraVendorOptionsHtml = extraVendorList.map(v =>
+                            `<option value="${safeStr(v)}" ${validMeetingVendor === v ? 'selected' : ''}>🏢 ${safeStr(v)}</option>`
+                        ).join('');
+
                         detail.innerHTML = `
                             ${buildPbUnifiedBar('delivery_meetings', `
                                 <button type="button" id="pbr3PrintBtn" class="pbr-btn orange">🖨️ Print</button>
                                 <button type="button" id="pbr3ExcelBtn" class="pbr-btn dark-orange">📊 Excel</button>
                             `, `
                                 ${pbMonthStepperHtml('pbr3Month', curMonth, 'Month')}
-                                <div class="pbr-field f-select"><select id="pbr3Source" aria-label="Supply Source"><option value="Contractor" ${curSource==='Contractor'?'selected':''}>☕ IA Caterers</option><option value="DAU Direct Purchase" ${curSource==='DAU Direct Purchase'?'selected':''}>🛒 DAU Purchase</option></select></div>
+                                <div class="pbr-field f-select"><select id="pbr3Source" aria-label="Vendor / Supply Source"><option value="Contractor" ${validMeetingVendor==='Contractor'?'selected':''}>☕ IA Caterers</option><option value="DAU Direct Purchase" ${validMeetingVendor==='DAU Direct Purchase'?'selected':''}>🛒 DAU Purchase</option>${extraVendorOptionsHtml}</select></div>
                                 <div class="pbr-field f-select"><select id="pbr3Head" aria-label="Meeting Head"><option value="All" ${curHead==='All'?'selected':''}>All Heads</option><option value="SoL" ${curHead==='SoL'?'selected':''}>SoL (Law)</option><option value="Admissions" ${curHead==='Admissions'?'selected':''}>Admissions</option><option value="Placement" ${curHead==='Placement'?'selected':''}>Placement</option><option value="Office" ${curHead==='Office'?'selected':''}>Office</option></select></div>
                             `)}
                             <div id="pbrStage" class="pbr-stage"></div>
@@ -11215,48 +11266,6 @@
                         document.getElementById('pbr3ExcelBtn').onclick = () => { const h = sync3(); window.generateFreshPBDeliveryReport('meeting', true, null, h, null); };
                         render3();
 
-                    } else if (reportKey === 'extra_tea') {
-                        detail.innerHTML = `
-                            ${buildPbUnifiedBar('extra_tea', `
-                                <button type="button" id="pbr4AddBtn" class="pbr-btn green">➕ New</button>
-                                <button type="button" id="pbr4ExcelBtn" class="pbr-btn dark-orange">📊 Excel</button>
-                            `, `
-                                ${pbMonthStepperHtml('pbr4Month', curMonth, 'Month')}
-                                ${pbDateStepperHtml('pbr4FromDate', window._pbr4FromDate || '', 'From Date')}
-                                ${pbDateStepperHtml('pbr4ToDate', window._pbr4ToDate || '', 'To Date')}
-                                <div class="pbr-field f-select"><select id="extraTeaFilterBeverage" aria-label="Beverage"><option value="">All Items</option>${extraBevOptions}</select></div>
-                                <div class="pbr-field f-search"><input type="search" id="extraTeaSearch" placeholder="🔍 Search..." autocomplete="off" aria-label="Search"></div>
-                            `, 'pbr-filters-extra')}
-                            <div id="pbrStage" class="pbr-stage">
-                              <div class="pbr-delivery-wrap">
-                                <h3 class="pbr-rep-title">EXTRA TEA REPORT - MY RECORDS</h3>
-                                <p id="pbr4SubTitle" class="pbr-rep-sub">Month: ${new Date(curMonth + '-01').toLocaleString('en-US', { month: 'long', year: 'numeric' }).toUpperCase()} | Pantry Boy: ${safeStr(currentUser?.name || '')}</p>
-                                <div id="extraTeaMyRecordsList" class="pbr-tbl-fit-wrap"></div>
-                              </div>
-                            </div>
-                        `;
-                        const monthEl4 = document.getElementById('pbr4Month');
-                        const fromEl4 = document.getElementById('pbr4FromDate');
-                        const toEl4 = document.getElementById('pbr4ToDate');
-                        const render4 = () => {
-                            window._pbr4FromDate = fromEl4.value || '';
-                            window._pbr4ToDate = toEl4.value || '';
-                            if (monthEl4.value) syncPbBacking({ pbReportMonth: monthEl4.value });
-                            window.renderExtraTeaMyRecords?.();
-                        };
-                        window._pbRenderCurrentReportBody = render4;
-                        monthEl4.addEventListener('change', () => {
-                            fromEl4.value = '';
-                            toEl4.value = '';
-                            render4();
-                        });
-                        fromEl4.addEventListener('change', render4);
-                        toEl4.addEventListener('change', render4);
-                        document.getElementById('extraTeaFilterBeverage').addEventListener('change', render4);
-                        document.getElementById('extraTeaSearch').addEventListener('input', render4);
-                        document.getElementById('pbr4AddBtn').onclick = () => window.openExtraTeaForm(null);
-                        document.getElementById('pbr4ExcelBtn').onclick = () => window.exportExtraTeaExcel(true);
-                        render4();
                     }
                 };
 
@@ -13109,7 +13118,57 @@
                 return true;
             };
 
+            window.dauCleanupAllOverlaysForLogin = function() {
+                try {
+                    if (typeof window.closeAllDauSidebars === 'function') window.closeAllDauSidebars();
+                    const sbBackdrop = document.getElementById('dauSidebarBackdrop');
+                    if (sbBackdrop) {
+                        sbBackdrop.classList.remove('active');
+                        sbBackdrop.style.display = 'none';
+                    }
+                    ['pantryMenuArea', 'adminMenuArea'].forEach(id => {
+                        const el = document.getElementById(id);
+                        if (el) {
+                            el.classList.remove('sidebar-open');
+                            el.classList.add('hidden');
+                        }
+                    });
+                    // Hide static modal containers & remove dynamic overlays/backdrops
+                    const staticModalIds = new Set([
+                        'adminPopupContainer', 'printAreaContainer', 'locationEmployeeModal',
+                        'monthlyGridPopup', 'deptTeaPopup', 'leaveAssignModal', 'extraTeaModal'
+                    ]);
+                    staticModalIds.forEach(id => {
+                        const el = document.getElementById(id);
+                        if (el) el.classList.add('hidden');
+                    });
+                    document.querySelectorAll('.popup-overlay, .modal-backdrop, .dau-common-action-menu, .r1-reorder-fullpage').forEach(el => {
+                        if (staticModalIds.has(el.id)) {
+                            el.classList.add('hidden');
+                        } else {
+                            el.remove();
+                        }
+                    });
+                    ['dauSelectPopup', 'mgGlobalSmartAcList', 'mgFormSubCatPopover', 'mgSubCatMultiPopover', 'pantryEntryTopHeaderBar'].forEach(id => {
+                        const el = document.getElementById(id);
+                        if (el) el.style.display = 'none';
+                    });
+                    document.querySelectorAll('.my-drop-wrap.active').forEach(w => w.classList.remove('active'));
+                    [document.documentElement, document.body, document.getElementById('app'), document.getElementById('loginScreen')].forEach(el => {
+                        if (!el) return;
+                        el.classList.remove('modal-open', 'blur', 'is-blurred', 'sidebar-open');
+                        el.style.filter = '';
+                        el.style.backdropFilter = '';
+                        el.style.webkitBackdropFilter = '';
+                        el.style.pointerEvents = '';
+                    });
+                } catch (e) { console.error('Overlay cleanup warning:', e); }
+            };
+
             function renderLogin(forceReset = false) {
+                if (typeof window.dauCleanupAllOverlaysForLogin === 'function') {
+                    window.dauCleanupAllOverlaysForLogin();
+                }
                 const isAdminActive = localStorage.getItem('dau_admin_session_persistent') === 'true';
                 const adminBtnText = isAdminActive ? "Admin Portal (🟢 Active)" : "Admin Portal";
                 const existingLoginBtn = document.getElementById('pantryLoginBtn');
@@ -13336,18 +13395,21 @@
 
                 document.getElementById('logoutAdmin').onclick = () => {
                     appConfirm('Logout', 'Logout from Admin Portal?', () => {
+                        if (typeof window.dauCleanupAllOverlaysForLogin === 'function') window.dauCleanupAllOverlaysForLogin();
                         document.getElementById('adminContentArea').classList.add('hidden');
-                        document.getElementById('adminMenuArea').classList.remove('hidden');
+                        document.getElementById('adminMenuArea').classList.add('hidden');
+                        document.getElementById('adminMenuArea').classList.remove('sidebar-open');
                         document.getElementById('adminContent').innerHTML = '';
                         document.getElementById('adminBackBtn').style.display = 'none';
-                        
+
                         adminScreen.classList.add('hidden');
                         loginScreen.classList.remove('hidden');
-                        
+
                         currentUser = null;
                         activeAdminTab = null;
                         localStorage.removeItem('dau_admin_session_persistent');
                         if (typeof renderLogin === 'function') renderLogin(true);
+                        if (typeof window.dauCleanupAllOverlaysForLogin === 'function') window.dauCleanupAllOverlaysForLogin();
                     });
                 };
 
@@ -21907,18 +21969,23 @@ window.recalcAdminLiveGridTotals = function() {
                 const [yy, mm] = month.split('-');
                 const daysInMonth = new Date(yy, mm, 0).getDate();
                 const monthStr = new Date(month + '-01').toLocaleString('en-US', { month: 'long', year: 'numeric' }).toUpperCase();
-                const supplyText = supplySource === 'Contractor' ? 'IA CATERERS' : 'DAU DIRECT PURCHASE';
-
+                const isContractorSource = (supplySource === 'Contractor');
                 const isDauSource = (supplySource === 'DAU Direct Purchase');
-                // IA Caterers => strictly Tea, Coffee, Green Tea, Lemon Tea, Black Tea, Black Coffee (no 'Other' or columns after Black Coffee)
-                // DAU Purchase => ONLY DAU_PURCHASE_BEVERAGES (no 'Other' or extra columns)
-                let beverageCols = window.getReportBeverageColumns(supplySource, false);
+                const isCustomMeetingVendor = (type === 'meeting' && !isContractorSource && !isDauSource);
+                const supplyText = isContractorSource
+                    ? 'IA CATERERS'
+                    : (isDauSource ? 'DAU DIRECT PURCHASE' : String(supplySource || 'VENDOR').toUpperCase());
+
+                // IA Caterers => strictly Tea, Coffee, Green Tea, Lemon Tea, Black Tea, Black Coffee
+                // DAU Purchase => ONLY DAU_PURCHASE_BEVERAGES
+                // Custom Meeting Vendor => dynamically includes all items served for that vendor
+                let beverageCols = window.getReportBeverageColumns(isDauSource ? 'DAU Direct Purchase' : 'Contractor', false);
                 if (!isDauSource) {
                     const bcIdx = beverageCols.findIndex(c => c.toLowerCase() === 'black coffee');
                     if (bcIdx >= 0) beverageCols = beverageCols.slice(0, bcIdx + 1);
                     beverageCols = beverageCols.filter(c => c.toLowerCase() !== 'other');
                 }
-                const colIdxMap = {};
+                let colIdxMap = {};
                 beverageCols.forEach((col, idx) => { colIdxMap[col.toLowerCase()] = idx; });
                 const otherColIdx = -1;
 
@@ -22037,10 +22104,15 @@ window.recalcAdminLiveGridTotals = function() {
                     );
 
                     filteredLogs = filteredLogs.filter(l => {
-                        let v = (l.Vendor || '').toLowerCase();
-                        let expected = supplySource === 'Contractor' ? 'ia caterers' : 'dau direct purchase';
-                        let expected2 = supplySource === 'Contractor' ? 'contractor' : 'dau';
-                        return v.includes(expected) || v.includes(expected2);
+                        let v = (l.Vendor || '').toLowerCase().trim();
+                        if (isContractorSource) {
+                            return v.includes('ia caterers') || v.includes('contractor');
+                        }
+                        if (isDauSource) {
+                            return v.includes('dau direct purchase') || v.includes('dau');
+                        }
+                        const targetV = String(supplySource || '').toLowerCase().trim();
+                        return !!targetV && (v === targetV || v.includes(targetV));
                     });
 
                     if (pantryName !== 'All') {
@@ -22061,6 +22133,29 @@ window.recalcAdminLiveGridTotals = function() {
                             return head === meetingDeptFilter;
                         });
                         reportTitle += ` | Dept: ${meetingDeptFilter}`;
+                    }
+
+                    // For any non-default custom vendor in Meetings Delivery Report, build item columns dynamically
+                    // from the vendor's actual meeting items so Snacks, Lunch, Sweets, Tea, etc. all show accurately
+                    if (isCustomMeetingVendor) {
+                        const dynItemMap = new Map();
+                        filteredLogs.forEach(l => {
+                            const nm = String(l.Item || '').trim();
+                            if (nm && (Number(l.Qty) || 0) > 0) {
+                                const k = nm.toLowerCase();
+                                if (!dynItemMap.has(k)) dynItemMap.set(k, nm);
+                            }
+                        });
+                        if (dynItemMap.size > 0) {
+                            beverageCols = Array.from(dynItemMap.values());
+                            colIdxMap = {};
+                            beverageCols.forEach((col, idx) => { colIdxMap[col.toLowerCase()] = idx; });
+                            dailyTotals = {};
+                            for (let d = 1; d <= daysInMonth; d++) {
+                                let dd = String(d).padStart(2, '0');
+                                dailyTotals[`${dd}/${mm}/${yy}`] = beverageCols.map(() => 0);
+                            }
+                        }
                     }
 
                     filteredLogs.forEach(l => {
@@ -23147,22 +23242,28 @@ window.adminExportMonthlyGrid = function(format, overrideMonth, overrideSupply, 
 
                 document.getElementById('logoutPantry').onclick = () => {
                     appConfirm('Logout', 'Logout account?', () => {
-                        const old = currentUser.id;
-                        db.ref('presence/pantry_' + old).set({ state: 'offline', last_changed: firebase.database.ServerValue.TIMESTAMP });
-                        
-                        document.getElementById('pantryContentArea').classList.add('hidden');
-                        document.getElementById('pantryMenuArea').classList.remove('hidden');
-                        document.getElementById('pantryContent').innerHTML = '';
-                        document.getElementById('pantryContentBackBtn').style.display = 'none';
-                        
+                        const old = currentUser?.id;
+                        if (typeof window.dauCleanupAllOverlaysForLogin === 'function') window.dauCleanupAllOverlaysForLogin();
+                        if (old) db.ref('presence/pantry_' + old).set({ state: 'offline', last_changed: firebase.database.ServerValue.TIMESTAMP });
+
+                        document.getElementById('pantryContentArea')?.classList.add('hidden');
+                        document.getElementById('pantryMenuArea')?.classList.add('hidden');
+                        document.getElementById('pantryMenuArea')?.classList.remove('sidebar-open');
+                        const pc = document.getElementById('pantryContent'); if (pc) pc.innerHTML = '';
+                        const pb = document.getElementById('pantryContentBackBtn'); if (pb) pb.style.display = 'none';
+
                         pantryScreen.classList.add('hidden');
                         loginScreen.classList.remove('hidden');
-                        
+
                         currentUser = null;
                         activePantryTab = null;
-                        db.ref('sessionDevices/pantry_' + old).remove().then(() => {
+                        localStorage.removeItem('dau_pantry_login_session');
+                        const finishLogout = () => {
+                            if (typeof window.dauCleanupAllOverlaysForLogin === 'function') window.dauCleanupAllOverlaysForLogin();
                             if (typeof renderLogin === 'function') renderLogin(true);
-                        });
+                        };
+                        if (old) db.ref('sessionDevices/pantry_' + old).remove().finally(finishLogout);
+                        else finishLogout();
                     });
                 };
 
@@ -30351,16 +30452,29 @@ window.openDuplicateReviewModal = function() {
 
                 document.getElementById('logoutPantry').onclick = () => {
                     appConfirm('Logout', 'Logout account?', () => {
-                        const old = currentUser.id;
-                        db.ref('presence/pantry_' + old).set({ state: 'offline', last_changed: firebase.database.ServerValue.TIMESTAMP });
-                        goBack();
+                        const old = currentUser?.id;
+                        if (typeof window.dauCleanupAllOverlaysForLogin === 'function') window.dauCleanupAllOverlaysForLogin();
+                        if (old) db.ref('presence/pantry_' + old).set({ state: 'offline', last_changed: firebase.database.ServerValue.TIMESTAMP });
+
+                        document.getElementById('pantryContentArea')?.classList.add('hidden');
+                        document.getElementById('pantryMenuArea')?.classList.add('hidden');
+                        document.getElementById('pantryMenuArea')?.classList.remove('sidebar-open');
+                        const pc = document.getElementById('pantryContent'); if (pc) pc.innerHTML = '';
+                        const pb = document.getElementById('pantryContentBackBtn'); if (pb) pb.style.display = 'none';
+                        const gb = document.getElementById('pantryGlobalBackButton'); if (gb) gb.style.display = 'none';
+
                         pantryScreen.classList.add('hidden');
                         loginScreen.classList.remove('hidden');
                         currentUser = null;
+                        activePantryTab = null;
                         localStorage.removeItem('dau_pantry_login_session');
-                        db.ref('sessionDevices/pantry_' + old).remove().then(() => {
+
+                        const finishLogout = () => {
+                            if (typeof window.dauCleanupAllOverlaysForLogin === 'function') window.dauCleanupAllOverlaysForLogin();
                             if (typeof renderLogin === 'function') renderLogin(true);
-                        });
+                        };
+                        if (old) db.ref('sessionDevices/pantry_' + old).remove().finally(finishLogout);
+                        else finishLogout();
                     });
                 };
 
@@ -30933,9 +31047,9 @@ window.openDuplicateReviewModal = function() {
                         #csGridScroller .fill-handle{display:none!important}
                         @media(max-width:899px){
                             .cd-shell-v120{padding-top:2px!important;padding-bottom:40px!important}
-                            .cd-req-bar-v120{grid-template-columns:minmax(0,1.08fr) minmax(0,0.96fr) auto auto auto!important;gap:2.5px!important;padding:3px!important;margin-bottom:3px!important}
-                            .cd-req-bar-v120 select,.cd-req-bar-v120 input{height:25px!important;min-height:25px!important;font-size:8.2px!important;padding:1px 2px!important}
-                            .cd-req-bar-v120 .cd-req-send-btn,.cd-req-bar-v120 .cd-reqs-btn,.cd-req-bar-v120 .cd-submit-btn{height:25px!important;min-height:25px!important;padding:0 4.5px!important;font-size:8.2px!important;letter-spacing:-0.15px!important}
+                            .cd-req-bar-v120{grid-template-columns:minmax(0,1fr) minmax(0,0.88fr) auto auto auto!important;gap:2px!important;padding:3px!important;margin-bottom:3px!important}
+                            .cd-req-bar-v120 select,.cd-req-bar-v120 input{height:25px!important;min-height:25px!important;font-size:8px!important;padding:1px 2px!important}
+                            .cd-req-bar-v120 .cd-req-send-btn,.cd-req-bar-v120 .cd-reqs-btn,.cd-req-bar-v120 .cd-submit-btn{height:25px!important;min-height:25px!important;padding:0 4px!important;font-size:7.6px!important;letter-spacing:-0.2px!important}
                             .cd-status-strip{font-size:8.5px!important;padding:2px 5px!important;margin-bottom:3px!important}
                             #csFilterBar{grid-template-columns:18px 1.02fr 18px 0.88fr 0.92fr 0.78fr 1.15fr!important;gap:2px!important;padding:3px!important;margin-bottom:3px!important}
                             #csFilterBar .cd-mnav-btn{width:18px!important;min-width:18px!important;height:25px!important;min-height:25px!important;font-size:9px!important}
@@ -30948,13 +31062,13 @@ window.openDuplicateReviewModal = function() {
                         <div id="cdIncomingBanner"></div>
 
                         <div class="cd-req-bar-v120">
-                            <select id="cdReqPantrySelect" aria-label="Pantry Boy on leave">
+                            <select id="cdReqPantrySelect" aria-label="Pantry Boy on leave" onchange="window.syncCoverDutySupplyDropdown && window.syncCoverDutySupplyDropdown()">
                                 <option value="">Pantry Boy (Leave)</option>
                                 ${otherPantryStaff.map(p => `<option value="${p.id}">👨‍🍳 ${safeStr(p.name)}${p.onLeave ? ' (Leave)' : ''}</option>`).join('')}
                             </select>
                             <input type="date" id="cdReqDateInput" value="${todayYMD}" aria-label="Cover Duty Date">
-                            <button type="button" class="cd-req-send-btn" onclick="window.sendCoverDutyAccessRequest()">Request</button>
-                            <button type="button" class="cd-reqs-btn" onclick="window.openCoverDutyRequestsModal()">Requests<span id="cdReqBtnBadge" style="display:none;margin-left:2px;background:#DC2626;color:#fff;padding:0 4px;border-radius:999px;font-size:8px;">0</span></button>
+                            <button type="button" class="cd-req-send-btn" onclick="window.sendCoverDutyAccessRequest()">Send Request</button>
+                            <button type="button" class="cd-reqs-btn" onclick="window.openCoverDutyRequestsModal()">My Requests<span id="cdReqBtnBadge" style="display:none;margin-left:2px;background:#DC2626;color:#fff;padding:0 4px;border-radius:999px;font-size:8px;">0</span></button>
                             <button type="button" id="csSendDraftBtn" class="cd-submit-btn" onclick="window.submitCoverDutyDrafts()">Submit (0)</button>
                         </div>
 
@@ -30965,10 +31079,9 @@ window.openDuplicateReviewModal = function() {
                             <input type="month" id="csMonthlyDate" value="${currentMonthYMD}" aria-label="Month" onchange="window.openCrossServeLiveGrid()">
                             <button type="button" class="cd-mnav-btn" onclick="window.csShiftMonth(1)" title="Next Month">▶</button>
                             <select id="csSupplyFilter" aria-label="Supply Source" onchange="window.onCoverDutySupplyChange()">
-                                <option value="Contractor">☕ IA Cat.</option>
-                                ${showDauOpt ? '<option value="DAU Direct Purchase">🛒 DAU</option>' : ''}
+                                <option value="Contractor">☕ IA Caterers</option>
                             </select>
-                            <select id="csPantryFilter" aria-label="Pantry Boy" onchange="window.openCrossServeLiveGrid()">
+                            <select id="csPantryFilter" aria-label="Pantry Boy" onchange="window.syncCoverDutySupplyDropdown && window.syncCoverDutySupplyDropdown(); window.openCrossServeLiveGrid()">
                                 <option value="All">All Staff</option>
                                 ${otherPantryStaff.map(p => `<option value="${p.id}">${safeStr(p.name)}</option>`).join('')}
                             </select>
@@ -30988,8 +31101,74 @@ window.openDuplicateReviewModal = function() {
                 `;
 
                 if (typeof window.syncPantryEntryTopHeader === 'function') window.syncPantryEntryTopHeader('cover_duty');
+                if (typeof window.syncCoverDutySupplyDropdown === 'function') window.syncCoverDutySupplyDropdown();
                 window.updateCoverDutyBadgesUI();
                 window.openCrossServeLiveGrid();
+            };
+
+            window.syncCoverDutySupplyDropdown = function() {
+                const sel = document.getElementById('csSupplyFilter');
+                if (!sel || !currentUser) return;
+                const prevVal = sel.value || 'Contractor';
+                const selectedStaffId = document.getElementById('csPantryFilter')?.value || 'All';
+                const reqStaffId = document.getElementById('cdReqPantrySelect')?.value || '';
+
+                const checkDauForId = (pid) => !!(pid && typeof window.hasDauPurchasePermission === 'function' && window.hasDauPurchasePermission(pid));
+                const otherPbs = (pantryTeam || []).filter(p => p && p.status !== 'Inactive' && String(p.id) !== String(currentUser.id));
+
+                let includeDau = checkDauForId(currentUser.id) || checkDauForId(reqStaffId);
+                if (!includeDau) {
+                    if (selectedStaffId && selectedStaffId !== 'All') {
+                        includeDau = checkDauForId(selectedStaffId);
+                    } else {
+                        includeDau = otherPbs.some(p => checkDauForId(p.id)) ||
+                            (employeeList || []).some(e => e && e.dauTeaEligible === true && !['Inactive', 'Retired', 'Left', 'Past'].includes(e.status));
+                    }
+                }
+
+                // Collect unique full vendor names from Vendor Master List (canteenList) & saved logs
+                const vendorOpts = [{ value: 'Contractor', label: '☕ IA Caterers' }];
+                const seenLower = new Set(['ia caterers', 'contractor']);
+
+                if (includeDau) {
+                    vendorOpts.push({ value: 'DAU Direct Purchase', label: '🛒 DAU Direct Purchase' });
+                    seenLower.add('dau direct purchase');
+                    seenLower.add('dau purchase');
+                }
+
+                const extraVendors = [];
+                const registerFullVendor = (rawName) => {
+                    const clean = String(rawName || '').trim().replace(/\s+/g, ' ');
+                    if (!clean || clean === '-' || clean.toLowerCase() === 'unknown') return;
+                    const low = clean.toLowerCase();
+                    if (seenLower.has(low)) return;
+                    seenLower.add(low);
+                    extraVendors.push(clean);
+                };
+
+                // 1. All vendors from Vendor Master List (canteenList)
+                (Array.isArray(canteenList) ? canteenList : []).forEach(c => registerFullVendor(c?.name));
+
+                // 2. Any other supply sources assigned/logged for target Pantry Boy(s)
+                const targetIds = new Set([String(currentUser.id)]);
+                if (selectedStaffId && selectedStaffId !== 'All') targetIds.add(String(selectedStaffId));
+                if (reqStaffId) targetIds.add(String(reqStaffId));
+                (Array.isArray(logsData) ? logsData : []).forEach(l => {
+                    if (!l || !l.supplySource) return;
+                    if (selectedStaffId === 'All' || targetIds.has(String(l.pantryId || ''))) {
+                        registerFullVendor(l.supplySource);
+                    }
+                });
+
+                extraVendors.sort((a, b) => a.localeCompare(b));
+                extraVendors.forEach(v => vendorOpts.push({ value: v, label: `🏢 ${v}` }));
+
+                sel.innerHTML = vendorOpts.map(o => `<option value="${safeStr(o.value)}">${safeStr(o.label)}</option>`).join('');
+                if (vendorOpts.some(o => o.value === prevVal)) {
+                    sel.value = prevVal;
+                } else {
+                    sel.value = 'Contractor';
+                }
             };
 
             window.onCoverDutySupplyChange = function() {
@@ -32679,27 +32858,45 @@ window.openDuplicateReviewModal = function() {
                               <button type="button" class="dc-qb noted" onclick="event.stopPropagation(); window.dauChatSetQuickStatus('${chatEsc(key)}','noted','Noted 👍')">Noted 👍</button>
                             </div>` : '';
 
+                        const rawCountStr = String(mo.count || '').trim();
+                        const countDisplay = rawCountStr ? (/person/i.test(rawCountStr) ? rawCountStr : `${rawCountStr} Persons`) : '';
+                        const detailRowsHtml = [
+                            mo.title ? `<div class="dc-mf-line"><span class="dc-mf-ic">📌</span><span><b>Meeting Title:</b> ${chatEsc(mo.title)}</span></div>` : '',
+                            mo.date ? `<div class="dc-mf-line"><span class="dc-mf-ic">📅</span><span><b>Date:</b> ${chatEsc(mo.date)}</span></div>` : '',
+                            countDisplay ? `<div class="dc-mf-line"><span class="dc-mf-ic">👥</span><span><b>Count:</b> ${chatEsc(countDisplay)}</span></div>` : '',
+                            mo.meetingTime ? `<div class="dc-mf-line"><span class="dc-mf-ic">⏰</span><span><b>Meeting Time:</b> ${chatEsc(mo.meetingTime)}</span></div>` : '',
+                            mo.refreshmentTime ? `<div class="dc-mf-line"><span class="dc-mf-ic">☕</span><span><b>Refreshment Time:</b> ${chatEsc(mo.refreshmentTime)}</span></div>` : '',
+                            mo.venue ? `<div class="dc-mf-line"><span class="dc-mf-ic">📍</span><span><b>Venue / Room No.:</b> ${chatEsc(mo.venue)}</span></div>` : '',
+                            mo.requestedBy ? `<div class="dc-mf-line"><span class="dc-mf-ic">👤</span><span><b>Requested By:</b> ${chatEsc(mo.requestedBy)}</span></div>` : ''
+                        ].filter(Boolean).join('');
+
+                        const itemsSectionHtml = itemsHtml
+                            ? `<div class="dc-mf-sec">
+                                 <div class="dc-mf-sec-hdr">🍽️ <b>Items &amp; Vendor:</b></div>
+                                 <ul class="dc-mf-items-list">${itemsHtml}</ul>
+                               </div>`
+                            : '';
+
+                        const noteSectionHtml = mo.note
+                            ? `<div class="dc-mf-note">📝 <b>Special Note:</b> ${chatEsc(mo.note)}</div>`
+                            : '';
+
                         return dayHtml + `
                           <div class="dau-common-row ${mine ? 'mine' : 'received'}" data-chat-msg-key="${chatEsc(key)}">
-                            <div class="dau-common-bubble dc-meeting-card ${selected ? 'dau-common-selected' : ''}" ${canSelect ? `onclick="window.dauCommonChatAction('${chatEsc(key)}','select')"` : ''}>
+                            <div class="dau-common-bubble dc-meeting-card dc-meeting-full-v129 ${selected ? 'dau-common-selected' : ''}" ${canSelect ? `onclick="window.dauCommonChatAction('${chatEsc(key)}','select')"` : ''}>
                               ${selectMark}
                               <div class="dc-mc-head">
                                 <div class="dc-mc-title-blk">
                                   ${mine ? '' : `<span class="dc-mc-sender">${chatEsc(m.senderName || 'Admin')}</span>`}
-                                  <div class="dc-mc-title">📢 ${chatEsc(mo.title || 'Meeting Order')}</div>
+                                  <div class="dc-mc-title">📋 Meeting Refreshment Order</div>
                                 </div>
                                 <div class="dc-mc-head-r">${pinBadge}${menuBtn}</div>
                               </div>
-                              <div class="dc-mc-badges">
-                                ${mo.date ? `<span class="dc-pill date">📅 ${chatEsc(mo.date)}</span>` : ''}
-                                ${mo.meetingTime ? `<span class="dc-pill time">⏰ ${chatEsc(mo.meetingTime)}</span>` : ''}
-                                ${mo.refreshmentTime ? `<span class="dc-pill ref">☕ Serve: ${chatEsc(mo.refreshmentTime)}</span>` : ''}
-                                ${mo.venue ? `<span class="dc-pill room">📍 ${chatEsc(mo.venue)}</span>` : ''}
-                                ${mo.count ? `<span class="dc-pill cnt">👥 ${chatEsc(mo.count)}</span>` : ''}
+                              <div class="dc-mf-details-box">
+                                ${detailRowsHtml}
+                                ${itemsSectionHtml}
+                                ${noteSectionHtml}
                               </div>
-                              ${itemsHtml ? `<ul class="dc-mc-items">${itemsHtml}</ul>` : ''}
-                              ${mo.requestedBy ? `<div class="dc-mc-req">👤 <b>Requested By:</b> ${chatEsc(mo.requestedBy)}</div>` : ''}
-                              ${mo.note ? `<div class="dc-mc-note">📝 ${chatEsc(mo.note)}</div>` : ''}
                               ${quickBtnsHtml}
                               ${statusChipsHtml}
                               <div class="dau-common-meta"><span>${chatEsc(chatTime(m.createdAt))}</span>${editedHtml}</div>
@@ -32921,16 +33118,25 @@ window.openDuplicateReviewModal = function() {
                 const itemsArr = itemsRaw.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
                 const meetingOrder = { title, date: dateDisplay, dateYMD, meetingTime, refreshmentTime, venue, count, items: itemsArr, requestedBy, note };
 
-                // Plain text fallback so external viewers & search always have full text
-                const lines = [`📢 ${title}`];
+                // Plain text in exact full-details order & icons (for Copy, Search & fallback)
+                const countFmt = count ? (/person/i.test(count) ? count : `${count} Persons`) : '';
+                const lines = ['📋 Meeting Refreshment Order'];
+                if (title) lines.push(`📌 Meeting Title: ${title}`);
                 if (dateDisplay) lines.push(`📅 Date: ${dateDisplay}`);
+                if (countFmt) lines.push(`👥 Count: ${countFmt}`);
                 if (meetingTime) lines.push(`⏰ Meeting Time: ${meetingTime}`);
-                if (refreshmentTime) lines.push(`☕ Refreshments: ${refreshmentTime}`);
-                if (venue) lines.push(`📍 Venue: ${venue}`);
-                if (count) lines.push(`👥 Count: ${count}`);
-                itemsArr.forEach(it => lines.push(`• ${it}`));
-                if (requestedBy) lines.push(`👤 Requested by: ${requestedBy}`);
-                if (note) lines.push(`📝 Note: ${note}`);
+                if (refreshmentTime) lines.push(`☕ Refreshment Time: ${refreshmentTime}`);
+                if (venue) lines.push(`📍 Venue / Room No.: ${venue}`);
+                if (requestedBy) lines.push(`👤 Requested By: ${requestedBy}`);
+                if (itemsArr.length) {
+                    lines.push('');
+                    lines.push('🍽️ Items & Vendor:');
+                    itemsArr.forEach(it => lines.push(`• ${it}`));
+                }
+                if (note) {
+                    lines.push('');
+                    lines.push(`📝 Special Note: ${note}`);
+                }
                 const plainText = lines.join('\n');
 
                 try {
@@ -43166,6 +43372,86 @@ table.pbr-delivery-tbl tr.pbr-total-row td {
     color: #0A56D0 !important;
     text-align: right !important;
     white-space: nowrap !important;
+  }
+</style>
+
+
+<style id="dau-v128-logout-clear-failsafe">
+  /* Guarantee Login screen is ALWAYS crystal-clear & interactive (never blurred by leftover backdrop) */
+  body:has(#loginScreen:not(.hidden)) #dauSidebarBackdrop,
+  body:has(#loginScreen:not(.hidden)) #pantryEntryTopHeaderBar,
+  body:has(#loginScreen:not(.hidden)) #pantryGlobalMenuToggle,
+  body:has(#loginScreen:not(.hidden)) #pantryGlobalBackButton {
+    display: none !important;
+    pointer-events: none !important;
+  }
+  #loginScreen:not(.hidden) {
+    filter: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    pointer-events: auto !important;
+  }
+</style>
+
+
+<style id="dau-v129-meeting-order-full-card">
+  /* Pantry Chat: Full-Details Meeting Refreshment Order Message Styling */
+  .dau-common-bubble.dc-meeting-full-v129 .dc-mf-details-box {
+    padding: 8px 10px 6px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 4px !important;
+    color: #0F172A !important;
+    font-size: 12px !important;
+    line-height: 1.4 !important;
+  }
+  .dau-common-bubble.dc-meeting-full-v129 .dc-mf-line {
+    display: flex !important;
+    align-items: flex-start !important;
+    gap: 6px !important;
+    word-break: break-word !important;
+  }
+  .dau-common-bubble.dc-meeting-full-v129 .dc-mf-ic {
+    flex: 0 0 18px !important;
+    text-align: center !important;
+    line-height: 1.35 !important;
+  }
+  .dau-common-bubble.dc-meeting-full-v129 .dc-mf-line b {
+    color: #1E293B !important;
+    font-weight: 700 !important;
+  }
+  .dau-common-bubble.dc-meeting-full-v129 .dc-mf-sec {
+    margin-top: 5px !important;
+    padding: 6px 8px !important;
+    background: #F8FAFC !important;
+    border: 1px solid #E2E8F0 !important;
+    border-radius: 8px !important;
+  }
+  .dau-common-bubble.dc-meeting-full-v129 .dc-mf-sec-hdr {
+    font-size: 12px !important;
+    color: #0F172A !important;
+    margin-bottom: 3px !important;
+  }
+  .dau-common-bubble.dc-meeting-full-v129 .dc-mf-items-list {
+    margin: 0 !important;
+    padding-left: 16px !important;
+    list-style-type: disc !important;
+    color: #1E293B !important;
+    font-size: 11.8px !important;
+    line-height: 1.45 !important;
+  }
+  .dau-common-bubble.dc-meeting-full-v129 .dc-mf-items-list li {
+    margin-bottom: 2px !important;
+  }
+  .dau-common-bubble.dc-meeting-full-v129 .dc-mf-note {
+    margin-top: 4px !important;
+    padding: 5px 8px !important;
+    background: #FFFBEB !important;
+    border-left: 3px solid #F59E0B !important;
+    border-radius: 5px !important;
+    font-size: 11.5px !important;
+    color: #92400E !important;
+    line-height: 1.35 !important;
   }
 </style>
 
