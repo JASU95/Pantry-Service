@@ -6,7 +6,7 @@
     <meta http-equiv="Expires" content="0" />
 <script>
     // ⚠️ જ્યારે પણ તમે ગિટહબ પર નવો કોડ નાખો, ત્યારે આ વર્ઝન નંબર બદલી નાખવો (દા.ત. 1.0.109 થી 1.0.110)
-    const APP_VERSION = "1.0.129";
+    const APP_VERSION = "1.0.134";
     (function() {
         const clearAllBrowserCaches = async () => {
             try {
@@ -3786,15 +3786,15 @@
             // ============================================================
             function openAppModal(title, message, isConfirm, onConfirm) {
                 const modal = document.createElement('div');
-                modal.className = 'popup-overlay';
+                modal.className = 'popup-overlay dau-app-modal-overlay';
                 modal.style.zIndex = '2147483647'; // હંમેશા તમામ મોડલ અને ડ્રોપડાઉનની ઉપર દેખાવા માટે
                 modal.innerHTML = `
-              <div class="popup-card" style="text-align:center;">
-                <h3 style="color:#0A56D0; margin-top:0; margin-bottom:12px; font-size:1.2rem;">${title}</h3>
-                <p style="margin-bottom:20px; color:#44474E; font-size:.95rem; line-height:1.5;">${message}</p>
-                <div style="display:flex; gap:12px; justify-content:center; width:100%;">
-                  ${isConfirm ? '<button class="modal-cancel-btn" style="background:#E2E8F0; color:#1F1F1F; flex:1; border-radius:100px; min-height:44px;">Cancel</button>' : ''}
-                  <button class="modal-ok-btn success" style="flex:1; border-radius:100px; min-height:44px;">OK</button>
+              <div class="popup-card dau-app-modal-card" style="text-align:center;">
+                <h3 style="color:#0A56D0; margin-top:0; margin-bottom:10px; font-size:1.12rem;">${title}</h3>
+                <p style="margin-bottom:18px; color:#44474E; font-size:.92rem; line-height:1.45; word-break:break-word;">${message}</p>
+                <div class="dau-app-modal-actions">
+                  ${isConfirm ? '<button class="modal-cancel-btn" style="background:#E2E8F0; color:#1F1F1F; border-radius:100px;">Cancel</button>' : ''}
+                  <button class="modal-ok-btn success" style="border-radius:100px;">OK</button>
                 </div>
               </div>
             `;
@@ -4769,9 +4769,9 @@
                 <select id="popupInlineDrinkDropdown" style="margin-bottom:20px; padding:14px; border-radius:10px; border:1px solid #CBD5E1;">
                   ${BEVERAGE_OPTIONS.map(d => `<option value="${d}" ${d===currentDrink?'selected':''}>${d}</option>`).join('')}
                 </select>
-                <div style="display:flex; gap:12px; justify-content:center; width:100%;">
-                  <button onclick="document.getElementById('inlineEditPopupModal').remove()" style="background:#E2E8F0; color:#1F1F1F; flex:1; border-radius:100px; min-height:44px;">Cancel</button>
-                  <button id="popupInlineSaveBtn" class="success" style="flex:1; border-radius:100px; min-height:44px;">Save</button>
+                <div class="dau-app-modal-actions">
+                  <button onclick="document.getElementById('inlineEditPopupModal').remove()" style="background:#E2E8F0; color:#1F1F1F; border-radius:100px;">Cancel</button>
+                  <button id="popupInlineSaveBtn" class="success" style="border-radius:100px;">Save</button>
                 </div>
               </div>
             `;
@@ -4923,9 +4923,9 @@
               <div class="popup-card" style="text-align:center;">
                 <h3 style="color:#0A56D0; margin-top:0; margin-bottom:12px;">✏️ Edit Canteen Vendor</h3>
                 <input id="editCantName" value="${currentName}" style="text-align:center; margin-bottom:16px; padding:14px; border-radius:10px; border:1px solid #CBD5E1;">
-                <div style="display:flex; gap:12px; justify-content:center;">
-                  <button onclick="document.getElementById('editCanteenModal').remove()" class="danger" style="flex:1; border-radius:100px; min-height:44px;">Cancel</button>
-                  <button id="saveEditCantBtn" class="success" style="flex:1; border-radius:100px; min-height:44px;">Save</button>
+                <div class="dau-app-modal-actions">
+                  <button onclick="document.getElementById('editCanteenModal').remove()" class="danger" style="border-radius:100px;">Cancel</button>
+                  <button id="saveEditCantBtn" class="success" style="border-radius:100px;">Save</button>
                 </div>
               </div>
             `;
@@ -5370,10 +5370,20 @@
 
             window.dauGetMeetingCategory = function(value) {
                 const v = String(value || '').trim().toLowerCase();
+                if (v === 'guest house' || v === 'guesthouse') return 'Guest House';
                 if (v === 'workshop' || v === 'workshops') return 'Workshop';
                 if (v === 'event' || v === 'events') return 'Event';
                 if (v === 'high tea' || v === 'hightea') return 'High Tea';
                 return 'Meeting';
+            };
+
+            window.isMgRecordVisibleToPantry = function(servedByStr, pantryName) {
+                const raw = String(servedByStr || '').trim();
+                const pb = String(pantryName || '').trim().toLowerCase();
+                if (!raw || !pb) return false;
+                const tokens = raw.split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
+                if (tokens.some(t => t === 'multiple pantry boys' || t.includes('multiple pantry'))) return true;
+                return tokens.some(t => t === pb);
             };
 
             window.dauNormalizeSingleSubCategory = function(value) {
@@ -5571,7 +5581,7 @@
                     <div class="mes-fbox"><label>From Date</label><div class="mes-step-wrap"><button type="button" class="mes-step-btn" onclick="window.ardShiftInput('${idFrom}',-1)">‹</button><input type="date" id="${idFrom}"><button type="button" class="mes-step-btn" onclick="window.ardShiftInput('${idFrom}',1)">›</button></div></div>
                     <div class="mes-fbox"><label>To Date</label><div class="mes-step-wrap"><button type="button" class="mes-step-btn" onclick="window.ardShiftInput('${idTo}',-1)">‹</button><input type="date" id="${idTo}"><button type="button" class="mes-step-btn" onclick="window.ardShiftInput('${idTo}',1)">›</button></div></div>
                     <div class="mes-fbox"><label>Vendor</label><select id="${idVendor}"><option value="All">All Vendors</option>${vendors.map(v=>`<option value="${safeStr(v)}">${safeStr(v)}</option>`).join('')}</select></div>
-                    <div class="mes-fbox"><label>Category</label><select id="${idCat}"><option value="All">All Categories</option><option value="Meeting">Meeting</option><option value="Event">Event</option><option value="High Tea">High Tea</option></select></div>
+                    <div class="mes-fbox"><label>Category</label><select id="${idCat}"><option value="All">All Categories</option><option value="Meeting">Meeting</option><option value="Event">Event</option><option value="Workshop">Workshop</option><option value="Guest House">Guest House</option><option value="High Tea">High Tea</option></select></div>
                     <div class="mes-fbox"><label>Search</label><input type="search" id="${idSearch}" placeholder="Snacks, Lunch, CEP..."></div>
                   </div>
                   ${isEmbedded ? '' : `<div style="display:flex;justify-content:flex-end;gap:6px;flex-shrink:0;">
@@ -6964,8 +6974,8 @@
                     if (isAll) {
                         dataCols = 8;
                         colgroup = useSplit
-                            ? `<colgroup><col style="width:17%"><col style="width:9.55%"><col style="width:9.55%"><col style="width:9.55%"><col style="width:9.55%"><col style="width:9.55%"><col style="width:9.55%"><col style="width:9.55%"><col style="width:9.55%"><col style="width:6.6%"></colgroup>`
-                            : `<colgroup><col style="width:19%"><col style="width:9.35%"><col style="width:9.35%"><col style="width:9.35%"><col style="width:9.35%"><col style="width:9.35%"><col style="width:9.35%"><col style="width:9.35%"><col style="width:9.35%"><col style="width:6.2%"></colgroup>`;
+                            ? `<colgroup><col style="width:21%"><col style="width:8.6%"><col style="width:9.8%"><col style="width:8.6%"><col style="width:9.8%"><col style="width:8.6%"><col style="width:9.8%"><col style="width:8.6%"><col style="width:9.8%"><col style="width:5.4%"></colgroup>`
+                            : `<colgroup><col style="width:23.2%"><col style="width:8.3%"><col style="width:9.6%"><col style="width:8.3%"><col style="width:9.6%"><col style="width:8.3%"><col style="width:9.6%"><col style="width:8.3%"><col style="width:9.6%"><col style="width:5.2%"></colgroup>`;
                         thead = `
                             <tr>
                                 <th rowspan="2" class="wt-th-date">Date</th>
@@ -6976,10 +6986,10 @@
                                 <th rowspan="2" class="wt-th-clr">✕</th>
                             </tr>
                             <tr>
-                                <th class="wt-th-sub">T</th><th class="wt-th-sub">C</th>
-                                <th class="wt-th-sub">T</th><th class="wt-th-sub">C</th>
-                                <th class="wt-th-sub">T</th><th class="wt-th-sub">C</th>
-                                <th class="wt-th-sub">T</th><th class="wt-th-sub">C</th>
+                                <th class="wt-th-sub">Tea</th><th class="wt-th-sub">Coffee</th>
+                                <th class="wt-th-sub">Tea</th><th class="wt-th-sub">Coffee</th>
+                                <th class="wt-th-sub">Tea</th><th class="wt-th-sub">Coffee</th>
+                                <th class="wt-th-sub">Tea</th><th class="wt-th-sub">Coffee</th>
                             </tr>`;
                     } else if (isSec) {
                         dataCols = 4;
@@ -7015,7 +7025,8 @@
                         const dateStr = `${yy}-${mm}-${dd}`;
                         const dateObj = new Date(Number(yy), Number(mm) - 1, d);
                         const dow = dateObj.getDay();
-                        const dateLabel = window.formatDateTwoLineHtml(yy, mm, d);
+                        const dayShort = dateObj.toLocaleDateString('en-US', { weekday: 'short' });
+                        const dateLabel = `<span class="wt-dt-inline"><span class="wt-dt-d">${dd}/${mm}/${yy}</span> <span class="wt-dt-w">(${dayShort})</span></span>`;
                         const rowCls = (dow === 0 || dow === 6) ? ' class="wt-weekend"' : '';
 
                         tbody += `<tr${rowCls} data-day="${d}"><td class="wt-td-date">${dateLabel}</td>`;
@@ -7249,31 +7260,33 @@
 
                 const summaryEl = gridBox.querySelector('.wt-summary-footer');
                 const summaryH = summaryEl ? Math.ceil(summaryEl.getBoundingClientRect().height) : 0;
+                const grandEl = gridBox.querySelector('.wt-grand-total-strip');
+                const grandH = grandEl ? Math.ceil(grandEl.getBoundingClientRect().height) : 0;
                 const theadEl = firstTable.querySelector('thead');
-                const theadH = theadEl ? Math.ceil(theadEl.getBoundingClientRect().height) : (isAllMode ? 28 : 18);
+                const theadH = theadEl ? Math.ceil(theadEl.getBoundingClientRect().height) : (isAllMode ? 26 : 16);
                 const tfootEl = firstTable.querySelector('tfoot');
                 const tfootH = tfootEl ? Math.ceil(tfootEl.getBoundingClientRect().height) : 0;
-                const extraPad = isDesktop ? 10 : 4;
+                const extraPad = isDesktop ? 8 : 3;
 
-                const availForRows = Math.max(120, availTotal - summaryH - theadH - tfootH - extraPad);
-                const rawRowH = Math.floor(availForRows / rowCount);
-                const minRowH = isDesktop ? 16 : 11;
-                const maxRowH = isDesktop ? 34 : 24;
+                const availForRows = Math.max(120, availTotal - summaryH - grandH - theadH - tfootH - extraPad);
+                const rawRowH = Math.floor((availForRows / rowCount) * 10) / 10;
+                const minRowH = isDesktop ? 14 : 9.5;
+                const maxRowH = isDesktop ? 32 : 22;
                 const rowH = Math.max(minRowH, Math.min(maxRowH, rawRowH));
 
                 const cellFs = isDesktop
-                    ? Math.max(9.5, Math.min(12, Math.round(rowH * 0.48 * 10) / 10))
+                    ? Math.max(9.2, Math.min(12, Math.round(rowH * 0.48 * 10) / 10))
                     : (isAllMode
-                        ? Math.max(7.2, Math.min(10, Math.round(rowH * 0.56 * 10) / 10))
-                        : Math.max(8.5, Math.min(11.5, Math.round(rowH * 0.58 * 10) / 10)));
+                        ? Math.max(6.8, Math.min(9.5, Math.round(rowH * 0.6 * 10) / 10))
+                        : Math.max(7.6, Math.min(10.8, Math.round(rowH * 0.62 * 10) / 10)));
                 const dateFs = isDesktop
-                    ? Math.max(9, Math.min(11, Math.round(rowH * 0.44 * 10) / 10))
+                    ? Math.max(8.8, Math.min(11, Math.round(rowH * 0.44 * 10) / 10))
                     : (isAllMode
-                        ? Math.max(6.8, Math.min(9, Math.round(rowH * 0.52 * 10) / 10))
-                        : Math.max(8, Math.min(10.5, Math.round(rowH * 0.54 * 10) / 10)));
-                const dayFs = Math.max(6.2, Math.round((dateFs - 1.2) * 10) / 10);
-                const clrH = Math.max(9, Math.min(isDesktop ? 17 : 13, rowH - (isDesktop ? 5 : 3)));
-                const clrW = isDesktop ? Math.max(15, Math.min(20, clrH + 2)) : Math.max(12, Math.min(16, clrH + 1));
+                        ? Math.max(6.2, Math.min(8.5, Math.round(rowH * 0.54 * 10) / 10))
+                        : Math.max(7.2, Math.min(9.8, Math.round(rowH * 0.56 * 10) / 10)));
+                const dayFs = Math.max(5.8, Math.round((dateFs - 1) * 10) / 10);
+                const clrH = Math.max(8, Math.min(isDesktop ? 16 : 12, Math.floor(rowH - (isDesktop ? 4 : 2))));
+                const clrW = isDesktop ? Math.max(14, Math.min(19, clrH + 2)) : Math.max(11, Math.min(15, clrH + 1));
 
                 ws.style.setProperty('--wt-row-h', rowH + 'px');
                 ws.style.setProperty('--wt-cell-fs', cellFs + 'px');
@@ -10807,18 +10820,17 @@
                     /* Mobile Single-Screen Overrides (max-width: 899px) */
                     @media(max-width:899px){
                       #pantryScreen:has(#pbRecordsShell){padding:0!important;overflow:hidden!important}
-                      #pantryScreen:has(#pbRecordsShell) #pantryContentArea{padding:28px 3px 2px!important;overflow:hidden!important}
+                      #pantryScreen:has(#pbRecordsShell) #pantryContentArea{padding:48px 4px 3px!important;overflow:hidden!important}
                       #pantryScreen:has(#pbRecordsShell) #pantryGlobalMenuToggle{
-                        top:2px!important;left:4px!important;width:28px!important;min-width:28px!important;
-                        height:24px!important;min-height:24px!important;font-size:14px!important;border-radius:6px!important;
+                        top:8px!important;left:10px!important;width:36px!important;min-width:36px!important;
+                        height:34px!important;min-height:34px!important;border-radius:9px!important;
                       }
                       #pantryScreen:has(#pbRecordsShell) #pantryGlobalBackButton{
-                        top:2px!important;left:35px!important;width:28px!important;min-width:28px!important;
-                        height:24px!important;min-height:24px!important;font-size:14px!important;border-radius:6px!important;
+                        top:8px!important;left:54px!important;width:36px!important;min-width:36px!important;
+                        height:34px!important;min-height:34px!important;border-radius:9px!important;
                       }
                       #pantryScreen:has(#pbRecordsShell) #pantryContentBackBtn{
-                        top:2px!important;right:4px!important;height:24px!important;min-height:24px!important;
-                        padding:0 7px!important;font-size:9.5px!important;border-radius:6px!important;
+                        display:none!important;
                       }
 
                       .pbr-menu-grid{grid-template-columns:1fr;gap:5px}
@@ -13314,9 +13326,9 @@
               <div class="popup-card" style="text-align:center;">
                 <h3 style="color:#0A56D0; margin-top:0; margin-bottom:16px;">Admin Access</h3>
                 <input type="password" id="adminPassword" placeholder="Admin Password" style="text-align:center; margin-bottom:16px; padding:14px; border-radius:10px; border:1px solid #CBD5E1;">
-                <div style="display:flex; gap:12px; justify-content:center; width:100%;">
-                  <button id="closeAdminPopup" class="danger" style="flex:1; border-radius:100px; min-height:44px;">Cancel</button>
-                  <button id="loginAdminBtn" class="success" style="flex:1; border-radius:100px; min-height:44px;">Enter Portal</button>
+                <div class="dau-app-modal-actions">
+                  <button id="closeAdminPopup" class="danger" style="border-radius:100px;">Cancel</button>
+                  <button id="loginAdminBtn" class="success" style="border-radius:100px;">Enter Portal</button>
                 </div>
               </div>
             `;
@@ -23330,6 +23342,7 @@ window.adminExportMonthlyGrid = function(format, overrideMonth, overrideSupply, 
                         contentArea.classList.remove('hidden');
                         document.getElementById('pantryContentBackBtn').style.display = 'inline-flex';
                         activePantryTab = tab;
+                        if (typeof window.syncPantryEntryTopHeader === 'function') window.syncPantryEntryTopHeader(tab);
                         switch (tab) {
                             case 'cross_serve':
                                 if(typeof window.renderCrossServeView === 'function') window.renderCrossServeView();
@@ -23868,6 +23881,7 @@ window.adminExportMonthlyGrid = function(format, overrideMonth, overrideSupply, 
                     if (modal && !modal.classList.contains('hidden') && window.openEventHistoryModal) {
                         window.openEventHistoryModal();
                     }
+                    if (typeof window.renderMgPantrySharedStrip === 'function') window.renderMgPantrySharedStrip();
                     if ((document.getElementById('mgHistoryListMain') || document.getElementById('mgHistoryListPopup')) && !document.getElementById('mgBulkEditModal') && !document.getElementById('mgQuickEditModal') && typeof window.renderMgHistoryTable === 'function') {
                         window.renderMgHistoryTable();
                     }
@@ -25328,6 +25342,7 @@ window.checkPantryBoyDutyAccessToday = function(pantryId) {
             let mgRecordsData = [];
             db.ref('meetingsGuestsRecords').on('value', snap => {
                 mgRecordsData = parseSnap(snap);
+                if (typeof window.renderMgPantrySharedStrip === 'function') window.renderMgPantrySharedStrip();
                 if ((document.getElementById('mgHistoryTableBody') || document.getElementById('mgHistoryListMain') || document.getElementById('mgHistoryListPopup')) && !document.getElementById('mgBulkEditModal') && !document.getElementById('mgQuickEditModal')) {
                     window.renderMgHistoryTable();
                 }
@@ -25777,6 +25792,7 @@ window.renderMeetingsGuestsUI = function(containerId, currentRole) {
                                         <option value="Meeting">Meeting</option>
                                         <option value="Event">Event</option>
                                         <option value="Workshop">Workshop</option>
+                                        <option value="Guest House">Guest House</option>
                                     </select>
                                 </div>
                                 <div class="mg-sel-pair">
@@ -25811,8 +25827,8 @@ window.renderMeetingsGuestsUI = function(containerId, currentRole) {
                                         <tr id="tr_req"><th class="sticky-header">Req By</th></tr>
                                         <tr id="tr_purp"><th class="sticky-header">Purpose</th></tr>
                                         <tr id="tr_srv" style="display:${currentRole === 'pantry' ? 'none' : 'table-row'};"><th class="sticky-header">Served By</th></tr>
-                                        <tr id="tr_venue"><th class="sticky-header">Building</th></tr>
-                                        <tr id="tr_room"><th class="sticky-header">Room No.</th></tr>
+                                        <tr id="tr_venue"><th class="sticky-header">Location/Venue</th></tr>
+                                        <tr id="tr_room"><th class="sticky-header">Room No/Name</th></tr>
                                         <tr id="tr_ven"><th class="sticky-header">Vendor</th></tr>
                                         <tr id="tr_item"><th class="sticky-header">Item</th></tr>
                                         <tr id="tr_qty"><th class="sticky-header">Qty</th></tr>
@@ -25821,6 +25837,7 @@ window.renderMeetingsGuestsUI = function(containerId, currentRole) {
                                         <tr id="tr_action"><th class="sticky-header" style="text-align:center;">Action</th></tr>
                                     </table>
                                 </div>
+                                ${currentRole === 'pantry' ? `<div id="mgPantrySharedStrip" class="mg-pantry-shared-strip" style="display:none;"></div>` : ''}
                                 <div style="display:flex; justify-content:space-between; align-items:center; padding:4px 8px; font-size:11px; color:#1e293b; background:#E0F2FE; border-top:1px solid #0A56D0; flex-shrink:0;">
                                     <span style="font-weight:700; color:#0A56D0; font-size:10px;">Pull Green Dot on Date to Copy Col</span>
                                     <div><b style="margin-right:6px;">Total:</b><span style="font-weight:900; color:#2563eb; font-size:14px;">₹<span id="mgGrandTotalDisp">0.00</span></span></div>
@@ -25969,9 +25986,12 @@ window.renderMeetingsGuestsUI = function(containerId, currentRole) {
                                     rawParts.push(val);
                                 }
                                 inp.value = rawParts.join(', ');
-                                inp.closest('.drag-wrap').dataset.saved = "false";
-                                const dateInp = document.querySelector(`#tr_date .col-cell-${colId} input`);
-                                if(dateInp) { dateInp.style.backgroundColor = "transparent"; dateInp.style.color = "#0A56D0"; }
+                                if (typeof window.markMgColDirty === 'function') window.markMgColDirty(colId);
+                                else {
+                                    inp.closest('.drag-wrap').dataset.saved = "false";
+                                    const dateInp = document.querySelector(`#tr_date .col-cell-${colId} input`);
+                                    if(dateInp) { dateInp.style.backgroundColor = "transparent"; dateInp.style.color = "#0A56D0"; }
+                                }
                                 if (typeof window.syncMgContinueHeaderField === 'function') window.syncMgContinueHeaderField(colId, 'tr_' + type, inp.value);
                                 if (typeof window.saveMgFormDraft === 'function') window.saveMgFormDraft();
                                 // Keep multi-select dropdown refreshed & open so user can pick more items
@@ -25982,9 +26002,12 @@ window.renderMeetingsGuestsUI = function(containerId, currentRole) {
                             inp.value = val;
                             let list = document.getElementById('mgGlobalSmartAcList');
                             if(list) list.style.display = 'none';
-                            inp.closest('.drag-wrap').dataset.saved = "false";
-                            const dateInp = document.querySelector(`#tr_date .col-cell-${colId} input`);
-                            if(dateInp) { dateInp.style.backgroundColor = "transparent"; dateInp.style.color = "#0A56D0"; }
+                            if (typeof window.markMgColDirty === 'function') window.markMgColDirty(colId);
+                            else {
+                                inp.closest('.drag-wrap').dataset.saved = "false";
+                                const dateInp = document.querySelector(`#tr_date .col-cell-${colId} input`);
+                                if(dateInp) { dateInp.style.backgroundColor = "transparent"; dateInp.style.color = "#0A56D0"; }
+                            }
 
                             if (type === 'boss') {
                                 const bossDeptInp = document.querySelector(`#tr_bossdept .col-cell-${colId} .bossdept-inp`);
@@ -26016,6 +26039,48 @@ window.renderMeetingsGuestsUI = function(containerId, currentRole) {
                         });
                     }
 
+                    window.markMgColDirty = function(colId) {
+                        if (!colId || window._mgInitializingRow) return;
+                        document.querySelectorAll('.col-cell-' + colId).forEach(cell => {
+                            cell.dataset.saved = "false";
+                        });
+                        const dInp = document.querySelector(`#tr_date .col-cell-${colId} input`);
+                        if (dInp) {
+                            dInp.style.backgroundColor = "transparent";
+                            dInp.style.color = "#0A56D0";
+                        }
+                    };
+
+                    window.getMgColSignature = function(colId) {
+                        if (!colId) return '';
+                        const val = (sel) => String(document.querySelector(sel)?.value ?? '').trim();
+                        const num = (sel) => {
+                            const raw = String(document.querySelector(sel)?.value ?? '').trim();
+                            if (raw === '') return '';
+                            const n = parseFloat(raw);
+                            return Number.isFinite(n) ? String(Number(n.toFixed(4))) : raw;
+                        };
+                        const isCont = !!(document.querySelector(`#tr_continue .col-cell-${colId} .mg-continue-chk`)?.checked);
+                        return [
+                            isCont ? '1' : '0',
+                            val(`#tr_date .col-cell-${colId} input.date-inp`) || val(`#tr_date .col-cell-${colId} input`),
+                            val(`#tr_time .col-cell-${colId} input`),
+                            val(`#tr_req .col-cell-${colId} input`).toLowerCase(),
+                            val(`#tr_boss .col-cell-${colId} input`).toLowerCase(),
+                            val(`#tr_bossdept .col-cell-${colId} input`).toLowerCase(),
+                            val(`#tr_purp .col-cell-${colId} input`).toLowerCase(),
+                            val(`#tr_srv .col-cell-${colId} input`).toLowerCase(),
+                            val(`#tr_venue .col-cell-${colId} input`).toLowerCase(),
+                            val(`#tr_room .col-cell-${colId} input`).toLowerCase(),
+                            val(`#tr_ven .col-cell-${colId} input`).toLowerCase(),
+                            val(`#tr_item .col-cell-${colId} input`).toLowerCase(),
+                            val(`#tr_itemdetails .col-cell-${colId} input`).toLowerCase(),
+                            num(`#tr_qty .col-cell-${colId} input`),
+                            num(`#tr_rate .col-cell-${colId} input`),
+                            num(`#tr_amt .col-cell-${colId} .amt-inp`) || num(`#tr_amt .col-cell-${colId} .amt-disp`)
+                        ].join('||');
+                    };
+
                     window.MG_CONTINUE_SYNC_ROWS = ['tr_date', 'tr_time', 'tr_req', 'tr_purp', 'tr_srv', 'tr_venue', 'tr_room'];
                     window.syncMgContinueHeaderField = function(sourceColId, rowId, value) {
                         if (!sourceColId || !window.MG_CONTINUE_SYNC_ROWS.includes(rowId)) return;
@@ -26039,9 +26104,12 @@ window.renderMeetingsGuestsUI = function(containerId, currentRole) {
                                 if (!targetInp || targetInp.readOnly) return;
                                 if (targetInp.value !== value) {
                                     targetInp.value = value;
-                                    targetWrap.dataset.saved = 'false';
-                                    const dInp = tbl.querySelector(`#tr_date .col-cell-${targetColId} input`);
-                                    if (dInp) { dInp.style.backgroundColor = 'transparent'; dInp.style.color = '#0A56D0'; }
+                                    if (typeof window.markMgColDirty === 'function') window.markMgColDirty(targetColId);
+                                    else {
+                                        targetWrap.dataset.saved = 'false';
+                                        const dInp = tbl.querySelector(`#tr_date .col-cell-${targetColId} input`);
+                                        if (dInp) { dInp.style.backgroundColor = 'transparent'; dInp.style.color = '#0A56D0'; }
+                                    }
                                 }
                             });
                             if (typeof window.saveMgFormDraft === 'function') window.saveMgFormDraft();
@@ -26055,9 +26123,12 @@ window.renderMeetingsGuestsUI = function(containerId, currentRole) {
                         const td = e.target.closest('.drag-wrap');
                         if (!td) return;
                         const colId = td.dataset.col;
-                        td.dataset.saved = "false";
-                        const dateInp = document.querySelector(`#tr_date .col-cell-${colId} input`);
-                        if (dateInp) { dateInp.style.backgroundColor = "transparent"; dateInp.style.color = "#0A56D0"; }
+                        if (typeof window.markMgColDirty === 'function') window.markMgColDirty(colId);
+                        else {
+                            td.dataset.saved = "false";
+                            const dateInp = document.querySelector(`#tr_date .col-cell-${colId} input`);
+                            if (dateInp) { dateInp.style.backgroundColor = "transparent"; dateInp.style.color = "#0A56D0"; }
+                        }
                         const tr = td.closest('tr');
                         if (tr && window.MG_CONTINUE_SYNC_ROWS.includes(tr.id) && e.target && e.target.matches('input, select, textarea')) {
                             window.syncMgContinueHeaderField(colId, tr.id, e.target.value);
@@ -26228,6 +26299,7 @@ window.renderMeetingsGuestsUI = function(containerId, currentRole) {
                                 const colId = td.dataset.col;
                                 return {
                                     saved: td.dataset.saved === 'true',
+                                    savedSig: td.dataset.savedSig || '',
                                     RawDate: valOf('tr_date', colId, '.date-inp'),
                                     isContinuedEvent: !!(tbl.querySelector(`#tr_continue .col-cell-${colId} .mg-continue-chk`)?.checked),
                                     EventStatus: (tbl.querySelector(`#tr_continue .col-cell-${colId} .mg-continue-chk`)?.checked) ? 'Continued / Ongoing' : 'Completed',
@@ -26321,7 +26393,11 @@ window.renderMeetingsGuestsUI = function(containerId, currentRole) {
                                 const lastTd = dateRow?.lastElementChild;
                                 const cid = lastTd?.dataset?.col;
                                 if (cid) {
-                                    document.querySelectorAll('.col-cell-' + cid).forEach(td => { td.dataset.saved = 'true'; });
+                                    const restoredSig = colData.savedSig || (typeof window.getMgColSignature === 'function' ? window.getMgColSignature(cid) : '');
+                                    document.querySelectorAll('.col-cell-' + cid).forEach(td => {
+                                        td.dataset.saved = 'true';
+                                        td.dataset.savedSig = restoredSig;
+                                    });
                                     const dInp = document.querySelector(`#tr_date .col-cell-${cid} input`);
                                     if (dInp) { dInp.style.backgroundColor = '#ECFDF5'; dInp.style.color = '#059669'; }
                                 }
@@ -26351,6 +26427,52 @@ window.renderMeetingsGuestsUI = function(containerId, currentRole) {
                         window._mgMobileColumnObserver = new MutationObserver(() => window.mgApplyMobileColumnView());
                         window._mgMobileColumnObserver.observe(mgDateRowForObserver, { childList: true });
                     }
+                    window.renderMgPantrySharedStrip = function() {
+                        const strip = document.getElementById('mgPantrySharedStrip');
+                        if (!strip || window.mgCurrentRole !== 'pantry') return;
+                        const multiRecs = [];
+                        (mgRecordsData || []).forEach(r => {
+                            if (r && r.Status !== 'Review' && String(r.ServedBy || '').toLowerCase().includes('multiple pantry')) {
+                                multiRecs.push({
+                                    DateFormatted: r.DateFormatted || r.RawDate || '',
+                                    Purpose: r.Purpose || 'Meeting',
+                                    ReqName: r.ReqName || '',
+                                    Location: r.Location || '',
+                                    Timestamp: Number(r.Timestamp) || 0
+                                });
+                            }
+                        });
+                        if (Array.isArray(eventLogsData)) {
+                            eventLogsData.forEach(ev => {
+                                if (!ev) return;
+                                const sTop = String(ev.servedByName || ev.pantryName || '').toLowerCase();
+                                const itemsArr = Array.isArray(ev.items) ? ev.items : [];
+                                const hasMulti = sTop.includes('multiple pantry') || itemsArr.some(it => String(it.servedBy || '').toLowerCase().includes('multiple pantry'));
+                                if (hasMulti) {
+                                    multiRecs.push({
+                                        DateFormatted: ev.date || '',
+                                        Purpose: ev.eventName || 'Meeting',
+                                        ReqName: ev.orderedBy || '',
+                                        Location: (itemsArr[0] && itemsArr[0].locationNode) || ev.location || '',
+                                        Timestamp: Number(ev.timestamp) || 0
+                                    });
+                                }
+                            });
+                        }
+                        if (!multiRecs.length) { strip.style.display = 'none'; strip.innerHTML = ''; return; }
+                        const uniq = [];
+                        const seen = new Set();
+                        multiRecs.sort((a, b) => (b.Timestamp || 0) - (a.Timestamp || 0)).forEach(r => {
+                            const k = `${r.DateFormatted}|${r.Purpose}|${r.ReqName}`;
+                            if (!seen.has(k)) { seen.add(k); uniq.push(r); }
+                        });
+                        const chips = uniq.slice(0, 6).map(r =>
+                            `<span class="mg-psh-chip" onclick="window.openMgHistoryPopup()" title="Tap to view in History">📅 ${safeStr(r.DateFormatted)} · <b>${safeStr(r.Purpose)}</b>${r.Location ? ' (' + safeStr(r.Location) + ')' : ''}</span>`
+                        ).join('');
+                        strip.style.display = 'flex';
+                        strip.innerHTML = `<span class="mg-psh-lbl">👥 Shared (Multiple Pantry Boys):</span><div class="mg-psh-chips">${chips}</div><button type="button" class="mg-psh-open" onclick="window.openMgHistoryPopup()">View All (${uniq.length})</button>`;
+                    };
+                    if (currentRole === 'pantry') window.renderMgPantrySharedStrip();
                     setTimeout(() => { if(window.initMgDragToFill) window.initMgDragToFill(); }, 500);
                     
                 } catch(e) { console.error(e); }
@@ -26626,7 +26748,7 @@ window.handleMgExcelUpload = function(event) {
                 const isContinued = !!(data.isContinuedEvent === true || data.ContinueEvent === true || data.EventStatus === 'Continued / Ongoing' || data.EventStatus === 'Continued' || data.EventStatus === 'Ongoing');
                 appendCell('tr_continue', `<label class="mg-continue-lbl" title="Continue / Extended Event (Group as same Meeting / Event / Workshop)"><input type="checkbox" class="mg-continue-chk" ${isContinued ? 'checked' : ''} onchange="if(typeof window.saveMgFormDraft==='function')window.saveMgFormDraft()"><span>Continue / Extended Event</span></label>`);
                 appendCell('tr_date', `<input type="date" class="mg-cmp-inp date-inp" value="${rowDate}">`, true);
-                appendCell('tr_time', `<input type="time" class="mg-cmp-inp time-inp" value="${data.Time || ''}">`);
+                appendCell('tr_time', `<div class="mg-time-wrap"><input type="time" class="mg-cmp-inp time-inp" value="${data.Time || ''}" onkeydown="if(event.key==='Delete'||event.key==='Backspace'){event.preventDefault();this.value='';this.dispatchEvent(new Event('change',{bubbles:true}));if(typeof window.markMgColDirty==='function')window.markMgColDirty('${colId}');if(typeof window.saveMgFormDraft==='function')window.saveMgFormDraft();}" onchange="if(typeof window.saveMgFormDraft==='function')window.saveMgFormDraft()"><button type="button" class="mg-time-clr-btn" title="Clear Time" onclick="const inp=this.previousElementSibling;if(inp){inp.value='';if(typeof window.markMgColDirty==='function')window.markMgColDirty('${colId}');inp.dispatchEvent(new Event('change',{bubbles:true}));if(typeof window.saveMgFormDraft==='function')window.saveMgFormDraft();}">Clear</button></div>`);
                 appendCell('tr_req', `<input type="text" class="mg-cmp-inp req-inp" value="${safeStr(data.ReqName)}" placeholder="" oninput="window.handleMgAc(this, 'req', '${colId}')" onfocus="window.handleMgAc(this, 'req', '${colId}')" onclick="window.handleMgAc(this, 'req', '${colId}')">`);
                 appendCell('tr_purp', `<input type="text" class="mg-cmp-inp purp-inp" value="${safeStr(data.Purpose)}" placeholder="" oninput="window.handleMgAc(this, 'purp', '${colId}')" onfocus="window.handleMgAc(this, 'purp', '${colId}')">`);
                 
@@ -26648,10 +26770,15 @@ window.handleMgExcelUpload = function(event) {
                 // 🚨 ક્લિયર બટન સિંગલ કોલમ માટે
                 appendCell('tr_action', `<button type="button" onclick="window.clearSingleMgColumn('${colId}')" style="width:100%; background:#fee2e2; color:#dc3545; border:none; border-radius:0; font-size:10px; font-weight:bold; height:18px; cursor:pointer;">✕ Clr</button>`);
                                 
-                if (data.Vendor && (data.Rate === undefined || data.Rate === '' || data.Rate === null)) {
-                    window.fetchMgRate(colId);
-                } else if (data.Rate !== undefined && data.Rate !== '' && data.Rate !== null) {
-                    window.calcMgRowAmt(colId);
+                window._mgInitializingRow = true;
+                try {
+                    if (data.Vendor && (data.Rate === undefined || data.Rate === '' || data.Rate === null)) {
+                        window.fetchMgRate(colId);
+                    } else if (data.Rate !== undefined && data.Rate !== '' && data.Rate !== null) {
+                        window.calcMgRowAmt(colId);
+                    }
+                } finally {
+                    window._mgInitializingRow = false;
                 }
             };
 
@@ -26687,9 +26814,9 @@ window.handleMgExcelUpload = function(event) {
                     <ul style="text-align:left;background:#F8FAFC;border:1px solid #CBD5E1;border-radius:8px;padding:8px 12px 8px 24px;margin:0 0 16px;max-height:150px;overflow:auto;">
                       ${listHtml}
                     </ul>
-                    <div style="display:flex;gap:10px;justify-content:center;width:100%;">
-                      <button type="button" id="btnNewItemNo" style="background:#E2E8F0;color:#1E293B;flex:1;border-radius:10px;min-height:40px;font-size:12px;font-weight:700;">✕ No</button>
-                      <button type="button" id="btnNewItemYes" class="success" style="flex:1;border-radius:10px;min-height:40px;font-size:12px;font-weight:700;">✅ Yes (Add)</button>
+                    <div class="dau-app-modal-actions">
+                      <button type="button" id="btnNewItemNo" style="background:#E2E8F0;color:#1E293B;border-radius:10px;font-size:12px;font-weight:700;">✕ No</button>
+                      <button type="button" id="btnNewItemYes" class="success" style="border-radius:10px;font-size:12px;font-weight:700;">✅ Yes (Add)</button>
                     </div>
                   </div>
                 `;
@@ -26780,9 +26907,14 @@ window.handleMgExcelUpload = function(event) {
                 const vendor = venInp.value.toLowerCase().trim();
                 const itemName = itmInp.value.toLowerCase().trim();
                 
+                const prevRate = String(rateInp.value ?? '');
                 const items = vendor && Array.isArray(vendorItemsCatalog[vendor]) ? vendorItemsCatalog[vendor] : [];
                 const match = itemName ? items.find(it => String(it.name || '').toLowerCase().trim() === itemName) : null;
-                rateInp.value = match && Number.isFinite(Number(match.rate)) ? Number(match.rate) : '';
+                const nextRate = match && Number.isFinite(Number(match.rate)) ? String(Number(match.rate)) : '';
+                rateInp.value = nextRate;
+                if (prevRate !== nextRate && typeof window.markMgColDirty === 'function') {
+                    window.markMgColDirty(colId);
+                }
                 window.calcMgRowAmt(colId);
             };
 
@@ -26797,8 +26929,15 @@ window.handleMgExcelUpload = function(event) {
                 const r = parseFloat(rInp.value) || 0;
                 const amt = q * r;
                 
-                amtInp.value = amt;
-                dispInp.value = amt ? amt.toFixed(2) : '';
+                const prevAmt = String(amtInp.value ?? '');
+                const prevDisp = String(dispInp.value ?? '');
+                const nextAmt = String(amt);
+                const nextDisp = amt ? amt.toFixed(2) : '';
+                amtInp.value = nextAmt;
+                dispInp.value = nextDisp;
+                if ((prevAmt !== nextAmt || prevDisp !== nextDisp) && typeof window.markMgColDirty === 'function') {
+                    window.markMgColDirty(colId);
+                }
                 window.calcMgGrandTotal();
             };
 
@@ -26898,32 +27037,52 @@ window.handleMgExcelUpload = function(event) {
                         if (isColDrag) {
                             // આખી કોલમ કોપી કરો
                             if (targetColId !== sourceColId) {
+                                let colChanged = false;
                                 const srcCont = document.querySelector(`#tr_continue .col-cell-${sourceColId} .mg-continue-chk`);
                                 const tgtCont = document.querySelector(`#tr_continue .col-cell-${targetColId} .mg-continue-chk`);
-                                if (srcCont && tgtCont) tgtCont.checked = srcCont.checked;
+                                if (srcCont && tgtCont && tgtCont.checked !== srcCont.checked) {
+                                    tgtCont.checked = srcCont.checked;
+                                    colChanged = true;
+                                }
+                                const prevVen = String(document.querySelector(`#tr_ven .col-cell-${targetColId} .ven-inp`)?.value ?? '');
+                                const prevItm = String(document.querySelector(`#tr_item .col-cell-${targetColId} .item-inp`)?.value ?? '');
+                                const srcRateVal = String(document.querySelector(`#tr_rate .col-cell-${sourceColId} .rate-inp`)?.value ?? '').trim();
                                 const rowIds = ['tr_date', 'tr_time', 'tr_req', 'tr_purp', 'tr_srv', 'tr_venue', 'tr_room', 'tr_ven', 'tr_item', 'tr_qty', 'tr_rate'];
                                 rowIds.forEach(rId => {
                                     const srcInp = document.querySelector(`#${rId} .col-cell-${sourceColId} .mg-cmp-inp`);
                                     const tgtInp = document.querySelector(`#${rId} .col-cell-${targetColId} .mg-cmp-inp`);
                                     if (srcInp && tgtInp && tgtInp.value !== srcInp.value) {
                                         tgtInp.value = srcInp.value;
+                                        colChanged = true;
                                     }
                                 });
-                                window.fetchMgRate(targetColId);
-                                window.calcMgRowAmt(targetColId);
+                                const nextVen = String(document.querySelector(`#tr_ven .col-cell-${targetColId} .ven-inp`)?.value ?? '');
+                                const nextItm = String(document.querySelector(`#tr_item .col-cell-${targetColId} .item-inp`)?.value ?? '');
+                                if (srcRateVal === '' && (prevVen !== nextVen || prevItm !== nextItm)) {
+                                    window.fetchMgRate(targetColId);
+                                } else {
+                                    window.calcMgRowAmt(targetColId);
+                                }
+                                if (colChanged && typeof window.markMgColDirty === 'function') {
+                                    window.markMgColDirty(targetColId);
+                                }
+                                if (typeof window.saveMgFormDraft === 'function') window.saveMgFormDraft();
                             }
                         } else {
                             // માત્ર સિંગલ ખાનું કોપી કરો
                             const input = wrap.querySelector('.mg-cmp-inp');
                             if (input && input.value !== sourceValue) {
                                 input.value = sourceValue;
+                                if (typeof window.markMgColDirty === 'function') window.markMgColDirty(targetColId);
+                                const rowId = wrap.closest('tr')?.id || '';
                                 // જો qty, rate કે item બદલાય તો ટોટલ ગણો
-                                if(wrap.closest('tr').id === 'tr_qty' || wrap.closest('tr').id === 'tr_rate') {
+                                if(rowId === 'tr_qty' || rowId === 'tr_rate') {
                                     window.calcMgRowAmt(targetColId);
                                 }
-                                if(wrap.closest('tr').id === 'tr_ven' || wrap.closest('tr').id === 'tr_item') {
+                                if(rowId === 'tr_ven' || rowId === 'tr_item') {
                                     window.fetchMgRate(targetColId);
                                 }
+                                if (typeof window.saveMgFormDraft === 'function') window.saveMgFormDraft();
                             }
                         }
                     });
@@ -26961,7 +27120,10 @@ window.submitMgForm = function() {
     // 1. બધો ડેટા ભેગો કરો અને વેલિડેટ કરો
     dateCells.forEach(td => {
         const colId = td.dataset.col;
-        if(!colId || td.dataset.saved === "true") return;
+        if (!colId) return;
+        const currentSig = typeof window.getMgColSignature === 'function' ? window.getMgColSignature(colId) : '';
+        const savedSig = td.dataset.savedSig || '';
+        if (td.dataset.saved === "true" && savedSig !== '' && currentSig === savedSig) return;
 
         const rowDate = document.querySelector(`#tr_date .col-cell-${colId} input.date-inp`)?.value || document.querySelector(`#tr_date .col-cell-${colId} input`)?.value || '';
         const isContinuedEvent = !!(document.querySelector(`#tr_continue .col-cell-${colId} .mg-continue-chk`)?.checked);
@@ -27064,19 +27226,26 @@ window.submitMgForm = function() {
             }
             const currentSlipNo = vendorSlipMap[safeVendor];
 
-            // ડુપ્લીકેટ ચેકર
+            // ડુપ્લીકેટ ચેકર (Vendor, Item, Qty, Rate, Amount સહિત)
+            const numNorm = (v) => {
+                const n = parseFloat(v);
+                return Number.isFinite(n) ? Number(n.toFixed(2)) : 0;
+            };
             const isDuplicateInDB = mgRecordsData.some(existing => {
                 if (existing.Status === 'Review') return false;
-                if (existing.RawDate !== rowDate) return false;
-                if (existing.Time !== timeVal) return false;
+                if (String(existing.RawDate || '').trim() !== String(rowDate || '').trim()) return false;
+                if (String(existing.Time || '').trim() !== String(timeVal || '').trim()) return false;
                 if (cleanStr(existing.ReqName) !== cleanStr(reqName)) return false;
-                if (existing.Vendor !== vend) return false;
+                if (cleanStr(existing.Purpose) !== cleanStr(purp)) return false;
+                if (cleanStr(existing.Vendor) !== cleanStr(vend)) return false;
                 if (cleanStr(existing.Item) !== cleanStr(itm)) return false;
-                if (existing.Qty !== qt) return false;
+                if (numNorm(existing.Qty) !== numNorm(qt)) return false;
+                if (numNorm(existing.Rate) !== numNorm(rate)) return false;
+                if (numNorm(existing.Amount) !== numNorm(amt)) return false;
                 return true;
             });
 
-            const localKey = `${rowDate}_${timeVal}_${cleanStr(reqName)}_${vend}_${cleanStr(itm)}_${qt}`;
+            const localKey = `${rowDate}_${timeVal}_${cleanStr(reqName)}_${cleanStr(purp)}_${cleanStr(vend)}_${cleanStr(itm)}_${numNorm(qt)}_${numNorm(rate)}_${numNorm(amt)}`;
             const isDuplicateInBatch = localBatchSet.has(localKey);
 
             let finalStatus = 'Approved';
@@ -27152,7 +27321,11 @@ window.submitMgForm = function() {
             else appAlert("Success", "Meeting Entries Saved Successfully!");
 
             columnsToMarkSaved.forEach(id => {
-                document.querySelectorAll('.col-cell-' + id).forEach(td => { td.dataset.saved = "true"; });
+                const savedSig = typeof window.getMgColSignature === 'function' ? window.getMgColSignature(id) : '';
+                document.querySelectorAll('.col-cell-' + id).forEach(td => {
+                    td.dataset.saved = "true";
+                    td.dataset.savedSig = savedSig;
+                });
                 const dateInp = document.querySelector(`#tr_date .col-cell-${id} input`);
                 if(dateInp) { dateInp.style.backgroundColor = "#ECFDF5"; dateInp.style.color = "#059669"; }
             });
@@ -27285,32 +27458,52 @@ window.submitMgForm = function() {
                         if (isColDrag) {
                             // આખી કોલમ કોપી કરો
                             if (targetColId !== sourceColId) {
+                                let colChanged = false;
                                 const srcCont = document.querySelector(`#tr_continue .col-cell-${sourceColId} .mg-continue-chk`);
                                 const tgtCont = document.querySelector(`#tr_continue .col-cell-${targetColId} .mg-continue-chk`);
-                                if (srcCont && tgtCont) tgtCont.checked = srcCont.checked;
+                                if (srcCont && tgtCont && tgtCont.checked !== srcCont.checked) {
+                                    tgtCont.checked = srcCont.checked;
+                                    colChanged = true;
+                                }
+                                const prevVen = String(document.querySelector(`#tr_ven .col-cell-${targetColId} .ven-inp`)?.value ?? '');
+                                const prevItm = String(document.querySelector(`#tr_item .col-cell-${targetColId} .item-inp`)?.value ?? '');
+                                const srcRateVal = String(document.querySelector(`#tr_rate .col-cell-${sourceColId} .rate-inp`)?.value ?? '').trim();
                                 const rowIds = ['tr_date', 'tr_time', 'tr_req', 'tr_purp', 'tr_srv', 'tr_venue', 'tr_room', 'tr_ven', 'tr_item', 'tr_qty', 'tr_rate'];
                                 rowIds.forEach(rId => {
                                     const srcInp = document.querySelector(`#${rId} .col-cell-${sourceColId} .mg-cmp-inp`);
                                     const tgtInp = document.querySelector(`#${rId} .col-cell-${targetColId} .mg-cmp-inp`);
                                     if (srcInp && tgtInp && tgtInp.value !== srcInp.value) {
                                         tgtInp.value = srcInp.value;
+                                        colChanged = true;
                                     }
                                 });
-                                window.fetchMgRate(targetColId);
-                                window.calcMgRowAmt(targetColId);
+                                const nextVen = String(document.querySelector(`#tr_ven .col-cell-${targetColId} .ven-inp`)?.value ?? '');
+                                const nextItm = String(document.querySelector(`#tr_item .col-cell-${targetColId} .item-inp`)?.value ?? '');
+                                if (srcRateVal === '' && (prevVen !== nextVen || prevItm !== nextItm)) {
+                                    window.fetchMgRate(targetColId);
+                                } else {
+                                    window.calcMgRowAmt(targetColId);
+                                }
+                                if (colChanged && typeof window.markMgColDirty === 'function') {
+                                    window.markMgColDirty(targetColId);
+                                }
+                                if (typeof window.saveMgFormDraft === 'function') window.saveMgFormDraft();
                             }
                         } else {
                             // માત્ર સિંગલ ખાનું કોપી કરો
                             const input = wrap.querySelector('.mg-cmp-inp');
                             if (input && input.value !== sourceValue) {
                                 input.value = sourceValue;
+                                if (typeof window.markMgColDirty === 'function') window.markMgColDirty(targetColId);
+                                const rowId = wrap.closest('tr')?.id || '';
                                 // જો qty, rate કે item બદલાય તો ટોટલ ગણો
-                                if(wrap.closest('tr').id === 'tr_qty' || wrap.closest('tr').id === 'tr_rate') {
+                                if(rowId === 'tr_qty' || rowId === 'tr_rate') {
                                     window.calcMgRowAmt(targetColId);
                                 }
-                                if(wrap.closest('tr').id === 'tr_ven' || wrap.closest('tr').id === 'tr_item') {
+                                if(rowId === 'tr_ven' || rowId === 'tr_item') {
                                     window.fetchMgRate(targetColId);
                                 }
+                                if (typeof window.saveMgFormDraft === 'function') window.saveMgFormDraft();
                             }
                         }
                     });
@@ -27328,6 +27521,7 @@ window.submitMgForm = function() {
             window.clearSingleMgColumn = function(colId) {
                 document.querySelectorAll('.col-cell-' + colId).forEach(el => {
                     el.dataset.saved = "false";
+                    el.dataset.savedSig = "";
                     const inp = el.querySelector('input');
                     if(inp) {
                         if(inp.type === 'checkbox') {
@@ -27521,8 +27715,11 @@ window.submitMgForm = function() {
         return '';
     };
 
-    for (let i = 0; i < allRecs.length; i++) {
-        const r = allRecs[i];
+    const visibleAllRecs = (window.mgCurrentRole === 'pantry' && typeof currentUser !== 'undefined' && currentUser)
+        ? allRecs.filter(r => window.isMgRecordVisibleToPantry(r.ServedBy || r.servedByName || r.pantryName || r.pantry || '', currentUser.name))
+        : allRecs;
+    for (let i = 0; i < visibleAllRecs.length; i++) {
+        const r = visibleAllRecs[i];
         const ymd = getSafeYMDForPopup(r);
         if (ymd && ymd.length >= 7) months.add(ymd.slice(0, 7));
 
@@ -27555,7 +27752,7 @@ window.submitMgForm = function() {
         monthArr.map(m => `<option value="${m}"${m === preferredMonth ? ' selected' : ''}>${m === currentMonthStr ? m + ' (Current)' : m}</option>`).join('');
     const vendorOptsHtml = '<option value="ALL">Vendor: All</option>' + Array.from(vendors).sort().map(v => `<option value="${escAttr(v)}">${safeStr(v)}</option>`).join('');
     const purposeOptsHtml = '<option value="ALL">Purpose: All</option>' + Array.from(purposes).sort().map(v => `<option value="${escAttr(v)}">${safeStr(v)}</option>`).join('');
-    const locationOptsHtml = '<option value="ALL">Location: All</option>' + Array.from(locations).sort().map(v => `<option value="${escAttr(v)}">${safeStr(v)}</option>`).join('');
+    const locationOptsHtml = '<option value="ALL">Location/Venue: All</option>' + Array.from(locations).sort().map(v => `<option value="${escAttr(v)}">${safeStr(v)}</option>`).join('');
     const pantryOptsHtml = '<option value="ALL">Pantry: All</option>' + Array.from(pantryNames).sort().map(v => `<option value="${escAttr(v)}">${safeStr(v)}</option>`).join('');
 
     const modal = document.createElement('div');
@@ -27593,6 +27790,7 @@ window.submitMgForm = function() {
                         <option value="Meeting">Meeting</option>
                         <option value="Event">Event</option>
                         <option value="Workshop">Workshop</option>
+                        <option value="Guest House">Guest House</option>
                         <option value="High Tea">High Tea (Legacy)</option>
                     </select>
                     <button type="button" id="mgPopupSubCatFilter" class="mg-subcat-multi-btn" onclick="window.toggleMgSubCatMultiMenu(event)" title="Sub Category filter (Multi-Select)" aria-haspopup="listbox" aria-expanded="false">
@@ -27785,6 +27983,7 @@ window.openBulkEditMgModal = function() {
                 <option value="Meeting">Meeting</option>
                 <option value="Event">Event</option>
                 <option value="Workshop">Workshop</option>
+                <option value="Guest House">Guest House</option>
               </select>
             </div>
             <div><label for="bmg-subcat">Sub Category</label>
@@ -27823,9 +28022,9 @@ window.openBulkEditMgModal = function() {
                 </select>
               </div>
             </div>
-            <div><label for="bmg-venue">Building (Location)</label><input type="text" id="bmg-venue" list="bmg-venues" placeholder="Leave blank for no change"></div>
+            <div><label for="bmg-venue">Location/Venue</label><input type="text" id="bmg-venue" list="bmg-venues" placeholder="Leave blank for no change"></div>
             <div>
-              <label for="bmg-room">Room No. (comma multi-select)</label>
+              <label for="bmg-room">Room No/Name (comma multi-select)</label>
               <div class="bmg-combo-row">
                 <input type="text" id="bmg-room" placeholder="e.g. CEP-101, CEP-102">
                 <select id="bmg-room-pick" class="bmg-add-pick" title="Add Room No.">
@@ -28410,7 +28609,7 @@ window.renderMgHistoryTable = function() {
     }
 
     if (window.mgCurrentRole === 'pantry' && typeof currentUser !== 'undefined' && currentUser) {
-        combinedRecords = combinedRecords.filter(rec => (rec.ServedBy || '').toLowerCase().includes(currentUser.name.toLowerCase()));
+        combinedRecords = combinedRecords.filter(rec => window.isMgRecordVisibleToPantry(rec.ServedBy, currentUser.name));
     }
 
     const getSafeYMD = (rec) => {
@@ -28690,7 +28889,11 @@ window.renderMgHistoryTable = function() {
         const docBadgeHtml = `<span class="mg-doc-pill ${isBill ? 'bill' : 'slip'}">${isBill ? '💵 Bill' : '🧾 Guest Slip'}</span>`;
         const subCatText = window.dauNormalizeSubCategory(slip.SubCategory || slip.items?.[0]?.SubCategory || '');
         const subCatBadgeHtml = subCatText ? `<span class="mg-subcat-pill">${safeStr(subCatText)}</span>` : '';
-        const locDisplay = safeStr(slip.Location || '-') + (slip.RoomName ? `<div style="font-size:9px;color:#475569;margin-top:2px;">Room: ${safeStr(slip.RoomName)}</div>` : '');
+        const locDisplay = safeStr(slip.Location || '-') + (slip.RoomName ? `<div style="font-size:9px;color:#475569;margin-top:2px;">Room No/Name: ${safeStr(slip.RoomName)}</div>` : '');
+        const servedByClean = String(slip.ServedBy || '').trim();
+        const servedByBadgeHtml = servedByClean && servedByClean !== '-'
+            ? `<div style="font-size:9px;color:#0A56D0;font-weight:700;margin-top:2px;">👨‍🍳 ${safeStr(servedByClean)}</div>`
+            : '';
         const meetingSerialKey = `${slip.RawDateForSort || ''}|${String(slip.Purpose || '').trim().toLocaleLowerCase()}`;
         const srNo = window.mgHistorySerialMap.get(meetingSerialKey) || (slipViewIndex + 1);
         const isCheckedSel = window.mgSelectedLocationSlipIndexes?.has(slipViewIndex) ? 'checked' : '';
@@ -28709,7 +28912,7 @@ window.renderMgHistoryTable = function() {
                     <td rowspan="${rowSpan}" class="mg-merged-cell"><strong>${safeStr(slip.Purpose || '-')}</strong><div style="font-size:9px;color:#64748b;margin-top:2px;">${safeStr(slip.DepartmentCategory || 'Office')}</div></td>
                     <td rowspan="${rowSpan}" class="mg-merged-cell"><div style="display:flex;flex-wrap:wrap;gap:3px;justify-content:center;">${docBadgeHtml}<span class="mg-category-pill">${safeStr(slip.Type || 'Meeting')}</span>${subCatBadgeHtml}</div><label style="display:flex;align-items:center;justify-content:center;gap:4px;margin-top:5px;font-size:10px;font-weight:800;color:${physicalSlipChecked ? '#047857' : '#b45309'};white-space:nowrap"><input type="checkbox" ${physicalSlipChecked ? 'checked' : ''} onchange="window.mgSlipAction('physical',${slipViewIndex},this.checked)" style="width:14px;height:14px;margin:0;accent-color:#059669"> Physical Slip Checked</label></td>
                     <td rowspan="${rowSpan}" class="mg-merged-cell"><strong>${safeStr(vendorText)}</strong></td>
-                    <td rowspan="${rowSpan}" class="mg-merged-cell">${safeStr(slip.ReqName || '-')}${slip.BossName ? `<div style="font-size:9px;color:#64748b;">Boss: ${safeStr(slip.BossName)}</div>` : ''}</td>
+                    <td rowspan="${rowSpan}" class="mg-merged-cell">${safeStr(slip.ReqName || '-')}${slip.BossName ? `<div style="font-size:9px;color:#64748b;">Boss: ${safeStr(slip.BossName)}</div>` : ''}${servedByBadgeHtml}</td>
                     <td rowspan="${rowSpan}" class="mg-merged-cell">${locDisplay}</td>`;
             }
             out += `<td class="mg-item-name">${safeStr(itemName)}</td>
@@ -28762,7 +28965,8 @@ window.renderMgHistoryTable = function() {
                 <div><small>Category / Sub Cat (${safeStr(slip.DepartmentCategory || 'Office')})</small><strong>${catDisplay}</strong><label style="display:flex;align-items:center;gap:4px;margin-top:4px;font-size:9px;font-weight:800;color:${mobilePhysicalChecked ? '#047857' : '#b45309'}"><input type="checkbox" ${mobilePhysicalChecked ? 'checked' : ''} onchange="window.mgSlipAction('physical',${viewIndex},this.checked)" style="width:14px;height:14px;margin:0;accent-color:#059669"> Physical Slip Checked</label></div>
                 <div><small>Vendor</small><strong title="${safeStr(slip.Vendor || '-')}">${safeStr(slip.Vendor || '-')}</strong></div>
                 <div><small>Requested By${slip.BossName ? ' / Boss' : ''}</small><strong title="${safeStr(slip.ReqName || '-')}">${safeStr(slip.ReqName || '-')}${slip.BossName ? ' · ' + safeStr(slip.BossName) : ''}</strong></div>
-                <div><small>Location${slip.RoomName ? ' / Room' : ''}</small><strong title="${safeStr(slip.Location || '-')}">${safeStr(slip.Location || '-')}${slip.RoomName ? ' (' + safeStr(slip.RoomName) + ')' : ''}</strong></div>
+                <div><small>Location/Venue${slip.RoomName ? ' · Room No/Name' : ''}</small><strong title="${safeStr(slip.Location || '-')}">${safeStr(slip.Location || '-')}${slip.RoomName ? ' (' + safeStr(slip.RoomName) + ')' : ''}</strong></div>
+                <div style="grid-column:1 / -1;"><small>👨‍🍳 Served By</small><strong style="color:#0A56D0;" title="${safeStr(slip.ServedBy || '-')}">${safeStr(slip.ServedBy || '-')}</strong></div>
             </div>
             <div class="mg-mobile-items">${mobileItems}</div>
             <div class="mg-mobile-total">Total Amount <b>₹${mobileTotal.toFixed(2)}</b></div>
@@ -28804,7 +29008,7 @@ window.renderMgHistoryTable = function() {
         ? `<div class="mg-mobile-cards" id="mgHistoryLazyList"></div><div id="mgHistoryLoadMoreWrap" class="mg-load-more-bar"></div>${totalBarHtml}`
         : `<div class="mg-history-table-wrap"><table class="mg-history-pro-table mg-history-itemized-table"><thead><tr>
             <th style="width:38px;text-align:center"><input type="checkbox" id="mgHistorySelectAllTable" title="Select all visible meetings" onchange="window.toggleAllMgLocationSlipSelection(this.checked)" style="width:15px;height:15px;margin:0"></th><th>Sr. No.</th><th>Date</th><th>Purpose / Meeting</th><th>Category &amp; Doc</th><th>Vendor</th>
-            <th>Req</th><th>Location</th><th>Item</th><th>Qty</th><th>Rate</th><th>Amount</th>
+            <th>Req / Served By</th><th>Location/Venue &amp; Room No/Name</th><th>Item</th><th>Qty</th><th>Rate</th><th>Amount</th>
             <th>Total Amount</th><th>Actions</th>
         </tr></thead><tbody id="mgHistoryLazyList"></tbody></table></div><div id="mgHistoryLoadMoreWrap" class="mg-load-more-bar"></div>${totalBarHtml}`;
 
@@ -28907,13 +29111,13 @@ window.renderMgHistoryTable = function() {
                   <div class="mg-quick-edit-head"><strong>✏️ Quick Edit – Meeting Details</strong><button type="button" class="danger sm" id="qmg-close">✕</button></div>
                   <div class="mg-quick-edit-body">
                     <table class="mg-quick-edit-fields"><tbody>
-                      <tr><th>Date</th><td><input id="qmg-date" type="date" value="${ymd(slip.RawDateForSort||slip.DateFormatted)}"></td><th>Time</th><td><input id="qmg-time" type="time" value="${escAttr((slip.Time||'').split(',')[0].trim())}"></td></tr>
+                      <tr><th>Date</th><td><input id="qmg-date" type="date" value="${ymd(slip.RawDateForSort||slip.DateFormatted)}"></td><th>Time</th><td><div class="mg-time-wrap"><input id="qmg-time" type="time" value="${escAttr((slip.Time||'').split(',')[0].trim())}" onkeydown="if(event.key==='Delete'||event.key==='Backspace'){event.preventDefault();this.value='';}"><button type="button" class="mg-time-clr-btn" title="Clear Time" onclick="const t=document.getElementById('qmg-time');if(t){t.value='';t.dispatchEvent(new Event('change',{bubbles:true}));}">Clear</button></div></td></tr>
                       <tr><th>Req By / PA</th><td><input id="qmg-req" value="${escAttr(slip.ReqName)}"></td><th>Boss / Senior</th><td><input id="qmg-boss" value="${escAttr(initBossName)}"></td></tr>
                       <tr><th>Boss Dept.</th><td><input id="qmg-bossdept" value="${escAttr(initBossDept)}"></td><th>Purpose</th><td><input id="qmg-purpose" value="${escAttr(slip.Purpose)}"></td></tr>
-                      <tr><th>Served By</th><td><input id="qmg-served" value="${escAttr(slip.ServedBy)}"></td><th>Building</th><td><input id="qmg-venue" list="qmg-venues" value="${escAttr(slip.Location)}"><datalist id="qmg-venues">${venueOptions}</datalist></td></tr>
-                      <tr><th>Room No.</th><td><input id="qmg-room" value="${escAttr(initRoomName)}"></td><th>Item Details</th><td><input id="qmg-itemdetails" value="${escAttr(initItemDetails)}"></td></tr>
-                      <tr><th>Category</th><td><select id="qmg-category" style="margin:0;height:30px;min-height:30px;padding:2px 6px;font-size:11px;"><option value="Meeting" ${initCategory==='Meeting'?'selected':''}>Meeting</option><option value="Event" ${initCategory==='Event'?'selected':''}>Event</option><option value="Workshop" ${initCategory==='Workshop'?'selected':''}>Workshop</option></select></td><th>Sub Category</th><td><select id="qmg-subcat" style="margin:0;height:30px;min-height:30px;padding:2px 6px;font-size:11px;"><option value="Tea, Coffee & Snacks" ${initSubCat==='Tea, Coffee & Snacks'?'selected':''}>Tea, Coffee & Snacks</option><option value="Only Tea & Coffee" ${initSubCat==='Only Tea & Coffee'?'selected':''}>Only Tea &amp; Coffee</option><option value="High Tea" ${initSubCat==='High Tea'?'selected':''}>High Tea</option><option value="Lunch / Dinner" ${initSubCat==='Lunch / Dinner'?'selected':''}>Lunch / Dinner</option></select></td></tr>
-                      <tr><th>Doc Type</th><td><select id="qmg-doctype" style="margin:0;height:30px;min-height:30px;padding:2px 6px;font-size:11px;"><option value="Guest Slip" ${initDocType==='Guest Slip'?'selected':''}>🧾 Guest Slip</option><option value="Bill" ${initDocType==='Bill'?'selected':''}>💵 Bill</option></select></td><th>Department</th><td><select id="qmg-dept" style="margin:0;height:30px;min-height:30px;padding:2px 6px;font-size:11px;"><option value="Office" ${initDeptCat==='Office'?'selected':''}>Office</option><option value="Placement" ${initDeptCat==='Placement'?'selected':''}>Placement</option><option value="SoL" ${initDeptCat==='SoL'?'selected':''}>SoL</option><option value="SoT" ${initDeptCat==='SoT'?'selected':''}>SoT</option><option value="Admission" ${initDeptCat==='Admission'?'selected':''}>Admission</option><option value="DAIICT Society" ${initDeptCat==='DAIICT Society'?'selected':''}>DAIICT Society</option></select></td></tr>
+                      <tr><th>Served By</th><td><input id="qmg-served" value="${escAttr(slip.ServedBy)}"></td><th>Location/Venue</th><td><input id="qmg-venue" list="qmg-venues" value="${escAttr(slip.Location)}"><datalist id="qmg-venues">${venueOptions}</datalist></td></tr>
+                      <tr><th>Room No/Name</th><td><input id="qmg-room" value="${escAttr(initRoomName)}"></td><th>Item Details</th><td><input id="qmg-itemdetails" value="${escAttr(initItemDetails)}"></td></tr>
+                      <tr data-native-select="true"><th>Category</th><td><select id="qmg-category" data-native-select="true" class="qmg-native-sel"><option value="Meeting" ${initCategory==='Meeting'?'selected':''}>Meeting</option><option value="Event" ${initCategory==='Event'?'selected':''}>Event</option><option value="Workshop" ${initCategory==='Workshop'?'selected':''}>Workshop</option><option value="Guest House" ${initCategory==='Guest House'?'selected':''}>Guest House</option>${!['Meeting','Event','Workshop','Guest House'].includes(initCategory) && initCategory ? `<option value="${escAttr(initCategory)}" selected>${escAttr(initCategory)}</option>` : ''}</select></td><th>Sub Category</th><td><select id="qmg-subcat" data-native-select="true" class="qmg-native-sel"><option value="Tea, Coffee & Snacks" ${initSubCat==='Tea, Coffee & Snacks'?'selected':''}>Tea, Coffee &amp; Snacks</option><option value="Only Tea & Coffee" ${initSubCat==='Only Tea & Coffee'?'selected':''}>Only Tea &amp; Coffee</option><option value="High Tea" ${initSubCat==='High Tea'?'selected':''}>High Tea</option><option value="Lunch / Dinner" ${initSubCat==='Lunch / Dinner'?'selected':''}>Lunch / Dinner</option>${!['Tea, Coffee & Snacks','Only Tea & Coffee','High Tea','Lunch / Dinner'].includes(initSubCat) && initSubCat ? `<option value="${escAttr(initSubCat)}" selected>${escAttr(initSubCat)}</option>` : ''}</select></td></tr>
+                      <tr data-native-select="true"><th>Doc Type</th><td><select id="qmg-doctype" data-native-select="true" class="qmg-native-sel"><option value="Guest Slip" ${initDocType==='Guest Slip'?'selected':''}>🧾 Guest Slip</option><option value="Bill" ${initDocType==='Bill'?'selected':''}>💵 Bill</option></select></td><th>Department</th><td><select id="qmg-dept" data-native-select="true" class="qmg-native-sel"><option value="Office" ${initDeptCat==='Office'?'selected':''}>Office</option><option value="Placement" ${initDeptCat==='Placement'?'selected':''}>Placement</option><option value="SoL" ${initDeptCat==='SoL'?'selected':''}>SoL</option><option value="SoT" ${initDeptCat==='SoT'?'selected':''}>SoT</option><option value="Admission" ${initDeptCat==='Admission'?'selected':''}>Admission</option><option value="DAIICT Society" ${initDeptCat==='DAIICT Society'?'selected':''}>DAIICT Society</option>${!['Office','Placement','SoL','SoT','Admission','DAIICT Society'].includes(initDeptCat) && initDeptCat ? `<option value="${escAttr(initDeptCat)}" selected>${escAttr(initDeptCat)}</option>` : ''}</select></td></tr>
                       <tr><th>Physical Slip</th><td colspan="3"><label style="display:flex;align-items:center;gap:8px;font-weight:700;color:#047857"><input id="qmg-physical-checked" type="checkbox" ${((slip.items||[]).length && slip.items.every(it=>it.PhysicalSlipChecked===true||it.physicalSlipChecked===true))?'checked':''} style="width:18px;height:18px"> Physical Slip Checked</label></td></tr>
                     </tbody></table>
                     <div class="mg-quick-items-title" style="display:flex;align-items:center;justify-content:space-between;gap:10px">Items & Vendor Details <button type="button" id="qmg-add-item" class="sm" style="background:#0A56D0;color:#fff;border:0;white-space:nowrap">＋ Add New Item</button></div>
@@ -29053,6 +29257,17 @@ window.renderMgHistoryTable = function() {
                             updates['eventLogs/'+parentId+'/eventName']=purpose;
                             updates['eventLogs/'+parentId+'/servedByName']=served;
                             updates['eventLogs/'+parentId+'/time']=common.Time;
+                            updates['eventLogs/'+parentId+'/BossName']=bossName;
+                            updates['eventLogs/'+parentId+'/BossDepartment']=bossDepartment;
+                            updates['eventLogs/'+parentId+'/RoomName']=roomName;
+                            updates['eventLogs/'+parentId+'/ItemDetails']=itemDetails;
+                            updates['eventLogs/'+parentId+'/entryType']=slipCategory;
+                            updates['eventLogs/'+parentId+'/Type']=slipCategory;
+                            updates['eventLogs/'+parentId+'/Category']=slipCategory;
+                            updates['eventLogs/'+parentId+'/isEvent']=slipCategory==='Event';
+                            updates['eventLogs/'+parentId+'/SubCategory']=slipSubCategory;
+                            updates['eventLogs/'+parentId+'/DocumentType']=slipDocType;
+                            updates['eventLogs/'+parentId+'/DepartmentCategory']=slipDeptCat;
                             updates['eventLogs/'+parentId+'/items']=newEventItems;
                             updates['eventLogs/'+parentId+'/amount']=newEventItems.reduce((a,x)=>a+(Number(x.amount)||0),0);
                         }
@@ -29176,9 +29391,9 @@ window.renderMgHistoryTable = function() {
                         <label style="font-size:11px; font-weight:bold; display:block; margin-bottom:4px;">Replace With (Correct Spelling):</label>
                         <input type="text" id="replaceWithPurpose" placeholder="Type correct purpose..." style="width:100%; padding:10px; margin:0 0 16px 0; border-radius:6px; border:1px solid #cbd5e1; box-sizing:border-box;">
                         
-                        <div style="display:flex; gap:10px;">
-                            <button type="button" onclick="document.getElementById('bulkReplacePurposeModal').remove()" class="danger" style="flex:1; padding:10px; border-radius:6px;">Cancel</button>
-                            <button type="button" onclick="window.executeBulkReplacePurpose()" class="success" style="flex:1; padding:10px; border-radius:6px;">Replace All</button>
+                        <div class="dau-app-modal-actions">
+                            <button type="button" onclick="document.getElementById('bulkReplacePurposeModal').remove()" class="danger" style="border-radius:6px;">Cancel</button>
+                            <button type="button" onclick="window.executeBulkReplacePurpose()" class="success" style="border-radius:6px;">Replace All</button>
                         </div>
                     </div>
                 `;
@@ -30326,35 +30541,52 @@ window.openDuplicateReviewModal = function() {
                     const titleEl = document.getElementById('pantryEntryHeaderTitle');
                     const userEl = document.getElementById('pantryEntryHeaderUser');
                     const pbName = safeStr(currentUser?.name || 'Pantry Boy');
+                    const pcBrand = document.querySelector('#pantryScreen > .top-header .brand');
 
-                    if (mode === 'cover_duty' || activePantryTab === 'cross_serve') {
-                        if (titleEl) titleEl.textContent = '🔄 Cover Duty / Proxy Entry';
-                        if (userEl) userEl.style.display = 'none';
+                    // 1. Daily / Monthly Entry (keep exact existing Daily/Monthly Entry style)
+                    const isServeMode = (mode === 'date' || mode === 'name' || mode === 'serve') || (!mode && activePantryTab === 'serve');
+                    if (isServeMode && activePantryTab === 'serve') {
+                        const headingText = mode === 'date' ? 'Monthly Entry' : (mode === 'name' ? 'Daily Entry' : (document.getElementById('btnModeDate')?.classList.contains('active') ? 'Monthly Entry' : 'Daily Entry'));
+                        if (titleEl) titleEl.textContent = headingText;
+                        if (userEl) {
+                            userEl.style.display = '';
+                            userEl.textContent = '👨‍🍳 ' + pbName;
+                            userEl.title = 'Pantry Boy: ' + pbName;
+                        }
                         if (bar) {
-                            bar.classList.add('is-cover-duty-bar');
+                            bar.classList.remove('is-cover-duty-bar', 'is-center-title-bar');
                             bar.classList.add('has-back-btn');
                         }
-                        const pcBrand = document.querySelector('#pantryScreen > .top-header .brand');
                         if (pcBrand) {
-                            pcBrand.innerHTML = `🔄 <span>Cover Duty / Proxy Entry</span> <small style="font-weight:700;color:#475569;margin-left:6px;">· 👨‍🍳 ${pbName}</small>`;
+                            pcBrand.innerHTML = `☕ <span>${headingText}</span> <small style="font-weight:700;color:#475569;margin-left:6px;">· 👨‍🍳 ${pbName}</small>`;
                         }
                         return;
                     }
 
-                    const headingText = mode === 'date' ? 'Monthly Entry' : (mode === 'name' ? 'Daily Entry' : 'Daily / Monthly Entry');
-                    if (titleEl) titleEl.textContent = headingText;
-                    if (userEl) {
-                        userEl.style.display = '';
-                        userEl.textContent = '👨‍🍳 ' + pbName;
-                        userEl.title = 'Pantry Boy: ' + pbName;
-                    }
+                    // 2. All other Pantry Panel pages: exact same White Header Bar with centered blue bold heading
+                    const tabKey = (mode && mode !== 'date' && mode !== 'name') ? mode : (activePantryTab || '');
+                    const pantryPageTitles = {
+                        cover_duty: { icon: '🔄', label: 'Cover Duty / Proxy Entry' },
+                        cross_serve: { icon: '🔄', label: 'Cover Duty / Proxy Entry' },
+                        cross_approval: { icon: '📥', label: 'Waiting for Approval' },
+                        view_plain_events: { icon: '📢', label: 'Upcoming Events' },
+                        meeting_guests: { icon: '🤝', label: 'Meetings & Guests' },
+                        meeting: { icon: '🎪', label: 'Meeting Entry' },
+                        logs: { icon: '📋', label: 'My Records' },
+                        crockery: { icon: '🍽️', label: 'Crockery Management' },
+                        messenger: { icon: '💬', label: 'Messenger' },
+                        profile: { icon: '👤', label: 'My Profile' },
+                        extra_tea: { icon: '🫖', label: 'Extra Tea' }
+                    };
+                    const pageMeta = pantryPageTitles[tabKey] || { icon: '☕', label: 'Pantry Service' };
+
+                    if (titleEl) titleEl.textContent = `${pageMeta.icon} ${pageMeta.label}`;
+                    if (userEl) userEl.style.display = 'none';
                     if (bar) {
-                        bar.classList.remove('is-cover-duty-bar');
-                        bar.classList.add('has-back-btn');
+                        bar.classList.add('is-cover-duty-bar', 'is-center-title-bar', 'has-back-btn');
                     }
-                    const pcBrand = document.querySelector('#pantryScreen > .top-header .brand');
-                    if (pcBrand && activePantryTab === 'serve') {
-                        pcBrand.innerHTML = `☕ <span>${headingText}</span> <small style="font-weight:700;color:#475569;margin-left:6px;">· 👨‍🍳 ${pbName}</small>`;
+                    if (pcBrand) {
+                        pcBrand.innerHTML = `${pageMeta.icon} <span>${pageMeta.label}</span> <small style="font-weight:700;color:#475569;margin-left:6px;">· 👨‍🍳 ${pbName}</small>`;
                     }
                 };
                 window.pushPantryPageHistory = function(tab, state) {
@@ -30391,6 +30623,7 @@ window.openDuplicateReviewModal = function() {
                     else if (previous.tab === 'messenger' && typeof window.renderDauCommonMessenger === 'function') window.renderDauCommonMessenger('pantryContent', 'pantry');
                     else if (previous.tab === 'profile' && typeof renderPantryProfileSection === 'function') renderPantryProfileSection();
                     else if (previous.tab === 'cross_approval' && typeof window.openCrossServeApprovalPage === 'function') window.openCrossServeApprovalPage();
+                    if (typeof window.syncPantryEntryTopHeader === 'function') window.syncPantryEntryTopHeader(previous.tab);
                 };
                 globalBack.onclick = window.handlePantrySmartBack;
 
@@ -30495,6 +30728,7 @@ window.openDuplicateReviewModal = function() {
                         contentArea.classList.remove('hidden');
                         document.getElementById('pantryContentBackBtn').style.display = desktopWorkspace ? 'none' : 'inline-flex';
                         activePantryTab = tab;
+                        if (typeof window.syncPantryEntryTopHeader === 'function') window.syncPantryEntryTopHeader(tab);
                         switch (tab) {
                             case 'cross_serve': if(typeof window.openCoverDutySection === 'function') window.openCoverDutySection(e.currentTarget); else if(typeof window.renderCrossServeView === 'function') window.renderCrossServeView(); break;
                             case 'cross_approval': if(typeof window.openCrossServeApprovalPage === 'function') window.openCrossServeApprovalPage(); break;
@@ -31824,24 +32058,47 @@ window.openDuplicateReviewModal = function() {
             let crockeryPantryTab = 'my_stock';
             let crockeryEditingItemId = '';
             let crockerySubscribed = false;
+            let crockerySelectedItemIds = new Set();
+
+            const crGetActivePantryCount = () => {
+                const cnt = (Array.isArray(pantryTeam) ? pantryTeam : []).filter(p => p && p.status !== 'Inactive').length;
+                return Math.max(1, cnt);
+            };
+
+            const crResolveItemPerPb = (it) => {
+                if (it && it.perPantryQty !== undefined && it.perPantryQty !== null && it.perPantryQty !== '') {
+                    return Math.max(0, Number(it.perPantryQty) || 0);
+                }
+                const pbCnt = crGetActivePantryCount();
+                const stored = Math.max(0, Number(it?.totalStock) || 0);
+                return stored > 0 ? Math.max(1, Math.round(stored / pbCnt)) : 1;
+            };
+
+            const crResolveItemAutoQty = (it, pbCountOverride) => {
+                const pbCnt = pbCountOverride || crGetActivePantryCount();
+                if (it && it.perPantryQty !== undefined && it.perPantryQty !== null && it.perPantryQty !== '') {
+                    return Math.max(0, Number(it.perPantryQty) || 0) * pbCnt;
+                }
+                return Math.max(0, Number(it?.totalStock) || 0);
+            };
 
             const STANDARD_CROCKERY_ITEMS = [
-                { name: 'Tea Cup (Ceramic)', category: 'Tea & Coffee', unit: 'Pcs', totalStock: 100 },
-                { name: 'Tea Saucer (Rakabi)', category: 'Tea & Coffee', unit: 'Pcs', totalStock: 100 },
-                { name: 'Coffee Mug', category: 'Tea & Coffee', unit: 'Pcs', totalStock: 60 },
-                { name: 'Tea Spoon (Stainless Steel)', category: 'Cutlery', unit: 'Pcs', totalStock: 120 },
-                { name: 'Serving Tray (Small)', category: 'Serving', unit: 'Pcs', totalStock: 25 },
-                { name: 'Serving Tray (Large)', category: 'Serving', unit: 'Pcs', totalStock: 20 },
-                { name: 'Water Glass (Glass)', category: 'Glassware', unit: 'Pcs', totalStock: 80 },
-                { name: 'Thermos Flask (1 Ltr)', category: 'Flasks & Kettles', unit: 'Pcs', totalStock: 15 },
-                { name: 'Thermos Flask (2 Ltr)', category: 'Flasks & Kettles', unit: 'Pcs', totalStock: 10 },
-                { name: 'Electric Kettle', category: 'Flasks & Kettles', unit: 'Pcs', totalStock: 8 },
-                { name: 'Sugar Pot / Container', category: 'Serving', unit: 'Pcs', totalStock: 15 },
-                { name: 'Milk Pot / Jug', category: 'Serving', unit: 'Pcs', totalStock: 15 },
-                { name: 'Quarter / Snacks Plate', category: 'Plates & Bowls', unit: 'Pcs', totalStock: 60 },
-                { name: 'Soup Bowl', category: 'Plates & Bowls', unit: 'Pcs', totalStock: 30 },
-                { name: 'Water Jug / Pitcher', category: 'Glassware', unit: 'Pcs', totalStock: 20 },
-                { name: 'Coaster Set', category: 'Serving', unit: 'Pcs', totalStock: 40 }
+                { name: 'Tea Cup (Ceramic)', unit: 'Pcs', perPantryQty: 10 },
+                { name: 'Tea Saucer (Rakabi)', unit: 'Pcs', perPantryQty: 10 },
+                { name: 'Coffee Mug', unit: 'Pcs', perPantryQty: 6 },
+                { name: 'Tea Spoon (Stainless Steel)', unit: 'Pcs', perPantryQty: 12 },
+                { name: 'Serving Tray (Small)', unit: 'Pcs', perPantryQty: 2 },
+                { name: 'Serving Tray (Large)', unit: 'Pcs', perPantryQty: 2 },
+                { name: 'Water Glass (Glass)', unit: 'Pcs', perPantryQty: 8 },
+                { name: 'Thermos Flask (1 Ltr)', unit: 'Pcs', perPantryQty: 2 },
+                { name: 'Thermos Flask (2 Ltr)', unit: 'Pcs', perPantryQty: 1 },
+                { name: 'Electric Kettle', unit: 'Pcs', perPantryQty: 1 },
+                { name: 'Sugar Pot / Container', unit: 'Pcs', perPantryQty: 2 },
+                { name: 'Milk Pot / Jug', unit: 'Pcs', perPantryQty: 2 },
+                { name: 'Quarter / Snacks Plate', unit: 'Pcs', perPantryQty: 6 },
+                { name: 'Soup Bowl', unit: 'Pcs', perPantryQty: 3 },
+                { name: 'Water Jug / Pitcher', unit: 'Pcs', perPantryQty: 2 },
+                { name: 'Coaster Set', unit: 'Pcs', perPantryQty: 4 }
             ];
 
             const crEsc = v => String(v == null ? '' : v)
@@ -31892,10 +32149,14 @@ window.openDuplicateReviewModal = function() {
             }
 
             function crComputeSummary() {
-                const items = crItemsArr();
+                const pbCount = crGetActivePantryCount();
+                const items = crItemsArr().map(it => {
+                    const effectiveQty = crResolveItemAutoQty(it, pbCount);
+                    return { ...it, effectiveQty, perPantryQty: crResolveItemPerPb(it), status: it.status || 'Active' };
+                });
                 const allots = crAllotArr();
                 const breaks = crBreakArr();
-                const totalMaster = items.reduce((s, i) => s + (Number(i.totalStock) || 0), 0);
+                const totalMaster = items.reduce((s, i) => s + (Number(i.effectiveQty) || 0), 0);
                 let pantryAllotted = 0, officeAllotted = 0;
                 const allottedByItem = {};
                 allots.forEach(a => {
@@ -31909,17 +32170,26 @@ window.openDuplicateReviewModal = function() {
                 });
                 const totalBroken = breaks.reduce((s, b) => s + (Number(b.qty) || 0), 0);
                 return {
-                    items, allots, breaks,
+                    items, allots, breaks, pbCount,
                     totalMaster, pantryAllotted, officeAllotted,
                     totalAllotted: pantryAllotted + officeAllotted,
                     totalBroken, allottedByItem
                 };
             }
 
+            window.crUpdateAutoQtyPreview = function() {
+                const pbCount = crGetActivePantryCount();
+                const perPbInp = document.getElementById('crItemPerPbInp');
+                const autoInp = document.getElementById('crItemStockInp');
+                const perPb = Math.max(0, Number(perPbInp?.value) || 0);
+                if (autoInp) autoInp.value = perPb * pbCount;
+            };
+
             window.crAutoGenerateStandardItems = function() {
+                const pbCount = crGetActivePantryCount();
                 appConfirm(
                     'Auto-Generate Standard Crockery?',
-                    'Add standard crockery items (Tea Cups, Saucers, Spoons, Trays, Glasses, Thermos, etc.) that are not already in your list? Existing items will NOT be overwritten.',
+                    `Add standard crockery items with Quantity auto-calculated for <b>${pbCount} Active Pantry Boy(s)</b>? Existing items will NOT be overwritten.`,
                     () => {
                         const existingNames = new Set(crItemsArr().map(i => String(i.name).trim().toLowerCase()));
                         const updates = {};
@@ -31927,36 +32197,58 @@ window.openDuplicateReviewModal = function() {
                         STANDARD_CROCKERY_ITEMS.forEach((it, idx) => {
                             if (existingNames.has(it.name.toLowerCase())) return;
                             const id = 'cr_std_' + Date.now() + '_' + idx;
+                            const perPb = Math.max(1, Number(it.perPantryQty) || 1);
+                            const autoTotal = perPb * pbCount;
                             updates['crockeryItems/' + id] = {
-                                id, name: it.name, category: it.category,
-                                unit: it.unit, totalStock: it.totalStock, updatedAt: Date.now()
+                                id, name: it.name, unit: it.unit,
+                                perPantryQty: perPb, totalStock: autoTotal,
+                                status: 'Active', updatedAt: Date.now()
                             };
                             added++;
                         });
                         if (!added) return appAlert('Already Up to Date ✅', 'All standard crockery items are already present in your list.');
                         db.ref().update(updates).then(() => {
-                            appAlert('Generated ✅', `${added} standard crockery item(s) added successfully!`);
+                            appAlert('Generated ✅', `${added} standard crockery item(s) added with auto-calculated quantities (× ${pbCount} Pantry Boys)!`);
                         }).catch(err => appAlert('Error', err.message));
                     }
                 );
             };
 
+            window.crSyncAllAutoQuantities = function() {
+                const pbCount = crGetActivePantryCount();
+                const items = crItemsArr();
+                if (!items.length) return appAlert('No Items', 'Add crockery items first.');
+                const updates = {};
+                items.forEach(it => {
+                    const perPb = crResolveItemPerPb(it);
+                    updates[`crockeryItems/${it.id}/perPantryQty`] = perPb;
+                    updates[`crockeryItems/${it.id}/totalStock`] = perPb * pbCount;
+                    updates[`crockeryItems/${it.id}/updatedAt`] = Date.now();
+                });
+                db.ref().update(updates).then(() => {
+                    appAlert('Auto-Calculated ✅', `Updated Quantity for all ${items.length} item(s) based on ${pbCount} Active Pantry Boy(s).`);
+                }).catch(err => appAlert('Error', err.message));
+            };
+
             window.crSaveItemForm = function() {
                 const name = (document.getElementById('crItemNameInp')?.value || '').trim();
-                const category = (document.getElementById('crItemCatInp')?.value || 'Tea & Coffee').trim();
                 const unit = (document.getElementById('crItemUnitInp')?.value || 'Pcs').trim();
-                const totalStock = Math.max(0, Number(document.getElementById('crItemStockInp')?.value) || 0);
+                const pbCount = crGetActivePantryCount();
+                const perPantryQty = Math.max(1, Number(document.getElementById('crItemPerPbInp')?.value) || 1);
+                const totalStock = perPantryQty * pbCount;
                 if (!name) return appAlert('Required', 'Please enter Crockery Item Name.');
 
                 const dup = crItemsArr().find(i => i.id !== crockeryEditingItemId && i.name.toLowerCase() === name.toLowerCase());
                 if (dup) return appAlert('Exists', `"${crEsc(name)}" already exists.`);
 
+                const existingStatus = crockeryEditingItemId && crockeryItems[crockeryEditingItemId]?.status
+                    ? crockeryItems[crockeryEditingItemId].status : 'Active';
                 const id = crockeryEditingItemId || ('cr_' + Date.now() + '_' + Math.floor(Math.random() * 1000));
                 db.ref('crockeryItems/' + id).set({
-                    id, name, category, unit, totalStock, updatedAt: Date.now()
+                    id, name, unit, perPantryQty, totalStock, status: existingStatus, updatedAt: Date.now()
                 }).then(() => {
                     crockeryEditingItemId = '';
-                    appAlert('Saved ✅', `Crockery item "${crEsc(name)}" saved!`);
+                    appAlert('Saved ✅', `Crockery item "${crEsc(name)}" saved! Auto Quantity: ${totalStock} ${crEsc(unit)} (${perPantryQty} × ${pbCount} Pantry Boys).`);
                 }).catch(err => appAlert('Error', err.message));
             };
 
@@ -31965,15 +32257,14 @@ window.openDuplicateReviewModal = function() {
                 if (!it) return;
                 crockeryEditingItemId = id;
                 const n = document.getElementById('crItemNameInp');
-                const c = document.getElementById('crItemCatInp');
                 const u = document.getElementById('crItemUnitInp');
-                const s = document.getElementById('crItemStockInp');
+                const p = document.getElementById('crItemPerPbInp');
                 const b = document.getElementById('crItemSaveBtn');
                 const cb = document.getElementById('crItemCancelBtn');
                 if (n) { n.value = it.name || ''; n.focus(); }
-                if (c) c.value = it.category || 'Tea & Coffee';
                 if (u) u.value = it.unit || 'Pcs';
-                if (s) s.value = Number(it.totalStock) || 0;
+                if (p) p.value = crResolveItemPerPb(it);
+                window.crUpdateAutoQtyPreview();
                 if (b) b.textContent = '✅ Update Item';
                 if (cb) cb.style.display = 'inline-flex';
             };
@@ -31981,11 +32272,12 @@ window.openDuplicateReviewModal = function() {
             window.crCancelEditItem = function() {
                 crockeryEditingItemId = '';
                 const n = document.getElementById('crItemNameInp');
-                const s = document.getElementById('crItemStockInp');
+                const p = document.getElementById('crItemPerPbInp');
                 const b = document.getElementById('crItemSaveBtn');
                 const cb = document.getElementById('crItemCancelBtn');
                 if (n) n.value = '';
-                if (s) s.value = '';
+                if (p) p.value = '1';
+                window.crUpdateAutoQtyPreview();
                 if (b) b.textContent = '➕ Add Item';
                 if (cb) cb.style.display = 'none';
             };
@@ -31994,7 +32286,64 @@ window.openDuplicateReviewModal = function() {
                 const it = (crockeryItems || {})[id];
                 if (!it) return;
                 appConfirm('Delete Crockery Item?', `Delete <b>${crEsc(it.name)}</b>? Existing breakage logs will stay preserved for audit.`, () => {
+                    crockerySelectedItemIds.delete(id);
                     db.ref('crockeryItems/' + id).remove().catch(err => appAlert('Error', err.message));
+                });
+            };
+
+            window.crSyncItemsBulkBarUI = function() {
+                const bar = document.getElementById('crItemsBulkBar');
+                const cntEl = document.getElementById('crItemsSelCount');
+                const allCb = document.getElementById('crItemsSelectAll');
+                const allIds = crItemsArr().map(i => i.id);
+                Array.from(crockerySelectedItemIds).forEach(id => { if (!allIds.includes(id)) crockerySelectedItemIds.delete(id); });
+                const n = crockerySelectedItemIds.size;
+                if (cntEl) cntEl.textContent = `${n} Selected`;
+                if (bar) bar.style.display = n > 0 ? 'flex' : 'none';
+                if (allCb) allCb.checked = allIds.length > 0 && n === allIds.length;
+                document.querySelectorAll('.cr-item-row-chk').forEach(cb => {
+                    const checked = crockerySelectedItemIds.has(cb.dataset.id);
+                    cb.checked = checked;
+                    cb.closest('tr')?.classList.toggle('cr-row-selected', checked);
+                });
+            };
+
+            window.crToggleItemSelect = function(id, checked) {
+                if (checked) crockerySelectedItemIds.add(id);
+                else crockerySelectedItemIds.delete(id);
+                window.crSyncItemsBulkBarUI();
+            };
+
+            window.crToggleAllItemSelect = function(checked) {
+                crockerySelectedItemIds.clear();
+                if (checked) crItemsArr().forEach(i => crockerySelectedItemIds.add(i.id));
+                window.crSyncItemsBulkBarUI();
+            };
+
+            window.crBulkSetItemStatus = function(nextStatus) {
+                const ids = Array.from(crockerySelectedItemIds);
+                if (!ids.length) return appAlert('Select Items', 'Please select at least one item.');
+                const updates = {};
+                ids.forEach(id => {
+                    updates[`crockeryItems/${id}/status`] = nextStatus;
+                    updates[`crockeryItems/${id}/updatedAt`] = Date.now();
+                });
+                db.ref().update(updates).then(() => {
+                    crockerySelectedItemIds.clear();
+                    appAlert('Status Updated ✅', `${ids.length} item(s) marked as <b>${crEsc(nextStatus)}</b>.`);
+                }).catch(err => appAlert('Error', err.message));
+            };
+
+            window.crBulkDeleteItems = function() {
+                const ids = Array.from(crockerySelectedItemIds);
+                if (!ids.length) return appAlert('Select Items', 'Please select at least one item to delete.');
+                appConfirm('Delete Selected Items?', `Permanently delete <b>${ids.length}</b> selected crockery item(s)? Existing breakage logs stay preserved.`, () => {
+                    const updates = {};
+                    ids.forEach(id => { updates['crockeryItems/' + id] = null; });
+                    db.ref().update(updates).then(() => {
+                        crockerySelectedItemIds.clear();
+                        appAlert('Deleted ✅', `${ids.length} crockery item(s) removed.`);
+                    }).catch(err => appAlert('Error', err.message));
                 });
             };
 
@@ -32160,11 +32509,11 @@ window.openDuplicateReviewModal = function() {
                 const sum = crComputeSummary();
                 const wb = XLSX.utils.book_new();
                 // Sheet 1: Master Stock
-                const s1 = [['#', 'Item Name', 'Category', 'Unit', 'Master Stock', 'Allotted Total', 'In Store / Unallotted']];
+                const s1 = [['#', 'Item Name', 'Status', 'Unit', 'Per Pantry Boy', 'Auto Quantity', 'Allotted Total', 'In Store / Unallotted']];
                 sum.items.forEach((it, idx) => {
                     const allQ = sum.allottedByItem[it.id] || 0;
-                    const mQ = Number(it.totalStock) || 0;
-                    s1.push([idx + 1, it.name, it.category || '', it.unit || 'Pcs', mQ, allQ, Math.max(0, mQ - allQ)]);
+                    const mQ = Number(it.effectiveQty) || 0;
+                    s1.push([idx + 1, it.name, it.status || 'Active', it.unit || 'Pcs', it.perPantryQty || 0, mQ, allQ, Math.max(0, mQ - allQ)]);
                 });
                 XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(s1), 'Master_Crockery');
 
@@ -32236,47 +32585,338 @@ window.openDuplicateReviewModal = function() {
                 pc.classList.remove('hidden');
             };
 
-            function crRenderStockDashboardHtml(sum, filterVal = '', searchVal = '') {
+            function crBuildStockPantryLocationGroups(sum, filterVal = 'all', searchVal = '') {
+                const activeFilter = String(filterVal || 'all').trim() || 'all';
                 const q = String(searchVal || '').toLowerCase().trim();
-                const allots = sum.allots.filter(a => {
-                    if (filterVal && filterVal !== 'all' && a.holderType !== filterVal) return false;
-                    if (!q) return true;
-                    const itemNames = Object.keys(a.items || {}).map(iid => (crockeryItems || {})[iid]?.name || '').join(' ');
-                    return `${a.holderName} ${a.holderSub} ${itemNames}`.toLowerCase().includes(q);
+                const allots = Array.isArray(sum?.allots) ? sum.allots : [];
+
+                const pbById = new Map();
+                const pbByLowerName = new Map();
+                (Array.isArray(pantryTeam) ? pantryTeam : []).forEach(p => {
+                    if (!p || p.id === undefined) return;
+                    const pid = String(p.id);
+                    const fullName = String(p.name || '').trim() || 'Pantry Boy';
+                    pbById.set(pid, fullName);
+                    pbByLowerName.set(fullName.toLowerCase(), { id: pid, name: fullName });
                 });
+
+                const ownerMap = typeof window.getExclusiveLocationOwnerMap === 'function'
+                    ? window.getExclusiveLocationOwnerMap()
+                    : new Map();
+
+                const ownedLocsByPantry = new Map();
+                const addOwnedLoc = (pid, rawName) => {
+                    const keyPid = String(pid || '').trim();
+                    const locLabel = String(rawName || '').trim();
+                    if (!keyPid || !locLabel) return;
+                    if (typeof window.isPlaceholderLocation === 'function' && window.isPlaceholderLocation(locLabel)) return;
+                    if (!ownedLocsByPantry.has(keyPid)) ownedLocsByPantry.set(keyPid, []);
+                    const list = ownedLocsByPantry.get(keyPid);
+                    const low = locLabel.toLowerCase();
+                    if (!list.some(x => x.toLowerCase() === low)) list.push(locLabel);
+                };
+
+                ownerMap.forEach(entry => {
+                    if (entry && entry.ownerPantryId && entry.stdName) {
+                        addOwnedLoc(entry.ownerPantryId, entry.stdName);
+                    }
+                });
+
+                (Array.isArray(employeeList) ? employeeList : []).forEach(emp => {
+                    if (!emp || ['Inactive', 'Retired', 'Left', 'Past'].includes(emp.status) || emp.onLeave === true) return;
+                    const rawLoc = String(emp.locationNode || '').trim();
+                    if (!rawLoc || (typeof window.isPlaceholderLocation === 'function' && window.isPlaceholderLocation(rawLoc))) return;
+                    const stdLoc = typeof window.standardizeLocationName === 'function' ? window.standardizeLocationName(rawLoc) : rawLoc;
+                    const pIds = typeof window.getEmployeePantryIds === 'function'
+                        ? window.getEmployeePantryIds(emp)
+                        : (emp.assignedPantryId ? [String(emp.assignedPantryId)] : []);
+                    pIds.forEach(pid => addOwnedLoc(pid, stdLoc));
+                });
+
+                ownedLocsByPantry.forEach(list => {
+                    list.sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+                });
+
+                const resolveOfficeOwner = (allotRec, locName) => {
+                    if (allotRec && allotRec.pantryId && pbById.has(String(allotRec.pantryId))) {
+                        const pid = String(allotRec.pantryId);
+                        return { key: 'pb_' + pid, name: pbById.get(pid), pid };
+                    }
+                    if (allotRec && allotRec.pantryName) {
+                        const pn = String(allotRec.pantryName).trim();
+                        const hit = pbByLowerName.get(pn.toLowerCase());
+                        if (hit) return { key: 'pb_' + hit.id, name: hit.name, pid: hit.id };
+                        if (pn) return { key: 'nm_' + pn.toLowerCase(), name: pn, pid: '' };
+                    }
+                    if (typeof window.getExclusiveLocationOwner === 'function') {
+                        const fullOwner = window.getExclusiveLocationOwner(locName);
+                        if (fullOwner && fullOwner.ownerPantryId) {
+                            const pid = String(fullOwner.ownerPantryId);
+                            return { key: 'pb_' + pid, name: pbById.get(pid) || fullOwner.ownerPantryName || 'Pantry Boy', pid };
+                        }
+                        const stripped = String(locName || '').replace(/\s*\([^()]*\)\s*$/, '').trim();
+                        if (stripped && stripped !== locName) {
+                            const baseOwner = window.getExclusiveLocationOwner(stripped);
+                            if (baseOwner && baseOwner.ownerPantryId) {
+                                const pid = String(baseOwner.ownerPantryId);
+                                return { key: 'pb_' + pid, name: pbById.get(pid) || baseOwner.ownerPantryName || 'Pantry Boy', pid };
+                            }
+                        }
+                    }
+                    return { key: '__UNASSIGNED__', name: 'Unassigned', pid: '' };
+                };
+
+                const extractItemsList = (itemsObj) => Object.entries(itemsObj || {})
+                    .filter(([, qty]) => Number(qty) > 0)
+                    .map(([iid, qty]) => {
+                        const it = (crockeryItems || {})[iid];
+                        const name = String(it?.name || iid).trim();
+                        const unit = String(it?.unit || 'Pcs').trim();
+                        return { id: String(iid), name, qty: Number(qty), unit };
+                    })
+                    .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+
+                // Pre-collect explicit office location labels owned per Pantry Boy
+                const officeLocLabelsByPb = new Map();
+                allots.forEach(a => {
+                    const isOffice = a.holderType === 'office' || String(a.id || '').startsWith('office_');
+                    if (!isOffice) return;
+                    if (!extractItemsList(a.items).length) return;
+                    const locLabel = String(a.holderName || '').trim() || 'Office';
+                    const owner = resolveOfficeOwner(a, locLabel);
+                    if (!officeLocLabelsByPb.has(owner.key)) officeLocLabelsByPb.set(owner.key, new Set());
+                    officeLocLabelsByPb.get(owner.key).add(locLabel.toLowerCase());
+                });
+
+                // Build raw Pantry Boy -> Location -> Items hierarchy across ALL allotted records
+                let hasAnyAllottedItems = false;
+                const pbGroupsMap = new Map();
+                const allPantryOptionsMap = new Map();
+
+                const pushLocationItems = (pbInfo, locLines, itemsArr, holderType) => {
+                    if (!itemsArr.length) return;
+                    hasAnyAllottedItems = true;
+                    const cleanLines = (Array.isArray(locLines) ? locLines : [locLines])
+                        .map(x => String(x || '').trim())
+                        .filter(Boolean);
+                    const finalLines = cleanLines.length ? cleanLines : ['Unassigned Location'];
+                    const locKey = finalLines.join(' | ').toLowerCase();
+                    const holderFilterVal = 'pb:' + pbInfo.key;
+
+                    if (!allPantryOptionsMap.has(holderFilterVal)) {
+                        allPantryOptionsMap.set(holderFilterVal, { val: holderFilterVal, name: pbInfo.name, isUnassigned: pbInfo.key === '__UNASSIGNED__' });
+                    }
+
+                    // Filter by dropdown ("All Holders", "Pantry Boys Only", "Offices / Rooms Only", or specific Pantry Boy)
+                    if (activeFilter === 'pantry' && holderType !== 'pantry') return;
+                    if (activeFilter === 'office' && holderType !== 'office') return;
+                    if (activeFilter.startsWith('pb:') && activeFilter !== holderFilterVal) return;
+
+                    if (!pbGroupsMap.has(pbInfo.key)) {
+                        pbGroupsMap.set(pbInfo.key, {
+                            pantryKey: pbInfo.key,
+                            pantryName: pbInfo.name,
+                            isUnassigned: pbInfo.key === '__UNASSIGNED__',
+                            locationsMap: new Map()
+                        });
+                    }
+                    const grp = pbGroupsMap.get(pbInfo.key);
+                    if (!grp.locationsMap.has(locKey)) {
+                        grp.locationsMap.set(locKey, {
+                            locKey,
+                            locLines: finalLines,
+                            locLabel: finalLines.join(', '),
+                            itemsMap: new Map()
+                        });
+                    }
+                    const locObj = grp.locationsMap.get(locKey);
+                    itemsArr.forEach(it => {
+                        const prev = locObj.itemsMap.get(it.id);
+                        if (prev) {
+                            prev.qty += it.qty;
+                        } else {
+                            locObj.itemsMap.set(it.id, { ...it, holderType });
+                        }
+                    });
+                };
+
+                allots.forEach(a => {
+                    const isOffice = a.holderType === 'office' || String(a.id || '').startsWith('office_');
+                    if (isOffice) {
+                        const itemsArr = extractItemsList(a.items);
+                        if (!itemsArr.length) return;
+                        const locLabel = String(a.holderName || '').trim() || 'Office';
+                        const owner = resolveOfficeOwner(a, locLabel);
+                        pushLocationItems(owner, [locLabel], itemsArr, 'office');
+                        return;
+                    }
+
+                    const rawPid = a.holderId && !String(a.holderId).startsWith('pantry_')
+                        ? String(a.holderId)
+                        : (String(a.id || '').startsWith('pantry_') ? String(a.id).slice(7) : String(a.holderId || a.id || ''));
+                    const fullPbName = pbById.get(rawPid) || String(a.holderName || '').trim() || 'Pantry Boy';
+                    const pbInfo = { key: 'pb_' + (rawPid || fullPbName.toLowerCase()), name: fullPbName, pid: rawPid };
+
+                    // Support nested locationItems map if present on any record
+                    if (a.locationItems && typeof a.locationItems === 'object') {
+                        Object.entries(a.locationItems).forEach(([locName, locItemsMap]) => {
+                            const locItems = extractItemsList(locItemsMap);
+                            if (locItems.length) pushLocationItems(pbInfo, [locName], locItems, 'pantry');
+                        });
+                        return;
+                    }
+
+                    const itemsArr = extractItemsList(a.items);
+                    if (!itemsArr.length) return;
+
+                    let locLines = [];
+                    if (a.locationName || a.location) {
+                        locLines = [String(a.locationName || a.location).trim()];
+                    } else if (Array.isArray(a.locations) && a.locations.length) {
+                        locLines = a.locations.map(x => String(x || '').trim()).filter(Boolean);
+                    } else {
+                        const owned = ownedLocsByPantry.get(rawPid) || [];
+                        const coveredSet = officeLocLabelsByPb.get(pbInfo.key) || new Set();
+                        const remaining = owned.filter(l => !coveredSet.has(l.toLowerCase()));
+                        if (remaining.length) locLines = remaining;
+                        else if (owned.length) locLines = ['General Pantry Stock'];
+                        else locLines = ['Unassigned Location'];
+                    }
+                    pushLocationItems(pbInfo, locLines, itemsArr, 'pantry');
+                });
+
+                // Apply smart search filter while keeping rowspan structure valid
+                const groups = [];
+                pbGroupsMap.forEach(grp => {
+                    const pbHay = grp.pantryName.toLowerCase();
+                    const pbMatched = !q || pbHay.includes(q);
+                    const locList = [];
+
+                    grp.locationsMap.forEach(locObj => {
+                        const locAliasHay = locObj.locLines.map(ln => (
+                            typeof window.getLocationSearchText === 'function' ? window.getLocationSearchText(ln) : ln.toLowerCase()
+                        )).join(' ');
+                        const locMatched = pbMatched || locAliasHay.includes(q);
+                        const allItems = Array.from(locObj.itemsMap.values())
+                            .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+                        const matchedItems = locMatched
+                            ? allItems
+                            : allItems.filter(it => `${it.name} ${it.qty} ${it.unit}`.toLowerCase().includes(q));
+                        if (matchedItems.length) {
+                            locList.push({
+                                locKey: locObj.locKey,
+                                locLines: locObj.locLines,
+                                locLabel: locObj.locLabel,
+                                items: matchedItems
+                            });
+                        }
+                    });
+
+                    if (locList.length) {
+                        locList.sort((a, b) => a.locLabel.localeCompare(b.locLabel, undefined, { numeric: true }));
+                        groups.push({
+                            pantryKey: grp.pantryKey,
+                            pantryName: grp.pantryName,
+                            isUnassigned: grp.isUnassigned,
+                            locations: locList
+                        });
+                    }
+                });
+
+                groups.sort((a, b) => {
+                    if (a.isUnassigned !== b.isUnassigned) return a.isUnassigned ? 1 : -1;
+                    return a.pantryName.localeCompare(b.pantryName, undefined, { numeric: true });
+                });
+
+                const pantryFilterOptions = Array.from(allPantryOptionsMap.values()).sort((a, b) => {
+                    if (a.isUnassigned !== b.isUnassigned) return a.isUnassigned ? 1 : -1;
+                    return a.name.localeCompare(b.name, undefined, { numeric: true });
+                });
+
+                return { hasAnyAllottedItems, groups, pantryFilterOptions };
+            }
+
+            function crRenderStockDashboardHtml(sum, filterVal = 'all', searchVal = '') {
+                const activeFilter = String(filterVal || 'all').trim() || 'all';
+                const { hasAnyAllottedItems, groups, pantryFilterOptions } = crBuildStockPantryLocationGroups(sum, activeFilter, searchVal);
+
+                const pbFilterOptsHtml = pantryFilterOptions.length
+                    ? `<optgroup label="Pantry Boy wise">${pantryFilterOptions.map(opt =>
+                        `<option value="${crEsc(opt.val)}" ${activeFilter === opt.val ? 'selected' : ''}>${crEsc(opt.name)}</option>`
+                      ).join('')}</optgroup>`
+                    : '';
+
+                let tableSectionHtml = '';
+                if (!hasAnyAllottedItems) {
+                    tableSectionHtml = '<div class="cr-empty-box">No crockery stock allotted yet. Use the <b>Items</b> &amp; <b>Allotment</b> tabs to add and assign items.</div>';
+                } else if (!groups.length) {
+                    tableSectionHtml = '<div class="cr-empty-box">No matching crockery stock found for the selected filter / search.</div>';
+                } else {
+                    const bodyRows = [];
+                    groups.forEach((grp, gIdx) => {
+                        if (gIdx > 0) {
+                            bodyRows.push('<tr class="cr-stock-sep" aria-hidden="true"><td colspan="5">&nbsp;</td></tr>');
+                        }
+                        const pbRowspan = grp.locations.reduce((total, loc) => total + loc.items.length, 0);
+                        let isFirstPbRow = true;
+
+                        grp.locations.forEach((loc, lIdx) => {
+                            const locRowspan = loc.items.length;
+                            const locCellHtml = loc.locLines.map(ln => crEsc(ln)).join('<br>');
+
+                            loc.items.forEach((it, iIdx) => {
+                                const isFirstLocRow = iIdx === 0;
+                                const isLastPbRow = (lIdx === grp.locations.length - 1) && (iIdx === loc.items.length - 1);
+                                const rowClasses = ['cr-stock-row'];
+                                if (isFirstPbRow) rowClasses.push('cr-pb-start');
+                                if (isLastPbRow) rowClasses.push('cr-pb-end');
+                                if (isFirstLocRow) rowClasses.push('cr-loc-start');
+
+                                let rowHtml = `<tr class="${rowClasses.join(' ')}">`;
+                                if (isFirstPbRow) {
+                                    rowHtml += `<td class="cr-st-sr" rowspan="${pbRowspan}">${gIdx + 1}</td>`;
+                                    rowHtml += `<td class="cr-st-pb" rowspan="${pbRowspan}">${crEsc(grp.pantryName)}</td>`;
+                                    isFirstPbRow = false;
+                                }
+                                if (isFirstLocRow) {
+                                    rowHtml += `<td class="cr-st-loc" rowspan="${locRowspan}">${locCellHtml}</td>`;
+                                }
+                                rowHtml += `<td class="cr-st-itm">${crEsc(it.name)}</td>`;
+                                rowHtml += `<td class="cr-st-qty">${it.qty} ${crEsc(it.unit)}</td>`;
+                                rowHtml += '</tr>';
+                                bodyRows.push(rowHtml);
+                            });
+                        });
+                    });
+
+                    tableSectionHtml = `
+                      <div class="cr-stock-tbl-wrap">
+                        <table class="cr-stock-merge-tbl">
+                          <thead>
+                            <tr>
+                              <th class="cr-st-sr">Sr. No.</th>
+                              <th class="cr-st-pb">Pantry Boy</th>
+                              <th class="cr-st-loc">Location</th>
+                              <th class="cr-st-itm">Items</th>
+                              <th class="cr-st-qty">Qty</th>
+                            </tr>
+                          </thead>
+                          <tbody>${bodyRows.join('')}</tbody>
+                        </table>
+                      </div>`;
+                }
+
                 return `
                   <div class="cr-filter-bar">
                     <select id="crDashTypeFilter" onchange="window.crFilterDashboard()">
-                      <option value="all" ${filterVal==='all'?'selected':''}>All Holders</option>
-                      <option value="pantry" ${filterVal==='pantry'?'selected':''}>Pantry Boys Only</option>
-                      <option value="office" ${filterVal==='office'?'selected':''}>Offices / Rooms Only</option>
+                      <option value="all" ${activeFilter==='all'?'selected':''}>All Holders</option>
+                      <option value="pantry" ${activeFilter==='pantry'?'selected':''}>Pantry Boys Only</option>
+                      <option value="office" ${activeFilter==='office'?'selected':''}>Offices / Rooms Only</option>
+                      ${pbFilterOptsHtml}
                     </select>
                     <input type="search" id="crDashSearch" value="${crEsc(searchVal)}" placeholder="Search Pantry Boy, Office or Item..." oninput="window.crFilterDashboard()">
                   </div>
-                  <div class="cr-cards-grid">
-                    ${allots.length ? allots.map(a => {
-                        const rows = Object.entries(a.items || {})
-                            .filter(([, qty]) => Number(qty) > 0)
-                            .map(([iid, qty]) => {
-                                const it = (crockeryItems || {})[iid];
-                                return `<tr><td class="cr-clean-name">${crEsc(it?.name || iid)}</td><td class="cr-clean-qty">${qty} ${crEsc(it?.unit || 'Pcs')}</td></tr>`;
-                            }).join('');
-                        return `
-                          <div class="cr-holder-card ${a.holderType === 'office' ? 'office' : 'pantry'}">
-                            <div class="cr-hc-top">
-                              <div>
-                                <span class="cr-badge ${a.holderType === 'office' ? 'office' : 'pantry'}">${a.holderType === 'office' ? 'Office / Room' : 'Pantry Boy'}</span>
-                                <strong>${crEsc(a.holderName)}</strong>
-                              </div>
-                            </div>
-                            ${rows ? `
-                              <table class="cr-clean-tbl">
-                                <thead><tr><th>Item Name</th><th style="width:96px;text-align:right;">Quantity</th></tr></thead>
-                                <tbody>${rows}</tbody>
-                              </table>` : '<div class="cr-empty-box" style="padding:10px;">No items currently allotted.</div>'}
-                          </div>`;
-                    }).join('') : '<div class="cr-empty-box">No crockery stock allotted yet. Use the <b>Items</b> &amp; <b>Allotment</b> tabs to add and assign items.</div>'}
-                  </div>`;
+                  ${tableSectionHtml}`;
             }
 
             window.crFilterDashboard = function() {
@@ -32315,35 +32955,57 @@ window.openDuplicateReviewModal = function() {
                 if (crockeryAdminTab === 'dashboard' || isSeniorLimited) {
                     tabBody = `<div id="crDashDynamicBody">${crRenderStockDashboardHtml(sum, 'all', '')}</div>`;
                 } else if (crockeryAdminTab === 'items') {
+                    const pbCount = sum.pbCount || crGetActivePantryCount();
+                    const allItemIds = sum.items.map(i => i.id);
+                    Array.from(crockerySelectedItemIds).forEach(id => { if (!allItemIds.includes(id)) crockerySelectedItemIds.delete(id); });
+                    const selCount = crockerySelectedItemIds.size;
+                    const allChecked = allItemIds.length > 0 && selCount === allItemIds.length;
                     tabBody = `
                       <div class="cr-card">
-                        <div class="cr-card-head">
-                          <b>Add / Edit Crockery Item</b>
-                          <button type="button" class="cr-auto-btn" onclick="window.crAutoGenerateStandardItems()">⚡ Auto-Generate Standard List</button>
+                        <div class="cr-card-head" style="flex-wrap:wrap;gap:6px;">
+                          <b>Add / Edit Crockery Item <span style="font-size:11px;font-weight:700;color:#0A56D0;background:#EFF6FF;border:1px solid #BFDBFE;padding:2px 8px;border-radius:999px;margin-left:6px;">👨‍🍳 Active Pantry Boys: ${pbCount}</span></b>
+                          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                            <button type="button" class="cr-auto-btn" style="background:#EFF6FF;color:#0A56D0;border-color:#93C5FD;" onclick="window.crSyncAllAutoQuantities()" title="Auto-recalculate quantity for all items based on Active Pantry Boys">🔄 Auto-Calc All (×${pbCount})</button>
+                            <button type="button" class="cr-auto-btn" onclick="window.crAutoGenerateStandardItems()">⚡ Auto-Generate Standard List</button>
+                          </div>
                         </div>
-                        <div class="cr-form-grid">
+                        <div class="cr-form-grid cr-items-form-v132">
                           <div><label>Item Name</label><input id="crItemNameInp" type="text" placeholder="e.g. Tea Cup, Tray, Thermos..."></div>
-                          <div><label>Category</label><select id="crItemCatInp"><option>Tea &amp; Coffee</option><option>Cutlery</option><option>Serving</option><option>Glassware</option><option>Flasks &amp; Kettles</option><option>Plates &amp; Bowls</option><option>Other</option></select></div>
                           <div><label>Unit</label><input id="crItemUnitInp" type="text" value="Pcs" placeholder="Pcs / Set"></div>
-                          <div><label>Quantity</label><input id="crItemStockInp" type="number" min="0" placeholder="0"></div>
+                          <div><label>Qty / Pantry Boy</label><input id="crItemPerPbInp" type="number" min="1" value="1" oninput="window.crUpdateAutoQtyPreview()" placeholder="1"></div>
+                          <div><label>Quantity (Auto × ${pbCount} PBs)</label><input id="crItemStockInp" type="number" value="${pbCount}" readonly style="background:#EFF6FF;color:#0A56D0;font-weight:800;cursor:not-allowed;" title="Auto-calculated: Qty per Pantry Boy × ${pbCount} Active Pantry Boys"></div>
                           <div class="cr-form-acts">
                             <button type="button" id="crItemSaveBtn" class="success" onclick="window.crSaveItemForm()">➕ Add Item</button>
                             <button type="button" id="crItemCancelBtn" style="display:none;background:#64748B;color:#fff;" onclick="window.crCancelEditItem()">Cancel</button>
                           </div>
                         </div>
                       </div>
+                      <div id="crItemsBulkBar" class="cr-bulk-bar-v132" style="display:${selCount > 0 ? 'flex' : 'none'};">
+                        <span id="crItemsSelCount" class="cr-bulk-pill">${selCount} Selected</span>
+                        <button type="button" class="cr-bulk-btn active-btn" onclick="window.crBulkSetItemStatus('Active')">✅ Set Active</button>
+                        <button type="button" class="cr-bulk-btn inactive-btn" onclick="window.crBulkSetItemStatus('Inactive')">⏸️ Set Inactive</button>
+                        <button type="button" class="cr-bulk-btn del-btn" onclick="window.crBulkDeleteItems()">🗑️ Delete Selected</button>
+                        <button type="button" class="cr-bulk-btn clr-btn" onclick="window.crToggleAllItemSelect(false)">✕ Clear</button>
+                      </div>
                       <div class="cr-tbl-wrap">
                         <table class="cr-tbl">
-                          <thead><tr><th>#</th><th>Item Name</th><th>Category</th><th>Quantity</th><th>Allotted</th><th>In Store</th><th>Actions</th></tr></thead>
+                          <thead><tr><th style="width:36px;"><input type="checkbox" id="crItemsSelectAll" ${allChecked ? 'checked' : ''} onchange="window.crToggleAllItemSelect(this.checked)" title="Select All Items" style="width:16px;height:16px;min-height:16px;margin:0;accent-color:#0A56D0;cursor:pointer;"></th><th>#</th><th>Item Name</th><th>Status</th><th>Quantity (Auto)</th><th>Allotted</th><th>In Store</th><th>Actions</th></tr></thead>
                           <tbody>
                             ${sum.items.length ? sum.items.map((it, idx) => {
                                 const al = sum.allottedByItem[it.id] || 0;
-                                const st = Math.max(0, (Number(it.totalStock) || 0) - al);
-                                return `<tr>
+                                const qtyVal = Number(it.effectiveQty) || 0;
+                                const st = Math.max(0, qtyVal - al);
+                                const isSel = crockerySelectedItemIds.has(it.id);
+                                const isInactive = String(it.status || 'Active').toLowerCase() === 'inactive';
+                                const statusBadge = isInactive
+                                    ? '<span class="cr-st-badge inactive">Inactive</span>'
+                                    : '<span class="cr-st-badge active">Active</span>';
+                                return `<tr class="${isSel ? 'cr-row-selected' : ''}">
+                                  <td><input type="checkbox" class="cr-item-row-chk" data-id="${it.id}" ${isSel ? 'checked' : ''} onchange="window.crToggleItemSelect('${it.id}', this.checked)" style="width:16px;height:16px;min-height:16px;margin:0;accent-color:#0A56D0;cursor:pointer;"></td>
                                   <td>${idx + 1}</td>
                                   <td style="text-align:left;font-weight:800;">${crEsc(it.name)}</td>
-                                  <td>${crEsc(it.category || '-')}</td>
-                                  <td style="font-weight:800;color:#0A56D0;">${Number(it.totalStock) || 0} ${crEsc(it.unit || 'Pcs')}</td>
+                                  <td>${statusBadge}</td>
+                                  <td style="font-weight:800;color:#0A56D0;">${qtyVal} ${crEsc(it.unit || 'Pcs')}<div style="font-size:9px;font-weight:600;color:#64748B;">${it.perPantryQty} × ${pbCount} PBs</div></td>
                                   <td style="font-weight:700;color:#047857;">${al}</td>
                                   <td style="font-weight:700;color:#475569;">${st}</td>
                                   <td style="white-space:nowrap;">
@@ -32351,7 +33013,7 @@ window.openDuplicateReviewModal = function() {
                                     <button type="button" class="cr-mini-dl" onclick="window.crDeleteItem('${it.id}')">🗑</button>
                                   </td>
                                 </tr>`;
-                            }).join('') : '<tr><td colspan="7" style="padding:18px;color:#64748B;">No crockery items yet. Click <b>Auto-Generate Standard List</b> or add manually above.</td></tr>'}
+                            }).join('') : '<tr><td colspan="8" style="padding:18px;color:#64748B;">No crockery items yet. Click <b>Auto-Generate Standard List</b> or add manually above.</td></tr>'}
                           </tbody>
                         </table>
                       </div>`;
@@ -32706,6 +33368,14 @@ window.openDuplicateReviewModal = function() {
                 s.add(String(key));
                 try { localStorage.setItem('dau_chat_hidden_' + chatUid(), JSON.stringify(Array.from(s))); } catch (e) {}
             }
+            function chatGetClearedBefore() {
+                try {
+                    return Number(localStorage.getItem('dau_chat_cleared_before_' + chatUid()) || 0) || 0;
+                } catch (e) { return 0; }
+            }
+            function chatSetClearedBefore(ts) {
+                try { localStorage.setItem('dau_chat_cleared_before_' + chatUid(), String(Number(ts) || Date.now())); } catch (e) {}
+            }
 
             // Detect structured meeting order from either meetingOrder object OR legacy formatted text
             function parseMeetingCard(m) {
@@ -32743,7 +33413,14 @@ window.openDuplicateReviewModal = function() {
                 const hiddenSet = chatGetHiddenSet();
                 const pinned = Object.entries(dauCommonChatData || {})
                     .map(([k, v]) => ({ ...(v || {}), __key: String(k) }))
-                    .filter(m => m && m.pinned === true && !m.deletedForEveryone && !hiddenSet.has(m.__key) && !(m.hiddenFor && m.hiddenFor[chatUid()]))
+                    .filter(m => {
+                        const uid = chatUid();
+                        const safeUidKey = uid.replace(/[.#$\[\]\/]/g, '_');
+                        const cb = chatGetClearedBefore();
+                        return m && m.pinned === true && !m.deletedForEveryone && !hiddenSet.has(m.__key)
+                            && !(m.hiddenFor && (m.hiddenFor[uid] || m.hiddenFor[safeUidKey]))
+                            && (!cb || Number(m.createdAt || 0) > cb);
+                    })
                     .sort((a, b) => Number(b.pinnedAt || b.createdAt || 0) - Number(a.pinnedAt || a.createdAt || 0));
 
                 if (!pinned.length) {
@@ -32777,13 +33454,16 @@ window.openDuplicateReviewModal = function() {
             function chatRenderMessages(box, data, readOnly, keepScroll = false) {
                 if (!box) return;
                 const hiddenSet = chatGetHiddenSet();
+                const clearedBefore = chatGetClearedBefore();
                 const uid = chatUid();
+                const safeUidKey = uid.replace(/[.#$\[\]\/]/g, '_');
                 const q = String(dauChatSearchQuery || '').trim().toLowerCase();
 
                 let list = Object.entries(data || {})
                     .map(([key, value]) => ({ ...(value || {}), __key: String(key) }))
-                    .filter(m => m && (m.text || m.message || m.meetingOrder || m.deletedForEveryone) && m.senderId)
-                    .filter(m => !hiddenSet.has(m.__key) && !(m.hiddenFor && m.hiddenFor[uid]))
+                    .filter(m => m && m.deletedForEveryone !== true && (m.text || m.message || m.meetingOrder) && m.senderId)
+                    .filter(m => !hiddenSet.has(m.__key) && !(m.hiddenFor && (m.hiddenFor[uid] || m.hiddenFor[safeUidKey])))
+                    .filter(m => !clearedBefore || Number(m.createdAt || 0) > clearedBefore)
                     .sort((a, b) => Number(a.createdAt || 0) - Number(b.createdAt || 0));
 
                 if (q) {
@@ -32814,7 +33494,7 @@ window.openDuplicateReviewModal = function() {
                     const isDeleted = m.deletedForEveryone === true;
                     const isPinned = m.pinned === true && !isDeleted;
                     const selected = dauCommonChatSelected.has(key);
-                    const canSelect = dauCommonChatSelectMode && !readOnly && (mine || (currentUser && currentUser.role === 'admin'));
+                    const canSelect = dauCommonChatSelectMode && !readOnly;
 
                     const selectMark = canSelect
                         ? `<span class="dau-common-select-mark ${selected ? 'selected' : ''}" onclick="event.stopPropagation(); window.dauCommonChatAction('${chatEsc(key)}','select')">${selected ? '✓' : ''}</span>`
@@ -33245,18 +33925,78 @@ window.openDuplicateReviewModal = function() {
                     allBtn.onclick = () => {
                         const updates = {};
                         keyList.forEach(k => {
-                            updates[`${DAU_CHAT_NODE}/${k}/deletedForEveryone`] = true;
-                            updates[`${DAU_CHAT_NODE}/${k}/pinned`] = false;
-                            updates[`${DAU_CHAT_NODE}/${k}/deletedAt`] = Date.now();
+                            // Permanently remove message node so 'This message was deleted' NEVER remains
+                            updates[`${DAU_CHAT_NODE}/${k}`] = null;
+                            chatHideForMe(k);
                         });
                         db.ref().update(updates).then(() => {
                             modal.remove();
                             dauCommonChatSelected.clear();
                             dauCommonChatSelectMode = false;
                             chatUpdateSelectBar();
+                            const box = document.getElementById('dauCommonMessages');
+                            if (box) chatRenderMessages(box, dauCommonChatData, false, true);
                         }).catch(err => appAlert('Delete Failed', err.message));
                     };
                 }
+            };
+
+            window.dauChatOpenClearAllDialog = function() {
+                if (window.DAU_CHAT_VIEW_MODE || !currentUser) return;
+                const allKeys = Object.keys(dauCommonChatData || {});
+                document.getElementById('dauChatClearModal')?.remove();
+                const isAdmin = currentUser && currentUser.role === 'admin';
+                const modal = document.createElement('div');
+                modal.id = 'dauChatClearModal';
+                modal.className = 'popup-overlay';
+                modal.style.zIndex = '2147483560';
+                modal.innerHTML = `
+                  <div class="popup-card" style="max-width:350px;padding:18px;text-align:center;border-radius:16px;">
+                    <h3 style="margin:0 0 6px;color:#0F172A;font-size:15px;">🧹 Clear Pantry Chat?</h3>
+                    <p style="margin:0 0 14px;color:#64748B;font-size:12px;line-height:1.45;">Clear all messages (including deleted messages) from the chat screen:</p>
+                    <div style="display:flex;flex-direction:column;gap:8px;">
+                      <button type="button" id="dcClearMeBtn" style="min-height:38px;border-radius:10px;background:#EFF6FF;color:#0A56D0;border:1px solid #BFDBFE;font-size:12.5px;font-weight:800;">🧹 Clear for Me (My Screen Only)</button>
+                      <button type="button" id="dcClearAllBtn" class="danger" style="min-height:38px;border-radius:10px;font-size:12.5px;font-weight:800;">🗑️ Clear Chat for Everyone (Permanent)</button>
+                      <button type="button" onclick="document.getElementById('dauChatClearModal')?.remove()" style="min-height:34px;border-radius:10px;background:transparent;color:#64748B;font-size:12px;">Cancel</button>
+                    </div>
+                  </div>`;
+                document.body.appendChild(modal);
+
+                document.getElementById('dcClearMeBtn').onclick = () => {
+                    const uid = chatUid();
+                    const safeUidKey = uid.replace(/[.#$\[\]\/]/g, '_');
+                    const maxTs = Math.max(
+                        Date.now(),
+                        ...allKeys.map(k => Number((dauCommonChatData[k] || {}).createdAt || 0))
+                    );
+                    chatSetClearedBefore(maxTs);
+                    const updates = {};
+                    allKeys.forEach(k => {
+                        chatHideForMe(k);
+                        updates[`${DAU_CHAT_NODE}/${k}/hiddenFor/${safeUidKey}`] = true;
+                    });
+                    if (Object.keys(updates).length) db.ref().update(updates).catch(() => {});
+                    modal.remove();
+                    dauCommonChatSelected.clear();
+                    dauCommonChatSelectMode = false;
+                    chatUpdateSelectBar();
+                    const box = document.getElementById('dauCommonMessages');
+                    if (box) chatRenderMessages(box, dauCommonChatData, false, false);
+                };
+
+                document.getElementById('dcClearAllBtn').onclick = () => {
+                    if (!isAdmin && !confirm('Clear all chat messages permanently for everyone?')) return;
+                    db.ref(DAU_CHAT_NODE).remove().then(() => {
+                        chatSetClearedBefore(Date.now());
+                        dauCommonChatData = {};
+                        modal.remove();
+                        dauCommonChatSelected.clear();
+                        dauCommonChatSelectMode = false;
+                        chatUpdateSelectBar();
+                        const box = document.getElementById('dauCommonMessages');
+                        if (box) chatRenderMessages(box, dauCommonChatData, false, false);
+                    }).catch(err => appAlert('Clear Failed', err.message));
+                };
             };
 
             window.dauChatOpenEditModal = function(key) {
@@ -33432,6 +34172,7 @@ window.openDuplicateReviewModal = function() {
                           <div class="dc-hdr-actions">
                             <button type="button" class="dc-hdr-icon-btn" onclick="window.dauChatToggleSearch()" title="Search messages">🔍</button>
                             ${!window.DAU_CHAT_VIEW_MODE ? '<button type="button" id="dauChatSelectToggleBtn" class="dau-common-select-start" onclick=\'window.dauCommonChatAction("","toggleSelect")\'>☑️ Select</button>' : ''}
+                            ${!window.DAU_CHAT_VIEW_MODE ? '<button type="button" id="dauChatClearHeaderBtn" class="dc-hdr-clear-btn" onclick="window.dauChatOpenClearAllDialog()" title="Clear all chat messages">🧹 Clear Chat</button>' : ''}
                             ${isAdmin ? '<button type="button" class="dau-common-share" onclick="window.dauCommonChatShareLink()" title="Share 24h link">🔗</button>' : ''}
                           </div>
                         </div>
@@ -35061,7 +35802,7 @@ select.dau-custom-select-source{
   function selected(){const t=table();return t&&t.querySelector('td.active-cell')||activeCell;}
   function setActive(td){if(!td)return;const t=table();if(!t)return;const previous=t.querySelector('td.active-cell');if(previous&&previous!==td)previous.classList.remove('active-cell');td.classList.add('active-cell');activeCell=td;}
   function cellValue(td){const el=editable(td);return el?el.value:''}
-  function setCell(td,value){const el=editable(td);if(!el||el.readOnly)return;if(el.tagName==='SELECT'&&!Array.from(el.options).some(o=>o.value===value))return;el.value=value;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));}
+  function setCell(td,value){const el=editable(td);if(!el||el.readOnly)return;if(el.tagName==='SELECT'&&!Array.from(el.options).some(o=>o.value===value))return;if(el.type==='checkbox'){el.checked=value==='true'||value==='1'||value===true;}else{el.value=value;}const cid=td.dataset.col;const rid=td.parentElement?td.parentElement.id:'';if(cid&&typeof window.markMgColDirty==='function')window.markMgColDirty(cid);el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));if(cid&&(rid==='tr_ven'||rid==='tr_item')&&typeof window.fetchMgRate==='function')window.fetchMgRate(cid);else if(cid&&(rid==='tr_qty'||rid==='tr_rate')&&typeof window.calcMgRowAmt==='function')window.calcMgRowAmt(cid);if(typeof window.saveMgFormDraft==='function')window.saveMgFormDraft();}
   async function writeClipboard(txt){clipboardText=txt;try{if(navigator.clipboard&&navigator.clipboard.writeText)await navigator.clipboard.writeText(txt);}catch(e){}}
   async function readClipboard(){try{if(navigator.clipboard&&navigator.clipboard.readText){const t=await navigator.clipboard.readText();if(t)return t;}}catch(e){}return clipboardText;}
   function cellCoords(td){const t=table();return {r:Array.from(t.rows).indexOf(td.parentElement),c:Array.from(td.parentElement.children).indexOf(td)-1};}
@@ -35204,7 +35945,7 @@ select.dau-custom-select-source{
 #mgQuickEditModal{
   position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;
   min-height:100vh!important;min-height:100dvh!important;padding:12px!important;box-sizing:border-box!important;
-  z-index:2147483647!important;display:flex!important;align-items:center!important;justify-content:center!important;
+  z-index:2147483000!important;display:flex!important;align-items:center!important;justify-content:center!important;
   overflow:hidden!important;background:rgba(15,23,42,.58)!important;
 }
 #mgQuickEditModal .mg-quick-edit-panel{
@@ -42525,9 +43266,17 @@ table.pbr-delivery-tbl tr.pbr-total-row td {
     box-sizing: border-box;
   }
   .popup-overlay .popup-card {
-    max-width: min(96vw, calc(100vw - 16px));
+    max-width: min(400px, calc(100vw - 24px));
     max-height: calc(100dvh - 16px);
     box-sizing: border-box;
+    margin-left: auto;
+    margin-right: auto;
+  }
+  .popup-overlay .popup-card.wide {
+    max-width: min(1100px, calc(100vw - 24px));
+  }
+  .popup-overlay .popup-card.full {
+    max-width: min(96vw, calc(100vw - 16px));
   }
   /* Crisp universal keyboard focus highlight for PC users */
   :is(button, a, input, select, textarea, [tabindex]):focus-visible {
@@ -43285,8 +44034,7 @@ table.pbr-delivery-tbl tr.pbr-total-row td {
     display: none !important;
   }
   @media (max-width: 899px) {
-    #pantryScreen:not(.hidden):has(#beverageEntryModeContent) #pantryEntryTopHeaderBar.pantry-entry-top-bar-v126,
-    #pantryScreen:not(.hidden):has(.cd-shell-v120) #pantryEntryTopHeaderBar.pantry-entry-top-bar-v126 {
+    #pantryScreen:not(.hidden):has(#pantryContentArea:not(.hidden)) #pantryEntryTopHeaderBar.pantry-entry-top-bar-v126 {
       display: flex !important;
       position: fixed !important;
       top: 8px !important;
@@ -43295,7 +44043,7 @@ table.pbr-delivery-tbl tr.pbr-total-row td {
       height: 34px !important;
       z-index: 1248 !important;
       align-items: center !important;
-      justify-content: space-between !important;
+      justify-content: center !important;
       gap: 6px !important;
       padding: 0 8px !important;
       background: #FFFFFF !important;
@@ -43304,6 +44052,12 @@ table.pbr-delivery-tbl tr.pbr-total-row td {
       box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08) !important;
       box-sizing: border-box !important;
       overflow: hidden !important;
+    }
+    #pantryScreen:not(.hidden):has(#pantryContentArea:not(.hidden)):has(#pantryGlobalBackButton[style*="display: none"]) #pantryEntryTopHeaderBar.pantry-entry-top-bar-v126 {
+      left: 54px !important;
+    }
+    #pantryScreen:not(.hidden):has(#pantryContentArea:not(.hidden)) #pantryContentBackBtn {
+      display: none !important;
     }
     #pantryEntryTopHeaderBar .petb-title {
       flex: 1 1 auto !important;
@@ -43452,6 +44206,826 @@ table.pbr-delivery-tbl tr.pbr-total-row td {
     font-size: 11.5px !important;
     color: #92400E !important;
     line-height: 1.35 !important;
+  }
+</style>
+
+
+<style id="dau-v130-updates-css">
+  /* =====================================================================
+     UPDATE 2 (v1.0.130): Admin -> Workers Tea (All 4 Tabs) ZERO Vertical Scroll
+     All 31 dates (01..31) + MONTH TOTAL + GRAND TOTAL fit on one single screen
+     ===================================================================== */
+  #adminScreen #adminContent:has(#wtWorkspace),
+  #adminScreen #wtWorkspace,
+  #adminScreen #wtWorkspace .wt-grid-card,
+  #adminScreen #wtWorkspace #wtGridContainer,
+  #adminScreen #wtWorkspace .wt-single-wrap,
+  #adminScreen #wtWorkspace .wt-split-wrap {
+    overflow: hidden !important;
+  }
+  #adminScreen #wtWorkspace table.wt-pro-table tbody td.wt-td-date {
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    padding: 0 2px !important;
+    font-size: var(--wt-date-fs, 9px) !important;
+    line-height: 1 !important;
+  }
+  #adminScreen #wtWorkspace table.wt-pro-table tbody td.wt-td-date .dau-dt2 {
+    display: inline-flex !important;
+    flex-direction: row !important;
+    align-items: baseline !important;
+    justify-content: center !important;
+    gap: 2px !important;
+    line-height: 1 !important;
+    white-space: nowrap !important;
+  }
+  #adminScreen #wtWorkspace table.wt-pro-table tbody td.wt-td-date .dau-dt2-d {
+    font-size: 1em !important;
+    line-height: 1 !important;
+  }
+  #adminScreen #wtWorkspace table.wt-pro-table tbody td.wt-td-date .dau-dt2-w {
+    font-size: 0.78em !important;
+    line-height: 1 !important;
+    margin-top: 0 !important;
+  }
+  #adminScreen #wtWorkspace .wt-grand-total-strip {
+    flex: 0 0 auto !important;
+  }
+  @media (max-width: 899px) {
+    #adminScreen #wtWorkspace {
+      gap: 2px !important;
+      padding: 2px 3px !important;
+    }
+    #adminScreen #wtWorkspace .wt-top-bar {
+      padding: 2px 5px !important;
+      gap: 4px !important;
+    }
+    #adminScreen #wtWorkspace .wt-control-row {
+      padding: 2px 3px !important;
+      gap: 2px !important;
+    }
+    #adminScreen #wtWorkspace table.wt-pro-table thead th {
+      height: 12px !important;
+      padding: 0 1px !important;
+      font-size: 7.2px !important;
+      line-height: 1 !important;
+    }
+    #adminScreen #wtWorkspace table.wt-pro-table thead th.wt-th-sub {
+      height: 10px !important;
+      padding: 0 !important;
+      font-size: 6.6px !important;
+    }
+    #adminScreen #wtWorkspace table.wt-pro-table tbody tr,
+    #adminScreen #wtWorkspace table.wt-pro-table tbody td {
+      height: var(--wt-row-h, 14px) !important;
+      max-height: var(--wt-row-h, 14px) !important;
+      padding: 0 !important;
+      line-height: 1 !important;
+    }
+    #adminScreen #wtWorkspace table.wt-pro-table tbody td.wt-td-date {
+      font-size: var(--wt-date-fs, 7px) !important;
+      padding: 0 1px !important;
+    }
+    #adminScreen #wtWorkspace table.wt-pro-table input.wt-cell-inp {
+      height: calc(var(--wt-row-h, 14px) - 1px) !important;
+      max-height: calc(var(--wt-row-h, 14px) - 1px) !important;
+      min-height: 0 !important;
+      font-size: var(--wt-cell-fs, 8.2px) !important;
+      padding: 0 !important;
+    }
+    #adminScreen #wtWorkspace table.wt-pro-table tfoot td {
+      height: 15px !important;
+      padding: 0 1px !important;
+      font-size: 7.4px !important;
+      line-height: 1 !important;
+    }
+    #adminScreen #wtWorkspace .wt-grand-total-strip {
+      padding: 2px 4px !important;
+      gap: 2px 5px !important;
+      font-size: 8px !important;
+      line-height: 1.15 !important;
+    }
+    #adminScreen #wtWorkspace .wt-grand-total-strip .wt-gt-sec,
+    #adminScreen #wtWorkspace .wt-grand-total-strip .wt-gt-all {
+      padding: 0 5px !important;
+    }
+  }
+
+  /* =====================================================================
+     UPDATE 3 (v1.0.130): Pantry Chat Clear Chat Header Button
+     ===================================================================== */
+  .dc-hdr-clear-btn {
+    min-height: 28px !important;
+    height: 28px !important;
+    padding: 0 7px !important;
+    margin: 0 !important;
+    border: 1px solid rgba(254, 202, 202, 0.55) !important;
+    background: rgba(220, 38, 38, 0.24) !important;
+    color: #FFFFFF !important;
+    border-radius: 8px !important;
+    font-size: 10px !important;
+    font-weight: 700 !important;
+    white-space: nowrap !important;
+  }
+  @media (max-width: 420px) {
+    .dau-common-chat-header { padding: 5px 7px !important; gap: 4px !important; }
+    .dc-hdr-actions { gap: 3px !important; }
+    .dc-hdr-icon-btn, .dau-common-select-start, .dc-hdr-clear-btn, .dau-common-share {
+      padding: 0 5.5px !important;
+      font-size: 9.5px !important;
+      height: 26px !important;
+      min-height: 26px !important;
+    }
+  }
+</style>
+
+
+<style id="dau-v131-layout-fixes">
+  /* =====================================================================
+     UPDATE 1 (v1.0.131): My Records Top White Heading Bar — Zero Overlap
+     ===================================================================== */
+  @media (max-width: 899px) {
+    #pantryScreen:not(.hidden):has(#pbRecordsShell) #pantryContentArea {
+      padding: 48px 4px 3px !important;
+      overflow: hidden !important;
+    }
+    #pantryScreen:not(.hidden):has(#pbRecordsShell) #pantryEntryTopHeaderBar.pantry-entry-top-bar-v126 {
+      top: 8px !important;
+      height: 34px !important;
+      z-index: 1248 !important;
+    }
+  }
+
+  /* =====================================================================
+     UPDATE 2 (v1.0.131): Workers Tea DD/MM/YYYY (Day) & Tea/Coffee Full Names
+     ===================================================================== */
+  #adminScreen #wtWorkspace table.wt-pro-table tbody td.wt-td-date,
+  #supWorkspace table.wt-pro-table tbody td.wt-td-date {
+    text-align: center !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: clip !important;
+    padding: 0 2px !important;
+  }
+  #adminScreen #wtWorkspace table.wt-pro-table tbody td.wt-td-date .wt-dt-inline,
+  #supWorkspace table.wt-pro-table tbody td.wt-td-date .wt-dt-inline {
+    display: inline-flex !important;
+    align-items: baseline !important;
+    justify-content: center !important;
+    gap: 2px !important;
+    white-space: nowrap !important;
+    line-height: 1 !important;
+  }
+  #adminScreen #wtWorkspace table.wt-pro-table tbody td.wt-td-date .wt-dt-d,
+  #supWorkspace table.wt-pro-table tbody td.wt-td-date .wt-dt-d {
+    font-weight: 700 !important;
+    color: #17365D !important;
+  }
+  #adminScreen #wtWorkspace table.wt-pro-table tbody td.wt-td-date .wt-dt-w,
+  #supWorkspace table.wt-pro-table tbody td.wt-td-date .wt-dt-w {
+    font-weight: 600 !important;
+    color: #5B708B !important;
+    font-size: 0.88em !important;
+  }
+  #adminScreen #wtWorkspace table.wt-pro-table thead th.wt-th-sub,
+  #supWorkspace table.wt-pro-table thead th.wt-th-sub {
+    white-space: nowrap !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+    letter-spacing: -0.2px !important;
+  }
+  @media (max-width: 899px) {
+    #adminScreen #wtWorkspace table.wt-pro-table.wt-mode-all thead th.wt-th-sub,
+    #supWorkspace table.wt-pro-table.wt-mode-all thead th.wt-th-sub {
+      font-size: 6.3px !important;
+      padding: 0 !important;
+      letter-spacing: -0.25px !important;
+    }
+    #adminScreen #wtWorkspace table.wt-pro-table.wt-mode-all tbody td.wt-td-date,
+    #supWorkspace table.wt-pro-table.wt-mode-all tbody td.wt-td-date {
+      font-size: clamp(6px, 1.85vw, 7.6px) !important;
+      padding: 0 1px !important;
+    }
+    #adminScreen #wtWorkspace table.wt-pro-table:not(.wt-mode-all) tbody td.wt-td-date,
+    #supWorkspace table.wt-pro-table:not(.wt-mode-all) tbody td.wt-td-date {
+      font-size: clamp(7.2px, 2.2vw, 9.2px) !important;
+      padding: 0 2px !important;
+    }
+  }
+
+  /* =====================================================================
+     UPDATE 3 (v1.0.131): Pantry Chat Green Header Bar — Zero Overlap Layout
+     Only header styling/flex/gap/padding; zero function changes
+     ===================================================================== */
+  #dauCommonHeaderBar.dau-common-chat-header {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 6px !important;
+    padding: 6px 8px !important;
+    min-height: 44px !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
+  }
+  #dauCommonHeaderBar .dau-common-chat-title-wrap {
+    display: flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    flex: 1 1 0 !important;
+    min-width: 0 !important;
+    overflow: hidden !important;
+  }
+  #dauCommonHeaderBar .dau-common-chat-title-wrap > div:last-child {
+    flex: 1 1 0 !important;
+    min-width: 0 !important;
+    overflow: hidden !important;
+  }
+  #dauCommonHeaderBar .dau-common-chat-title {
+    display: flex !important;
+    align-items: center !important;
+    gap: 4px !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    overflow: hidden !important;
+    white-space: nowrap !important;
+    text-overflow: ellipsis !important;
+    font-size: 12.5px !important;
+    line-height: 1.2 !important;
+  }
+  #dauCommonHeaderBar .dc-live-dot {
+    flex: 0 0 auto !important;
+    font-size: 8.5px !important;
+    padding: 1px 5px !important;
+    line-height: 1.2 !important;
+    white-space: nowrap !important;
+  }
+  #dauCommonHeaderBar .dau-common-chat-sub {
+    font-size: 9px !important;
+    line-height: 1.2 !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    max-width: 100% !important;
+  }
+  #dauCommonHeaderBar .dc-hdr-actions {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    gap: 4px !important;
+    flex: 0 0 auto !important;
+    position: relative !important;
+    z-index: 2 !important;
+  }
+  #dauCommonHeaderBar .dc-hdr-actions button,
+  #dauCommonHeaderBar .dc-hdr-icon-btn,
+  #dauCommonHeaderBar .dau-common-select-start,
+  #dauCommonHeaderBar .dc-hdr-clear-btn,
+  #dauCommonHeaderBar .dau-common-share {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 3px !important;
+    height: 27px !important;
+    min-height: 27px !important;
+    padding: 0 7px !important;
+    margin: 0 !important;
+    border-radius: 7px !important;
+    font-size: 10px !important;
+    font-weight: 700 !important;
+    line-height: 1 !important;
+    white-space: nowrap !important;
+    flex: 0 0 auto !important;
+    box-sizing: border-box !important;
+  }
+  #dauCommonHeaderBar .dc-hdr-icon-btn,
+  #dauCommonHeaderBar .dau-common-share {
+    width: 27px !important;
+    min-width: 27px !important;
+    padding: 0 !important;
+    font-size: 11px !important;
+  }
+  @media (max-width: 520px) {
+    #dauCommonHeaderBar.dau-common-chat-header {
+      padding: 5px 6px !important;
+      gap: 4px !important;
+      min-height: 42px !important;
+    }
+    #dauCommonHeaderBar .dau-common-chat-title-wrap {
+      gap: 4px !important;
+    }
+    #dauCommonHeaderBar .dc-hdr-back {
+      width: 24px !important;
+      min-width: 24px !important;
+      height: 24px !important;
+      min-height: 24px !important;
+      font-size: 13px !important;
+      border-radius: 6px !important;
+      flex: 0 0 24px !important;
+    }
+    #dauCommonHeaderBar .dau-common-avatar {
+      width: 22px !important;
+      min-width: 22px !important;
+      height: 22px !important;
+      font-size: 11px !important;
+      flex: 0 0 22px !important;
+    }
+    #dauCommonHeaderBar .dau-common-chat-title {
+      font-size: 10.5px !important;
+      gap: 3px !important;
+    }
+    #dauCommonHeaderBar .dc-live-dot {
+      font-size: 7.5px !important;
+      padding: 1px 4px !important;
+    }
+    #dauCommonHeaderBar .dau-common-chat-sub {
+      font-size: 8px !important;
+    }
+    #dauCommonHeaderBar .dc-hdr-actions {
+      gap: 3px !important;
+    }
+    #dauCommonHeaderBar .dc-hdr-actions button,
+    #dauCommonHeaderBar .dc-hdr-icon-btn,
+    #dauCommonHeaderBar .dau-common-select-start,
+    #dauCommonHeaderBar .dc-hdr-clear-btn,
+    #dauCommonHeaderBar .dau-common-share {
+      height: 24px !important;
+      min-height: 24px !important;
+      padding: 0 5px !important;
+      font-size: 8.8px !important;
+      border-radius: 6px !important;
+    }
+    #dauCommonHeaderBar .dc-hdr-icon-btn,
+    #dauCommonHeaderBar .dau-common-share {
+      width: 24px !important;
+      min-width: 24px !important;
+      padding: 0 !important;
+      font-size: 10px !important;
+    }
+  }
+  @media (max-width: 375px) {
+    #dauCommonHeaderBar .dau-common-avatar {
+      display: none !important;
+    }
+    #dauCommonHeaderBar .dau-common-chat-title {
+      font-size: 10px !important;
+    }
+    #dauCommonHeaderBar .dc-hdr-actions button,
+    #dauCommonHeaderBar .dau-common-select-start,
+    #dauCommonHeaderBar .dc-hdr-clear-btn {
+      padding: 0 4px !important;
+      font-size: 8.2px !important;
+    }
+  }
+</style>
+
+
+<style id="dau-v132-updates-css">
+  /* UPDATE 1 (v1.0.132): Crockery Items Multi-Selection Bulk Bar, Form Grid & Status Badges */
+  .cr-items-form-v132 {
+    grid-template-columns: minmax(170px, 1.5fr) minmax(85px, 0.7fr) minmax(110px, 0.8fr) minmax(130px, 0.9fr) auto !important;
+  }
+  @media (max-width: 720px) {
+    .cr-items-form-v132 {
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    }
+    .cr-items-form-v132 .cr-form-acts {
+      grid-column: 1 / -1 !important;
+    }
+  }
+  .cr-bulk-bar-v132 {
+    display: none;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 10px;
+    margin-bottom: 8px;
+    background: #EFF6FF;
+    border: 1px solid #93C5FD;
+    border-radius: 9px;
+  }
+  .cr-bulk-bar-v132 .cr-bulk-pill {
+    font-size: 11px;
+    font-weight: 800;
+    color: #0A56D0;
+    background: #FFFFFF;
+    border: 1px solid #BFDBFE;
+    padding: 3px 9px;
+    border-radius: 999px;
+  }
+  .cr-bulk-bar-v132 .cr-bulk-btn {
+    min-height: 28px !important;
+    height: 28px !important;
+    padding: 0 10px !important;
+    margin: 0 !important;
+    border-radius: 7px !important;
+    font-size: 11px !important;
+    font-weight: 700 !important;
+  }
+  .cr-bulk-bar-v132 .cr-bulk-btn.active-btn { background: #10B981 !important; color: #FFFFFF !important; }
+  .cr-bulk-bar-v132 .cr-bulk-btn.inactive-btn { background: #F59E0B !important; color: #FFFFFF !important; }
+  .cr-bulk-bar-v132 .cr-bulk-btn.del-btn { background: #DC2626 !important; color: #FFFFFF !important; }
+  .cr-bulk-bar-v132 .cr-bulk-btn.clr-btn { background: #FFFFFF !important; color: #475569 !important; border: 1px solid #CBD5E1 !important; margin-left: auto !important; }
+  .cr-tbl tbody tr.cr-row-selected td { background: #EFF6FF !important; }
+  .cr-st-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 10.5px;
+    font-weight: 800;
+  }
+  .cr-st-badge.active { background: #DCFCE7; color: #047857; border: 1px solid #A7F3D0; }
+  .cr-st-badge.inactive { background: #FEF3C7; color: #B45309; border: 1px solid #FDE68A; }
+
+  /* UPDATE 2 (v1.0.132): Quick Edit Native Dropdown Styling */
+  #mgQuickEditModal select.qmg-native-sel {
+    width: 100% !important;
+    min-height: 32px !important;
+    height: 32px !important;
+    margin: 0 !important;
+    padding: 2px 26px 2px 8px !important;
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    color: #1E293B !important;
+    background-color: #FFFFFF !important;
+    border: 1px solid #CBD5E1 !important;
+    border-radius: 5px !important;
+    cursor: pointer !important;
+    appearance: auto !important;
+    -webkit-appearance: menulist !important;
+    background-image: none !important;
+  }
+  #mgQuickEditModal select.qmg-native-sel:focus {
+    border-color: #0A56D0 !important;
+    box-shadow: 0 0 0 2px rgba(10, 86, 208, 0.16) !important;
+  }
+
+  /* UPDATE 3 (v1.0.132): Meeting Form Time Clear Button & Pantry Shared Strip */
+  .mg-time-wrap {
+    display: flex !important;
+    align-items: center !important;
+    width: 100% !important;
+    height: 100% !important;
+    position: relative !important;
+    gap: 2px !important;
+  }
+  .mg-time-wrap input[type="time"] {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    width: auto !important;
+  }
+  .mg-time-clr-btn {
+    flex: 0 0 auto !important;
+    width: 18px !important;
+    min-width: 18px !important;
+    height: 18px !important;
+    min-height: 18px !important;
+    padding: 0 !important;
+    margin: 0 2px 0 0 !important;
+    border-radius: 4px !important;
+    border: 1px solid #FECACA !important;
+    background: #FEF2F2 !important;
+    color: #DC2626 !important;
+    font-size: 9px !important;
+    font-weight: 900 !important;
+    line-height: 1 !important;
+    cursor: pointer !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+  .mg-time-clr-btn:hover {
+    background: #DC2626 !important;
+    color: #FFFFFF !important;
+  }
+  .mg-pantry-shared-strip {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 8px;
+    background: #EFF6FF;
+    border-top: 1px solid #BFDBFE;
+    font-size: 10px;
+    flex-shrink: 0;
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+  .mg-pantry-shared-strip .mg-psh-lbl {
+    font-weight: 800;
+    color: #0A56D0;
+    flex-shrink: 0;
+  }
+  .mg-pantry-shared-strip .mg-psh-chips {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow-x: auto;
+  }
+  .mg-pantry-shared-strip .mg-psh-chip {
+    background: #FFFFFF;
+    border: 1px solid #93C5FD;
+    color: #1E3A8A;
+    padding: 2px 7px;
+    border-radius: 999px;
+    cursor: pointer;
+    flex-shrink: 0;
+    font-size: 10px;
+  }
+  .mg-pantry-shared-strip .mg-psh-open {
+    flex-shrink: 0;
+    min-height: 22px !important;
+    height: 22px !important;
+    padding: 0 8px !important;
+    margin: 0 !important;
+    border-radius: 6px !important;
+    font-size: 9.5px !important;
+    font-weight: 800 !important;
+    background: #0A56D0 !important;
+    color: #FFFFFF !important;
+  }
+</style>
+
+
+<style id="dau-v133-crockery-stock-table-css">
+  /* =====================================================================
+     v1.0.133: Crockery Management -> Stock Tab Merged Table
+     (Pantry Boy > Location wise, Excel-style rowspan & clear borders)
+     ===================================================================== */
+  .cr-stock-tbl-wrap {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    background: #FFFFFF;
+    border: 1.5px solid #64748B;
+    border-radius: 8px;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
+    box-sizing: border-box;
+  }
+  table.cr-stock-merge-tbl {
+    width: 100%;
+    min-width: 560px;
+    border-collapse: collapse;
+    table-layout: auto;
+    background: #FFFFFF;
+    font-size: 12.5px;
+    color: #0F172A;
+    margin: 0;
+  }
+  table.cr-stock-merge-tbl thead th {
+    background: #EFF6FF;
+    color: #1E3A8A;
+    font-weight: 800;
+    font-size: 12px;
+    padding: 8px 10px;
+    border: 1px solid #64748B;
+    border-bottom: 2px solid #0A56D0;
+    text-align: center;
+    vertical-align: middle;
+    white-space: nowrap;
+  }
+  table.cr-stock-merge-tbl tbody td {
+    padding: 6px 10px;
+    border: 1px solid #94A3B8;
+    vertical-align: middle;
+    line-height: 1.3;
+    background: #FFFFFF;
+    box-sizing: border-box;
+  }
+  table.cr-stock-merge-tbl th.cr-st-sr,
+  table.cr-stock-merge-tbl td.cr-st-sr {
+    width: 64px;
+    min-width: 54px;
+    text-align: center;
+    vertical-align: middle;
+    font-weight: 800;
+    color: #0F172A;
+    background: #F8FAFC;
+    white-space: nowrap;
+  }
+  table.cr-stock-merge-tbl th.cr-st-pb,
+  table.cr-stock-merge-tbl td.cr-st-pb {
+    width: 22%;
+    min-width: 135px;
+    text-align: center;
+    vertical-align: middle;
+    font-weight: 800;
+    color: #0F172A;
+    background: #F8FAFC;
+    white-space: normal;
+    word-break: break-word;
+  }
+  table.cr-stock-merge-tbl th.cr-st-loc,
+  table.cr-stock-merge-tbl td.cr-st-loc {
+    width: 24%;
+    min-width: 140px;
+    text-align: center;
+    vertical-align: middle;
+    font-weight: 700;
+    color: #1E3A8A;
+    background: #FAFCFF;
+    white-space: normal;
+    word-break: break-word;
+  }
+  table.cr-stock-merge-tbl th.cr-st-itm,
+  table.cr-stock-merge-tbl td.cr-st-itm {
+    min-width: 170px;
+    text-align: left;
+    vertical-align: middle;
+    font-weight: 600;
+    color: #0F172A;
+    white-space: normal;
+    word-break: break-word;
+  }
+  table.cr-stock-merge-tbl th.cr-st-qty,
+  table.cr-stock-merge-tbl td.cr-st-qty {
+    width: 105px;
+    min-width: 82px;
+    text-align: center;
+    vertical-align: middle;
+    font-weight: 800;
+    color: #0A56D0;
+    white-space: nowrap;
+  }
+  table.cr-stock-merge-tbl tbody tr.cr-pb-start td {
+    border-top: 2px solid #475569;
+  }
+  table.cr-stock-merge-tbl tbody tr.cr-pb-end td.cr-st-itm,
+  table.cr-stock-merge-tbl tbody tr.cr-pb-end td.cr-st-qty {
+    border-bottom: 2px solid #475569;
+  }
+  table.cr-stock-merge-tbl tbody tr.cr-stock-sep td {
+    height: 11px;
+    padding: 0 !important;
+    line-height: 11px;
+    font-size: 0;
+    background: #E2E8F0 !important;
+    border-top: 2px solid #475569 !important;
+    border-bottom: 2px solid #475569 !important;
+    border-left: 1px solid #64748B !important;
+    border-right: 1px solid #64748B !important;
+  }
+  @media (max-width: 700px) {
+    table.cr-stock-merge-tbl {
+      font-size: 11.5px;
+      min-width: 520px;
+    }
+    table.cr-stock-merge-tbl thead th {
+      font-size: 11px;
+      padding: 6px 7px;
+    }
+    table.cr-stock-merge-tbl tbody td {
+      padding: 5px 7px;
+    }
+    table.cr-stock-merge-tbl tbody tr.cr-stock-sep td {
+      height: 9px;
+      line-height: 9px;
+    }
+  }
+</style>
+
+
+<style id="dau-v134-compact-popups-and-time-clear">
+  /* =====================================================================
+     UPDATE 2 (v1.0.134): Compact Notification & Action Popups (PC/Desktop)
+     Modal box max-width 380px-420px centered; buttons auto width (90-110px+)
+     ===================================================================== */
+  .dau-app-modal-actions {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 10px !important;
+    justify-content: center !important;
+    align-items: center !important;
+    width: 100% !important;
+  }
+  .dau-app-modal-actions > button {
+    flex: 0 0 auto !important;
+    width: auto !important;
+    min-width: 100px !important;
+    height: 38px !important;
+    min-height: 38px !important;
+    padding: 0 22px !important;
+    margin: 0 !important;
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    white-space: nowrap !important;
+  }
+  .popup-overlay .popup-card.dau-app-modal-card {
+    width: min(400px, calc(100vw - 28px)) !important;
+    max-width: 400px !important;
+    padding: 20px 22px !important;
+    border-radius: 16px !important;
+    margin: auto !important;
+  }
+  @media (min-width: 600px) {
+    .popup-overlay .popup-card.dau-app-modal-card {
+      width: auto !important;
+      min-width: 310px !important;
+      max-width: 410px !important;
+    }
+    #mgConfirmNewVendorItemModal .popup-card,
+    #mgEditChoiceModal .popup-card,
+    #inlineEditPopupModal .popup-card,
+    #editCanteenModal .popup-card,
+    #dauChatDeleteModal .popup-card,
+    #dauChatClearModal .popup-card,
+    #leaveAssignModal .popup-card,
+    #adminPopupContainer .popup-card {
+      max-width: 400px !important;
+      border-radius: 16px !important;
+    }
+    #leaveAssignModal .popup-card button {
+      flex: 0 0 auto !important;
+      width: auto !important;
+      min-width: 100px !important;
+      min-height: 38px !important;
+      height: 38px !important;
+      padding: 0 20px !important;
+    }
+  }
+  @media (max-width: 599px) {
+    .dau-app-modal-actions > button {
+      min-width: 96px !important;
+      padding: 0 18px !important;
+      min-height: 40px !important;
+      height: 40px !important;
+    }
+  }
+
+  /* =====================================================================
+     UPDATE 3 (v1.0.134): "Clear" text button beside --:-- -- Time Input
+     ===================================================================== */
+  .mg-time-wrap {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    width: 100% !important;
+    height: 100% !important;
+    gap: 2px !important;
+    padding: 0 2px !important;
+    box-sizing: border-box !important;
+  }
+  .mg-time-wrap input[type="time"] {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    width: auto !important;
+    padding-left: 2px !important;
+    padding-right: 1px !important;
+  }
+  .mg-time-wrap input[type="time"]::-webkit-calendar-picker-indicator {
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 12px !important;
+    height: 12px !important;
+    opacity: 0.7;
+  }
+  #adminScreen #mgTransposedTable td button.mg-time-clr-btn,
+  #pantryScreen #mgTransposedTable td button.mg-time-clr-btn,
+  button.mg-time-clr-btn {
+    flex: 0 0 auto !important;
+    width: auto !important;
+    min-width: 30px !important;
+    height: 18px !important;
+    min-height: 18px !important;
+    padding: 0 5px !important;
+    margin: 0 !important;
+    border-radius: 4px !important;
+    border: 1px solid #FECACA !important;
+    background: #FEF2F2 !important;
+    color: #DC2626 !important;
+    font-size: 9px !important;
+    font-weight: 700 !important;
+    line-height: 1 !important;
+    white-space: nowrap !important;
+    cursor: pointer !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+  #adminScreen #mgTransposedTable td button.mg-time-clr-btn:hover,
+  #pantryScreen #mgTransposedTable td button.mg-time-clr-btn:hover,
+  button.mg-time-clr-btn:hover {
+    background: #DC2626 !important;
+    color: #FFFFFF !important;
+  }
+  #mgQuickEditModal button.mg-time-clr-btn {
+    height: 24px !important;
+    min-height: 24px !important;
+    min-width: 40px !important;
+    padding: 0 8px !important;
+    font-size: 10.5px !important;
+  }
+  @media (max-width: 899px) {
+    #adminScreen #mgTransposedTable td button.mg-time-clr-btn,
+    #pantryScreen #mgTransposedTable td button.mg-time-clr-btn {
+      min-width: 22px !important;
+      height: 15px !important;
+      min-height: 15px !important;
+      padding: 0 3px !important;
+      font-size: 7.5px !important;
+    }
   }
 </style>
 
