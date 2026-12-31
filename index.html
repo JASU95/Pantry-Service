@@ -6,7 +6,7 @@
     <meta http-equiv="Expires" content="0" />
 <script>
     // ⚠️ જ્યારે પણ તમે ગિટહબ પર નવો કોડ નાખો, ત્યારે આ વર્ઝન નંબર બદલી નાખવો (દા.ત. 1.0.109 થી 1.0.110)
-    const APP_VERSION = "1.0.144";
+    const APP_VERSION = "1.0.146";
     (function() {
         const clearAllBrowserCaches = async () => {
             try {
@@ -11389,22 +11389,7 @@
                             const fitWrap = wrap.querySelector('.pbr-tbl-fit-wrap');
                             const tbl = fitWrap?.querySelector('table.pbr-delivery-tbl');
                             if (!fitWrap || !tbl) return;
-                            if (wrap.classList.contains('pbr-split-v144')) {
-                                const isPcSplit = window.innerWidth >= 768;
-                                const vhS = (window.visualViewport && window.visualViewport.height) ? window.visualViewport.height : window.innerHeight;
-                                const rectS = fitWrap.getBoundingClientRect();
-                                const availS = Math.max(260, Math.floor(vhS - rectS.top - (isPcSplit ? 10 : 6)));
-                                const rowHS = isPcSplit ? Math.max(18, Math.min(30, Math.floor(((availS - 54) / 16) * 10) / 10)) : 24;
-                                const fsS = isPcSplit ? Math.max(10.5, Math.min(12.5, Math.round(rowHS * 0.48 * 10) / 10)) : 11;
-                                wrap.style.setProperty('--pbr-th-h', isPcSplit ? '28px' : '28px');
-                                wrap.style.setProperty('--pbr-row-h', rowHS + 'px');
-                                wrap.style.setProperty('--pbr-tot-h', (rowHS + 2) + 'px');
-                                wrap.style.setProperty('--pbr-th-fs', isPcSplit ? '11px' : '10.5px');
-                                wrap.style.setProperty('--pbr-cell-fs', fsS + 'px');
-                                wrap.style.setProperty('--pbr-tot-fs', (fsS + 0.5) + 'px');
-                                fitWrap.style.overflowY = isPcSplit ? 'hidden' : 'auto';
-                                return;
-                            }
+
 
                             const vh = (window.visualViewport && window.visualViewport.height) ? window.visualViewport.height : window.innerHeight;
                             const rect = fitWrap.getBoundingClientRect();
@@ -15106,7 +15091,16 @@
                                 `;
                                 document.getElementById('r2Pantry').value = curPantry;
                                 const syncR2Cat = () => {
+                                    const r2CatEl = document.getElementById('r2Category');
+                                    const wasLeft = r2CatEl && r2CatEl.value === '__LEFT__';
                                     window.syncDynamicCategoryDropdown('r2Category', document.getElementById('r2Source').value, document.getElementById('r2Pantry').value, document.getElementById('r2Month').value, 'All Categories');
+                                    if (r2CatEl && !Array.from(r2CatEl.options).some(o => o.value === '__LEFT__')) {
+                                        const opt = document.createElement('option');
+                                        opt.value = '__LEFT__';
+                                        opt.textContent = 'Left Employees';
+                                        r2CatEl.appendChild(opt);
+                                    }
+                                    if (wasLeft && r2CatEl) r2CatEl.value = '__LEFT__';
                                 };
                                 const renderR2 = () => {
                                     const month = document.getElementById('r2Month').value;
@@ -17967,9 +17961,11 @@ if (
                 const words = s.split(/\s+/).filter(Boolean);
                 if (words.length < 2 || words.length > 6) return true;
 
-                // Unambiguous UI/Menu/Website chrome words anywhere in the string
-                const junkWord = /\b(menu|menus|links?|share|sharing|accessibility|userway|daiict|da-iict|dau|sitemap|footer|header|navbar|sidebar|navigation|nav|breadcrumb|toolbar|widget|cookie|cookies|consent|privacy|disclaimer|terms|policy|copyright|rights|toggle|dropdown|collapse|expand|button|scroll|skip|search|login|logout|signin|signup|register|newsletter|subscribe|follow|social|facebook|twitter|linkedin|instagram|youtube|whatsapp|telegram|newly|launched|admission|admissions|enquiry|inquiry|apply|brochure|prospectus|downloads?|tenders?|careers?|feedback|grievance|helpdesk|faqs?|portal|campus|academic|academics|programs?|courses?|events?|news|gallery|notices?|circulars?|placements?|research|nirf|naac|iqac|disclosure|ragging|rti|alumni|overview|governance|leadership|vision|mission|message|directory|homepage|click|next|prev|previous|page|other|quick|useful|important|related|external|contact|about|home|read|view|learn|show|load|see|school|faculty|staff|adjunct|visiting|distinguished|professor|professors|university|institute|college|dhirubhai|ambani|calendar|annual|report|reports|archive|archives|back|top|more|info|information|media|press|tender|vacancy|vacancies|job|jobs|recruitment|library|hostel|canteen|sports|medical|office|department|dept|block|building|centre|center|room|cabin|floor)\b/i;
+                // Unambiguous UI/Menu/Website chrome, icon, degree & job-title junk words
+                const junkWord = /\b(banner|banners|icon|icons|logo|logos|svg|png|jpg|jpeg|webp|badge|badges|diploma|executive|lab|laboratory|technician|designation|qualification|b\.?tech|m\.?tech|ph\.?d|menu|menus|links?|share|sharing|accessibility|userway|daiict|da-iict|dau|sitemap|footer|header|navbar|sidebar|navigation|nav|breadcrumb|toolbar|widget|cookie|cookies|consent|privacy|disclaimer|terms|policy|copyright|rights|toggle|dropdown|collapse|expand|button|scroll|skip|search|login|logout|signin|signup|register|newsletter|subscribe|follow|social|facebook|twitter|linkedin|instagram|youtube|whatsapp|telegram|newly|launched|admission|admissions|enquiry|inquiry|apply|brochure|prospectus|downloads?|tenders?|careers?|feedback|grievance|helpdesk|faqs?|portal|campus|academic|academics|programs?|courses?|events?|news|gallery|notices?|circulars?|placements?|research|nirf|naac|iqac|disclosure|ragging|rti|alumni|overview|governance|leadership|vision|mission|message|directory|homepage|click|next|prev|previous|page|other|quick|useful|important|related|external|contact|about|home|read|view|learn|show|load|see|school|faculty|staff|adjunct|visiting|distinguished|professor|professors|university|institute|college|dhirubhai|ambani|calendar|annual|report|reports|archive|archives|back|top|more|info|information|media|press|tender|vacancy|vacancies|job|jobs|recruitment|library|hostel|canteen|sports|medical|office|department|dept|block|building|centre|center|room|cabin|floor)\b/i;
                 if (junkWord.test(s)) return true;
+                // Degree / title punctuation patterns (e.g., "Executive - Lab", "Sr. Executive - Lab", "Diploma EC and B.E in EC")
+                if (/\s-\s/.test(s) || /\b[bm]\.e\.?\b/i.test(s) || /^(sr\.?|jr\.?|asst\.?|assoc\.?)\s+(executive|engineer|officer|assistant|manager|lab)\b/i.test(s)) return true;
 
                 // Generic role/UI prefix phrases (prevents "Dean Office" or "Registrar Desk" without blocking rare surnames)
                 if (/^(dean|hod|registrar|director|president|provost|chancellor|chairman|chairperson|coordinator|manager|officer|admin|administration|administrative|student|students|support|help|general|main|mobile|top|sub|left|right|open|close|all|our|the|my|go)\b/i.test(s)) return true;
@@ -21854,28 +21850,34 @@ window.openAdminLiveGrid = function(month, supplySource, pantryId, categoryVal, 
     const [yy, mm] = month.split('-');
     const daysInMonth = getDaysInMonth(yy, mm);
     
-    let emps = employeeList.filter(e => !['Inactive','Retired','Left','Past'].includes(e.status) && e.onLeave !== true);
+    const isLiveLeftFilter = String(categoryVal || '').trim() === '__LEFT__' || String(categoryVal || '').trim().toLowerCase() === 'left employees' || String(categoryVal || '').trim().toLowerCase() === 'left';
+    const liveInactiveStatuses = ['inactive', 'retired', 'left', 'past', 'relieved'];
+
+    let emps = (Array.isArray(employeeList) ? employeeList : []).filter(e => {
+        if (!e || !String(e.name || '').trim()) return false;
+        if (typeof window.isJunkMenuEmployeeName === 'function' && window.isJunkMenuEmployeeName(e.name)) return false;
+        const st = String(e.status || '').trim().toLowerCase();
+        const isInactive = liveInactiveStatuses.includes(st);
+        const isOnLeave = e.onLeave === true || String(e.onLeave || '').trim().toLowerCase() === 'true';
+        return isLiveLeftFilter ? isInactive : (!isInactive && !isOnLeave);
+    });
 
     // DAU Purchase Live Grid is restricted to employees explicitly allotted by Admin.
     if (supplySource === 'DAU Direct Purchase') {
         emps = emps.filter(e => e.dauTeaEligible === true);
     }
 
-    // Use the same resolved assignment rules as Pantry Boy dashboards:
-    // location-based assignments + explicit multi-assignments + legacy single assignment + temporary access.
-    if (pantryId !== 'All') {
+    // Strict Pantry Boy filter (location-based + self-ownership + explicit assignment)
+    if (pantryId && pantryId !== 'All') {
         emps = emps.filter(e => window.isEmployeeAssignedToPantry
             ? window.isEmployeeAssignedToPantry(e, pantryId)
             : (String(e.assignedPantryId || '') === String(pantryId) || (e.tempPantryIds && e.tempPantryIds[pantryId] === true)));
     }
     
-    if (categoryVal !== 'All') {
-        const catMatch = categoryVal.trim().toLowerCase();
-        emps = emps.filter(e => {
-            const c = (e.category || '').trim().toLowerCase();
-            if (catMatch === 'outsourced' || catMatch === 'outsource') return c.includes('outsource');
-            return c === catMatch;
-        });
+    if (!isLiveLeftFilter && categoryVal && categoryVal !== 'All') {
+        emps = emps.filter(e => typeof window.doesEmployeeMatchReportCategory === 'function'
+            ? window.doesEmployeeMatchReportCategory(e, categoryVal)
+            : (String(e.category || '').trim().toLowerCase() === categoryVal.trim().toLowerCase()));
     }
 
     // Smart Search: employee name, category, or assigned Pantry Boy.
@@ -23050,6 +23052,7 @@ window.recalcAdminLiveGridTotals = function() {
                     });
                 }
 
+                let tbodyHtml = '';
                 const titleRow = [{ v: reportTitle, s: { font: { bold: true, sz: 14 }, alignment: { horizontal: 'center' } } }]
                     .concat(beverageCols.map(() => ''));
                 let excelData = [
@@ -23058,22 +23061,35 @@ window.recalcAdminLiveGridTotals = function() {
                 ];
 
                 const colSums = beverageCols.map(() => 0);
-                const dayRowsArr = [];
 
                 for (let d = 1; d <= daysInMonth; d++) {
                     let dd = String(d).padStart(2, '0');
                     let dateStr = `${dd}/${mm}/${yy}`;
                     let rowCounts = dailyTotals[dateStr];
+
                     rowCounts.forEach((v, idx) => { colSums[idx] += v; });
 
                     const formattedDateDay = window.formatDateDMYShortDay ? window.formatDateDMYShortDay(yy, mm, d) : dateStr;
-                    const dowDeliv = new Date(Number(yy), Number(mm) - 1, d).getDay();
-                    const wkndCls = dowDeliv === 0 ? 'pbr-wknd-row pbr-wknd-sun' : (dowDeliv === 6 ? 'pbr-wknd-row pbr-wknd-sat' : '');
-                    dayRowsArr.push({ d, formattedDateDay, rowCounts, wkndCls });
+                    tbodyHtml += `
+                        <tr>
+                            <td class="pbr-dt-cell r34-dt-cell">${formattedDateDay}</td>
+                            ${rowCounts.map(v => `<td>${v || '-'}</td>`).join('')}
+                        </tr>
+                    `;
+
                     excelData.push([formattedDateDay].concat(rowCounts.map(v => v || 0)));
                 }
 
-                excelData.push(['TOTAL'].concat(colSums));
+                // Bottom row keeps individual sums for each beverage (Tea, Coffee, Green Tea, Lemon Tea, Black Tea, Black Coffee...)
+                // WITHOUT any rightmost vertical Total column or single grand total cell.
+                tbodyHtml += `
+                    <tr class="pbr-total-row">
+                        <td class="pbr-dt-cell"></td>
+                        ${colSums.map(v => `<td>${v}</td>`).join('')}
+                    </tr>
+                `;
+
+                excelData.push([''].concat(colSums));
 
                 if (isExcel) {
                     const wb = XLSX.utils.book_new();
@@ -23086,83 +23102,29 @@ window.recalcAdminLiveGridTotals = function() {
                     return;
                 }
 
-                // Color palette per beverage column for attractive colorful table look
-                const getBevColCls = (colName, idx) => {
-                    const n = String(colName || '').toLowerCase().trim();
-                    if (n === 'tea') return 'pbr-c-tea';
-                    if (n === 'coffee') return 'pbr-c-coffee';
-                    if (n === 'green tea') return 'pbr-c-green';
-                    if (n === 'lemon tea') return 'pbr-c-lemon';
-                    if (n === 'black tea') return 'pbr-c-btea';
-                    if (n === 'black coffee') return 'pbr-c-bcoffee';
-                    const fallback = ['pbr-c-tea', 'pbr-c-coffee', 'pbr-c-green', 'pbr-c-lemon', 'pbr-c-btea', 'pbr-c-bcoffee'];
-                    return fallback[idx % fallback.length];
-                };
-
-                const dateColPct = 26;
+                const isDesktopDeliv = window.innerWidth >= 768;
+                const dateColPct = isDesktopDeliv ? 16 : 29;
                 const bevColPct = beverageCols.length ? ((100 - dateColPct) / beverageCols.length).toFixed(2) : (100 - dateColPct);
                 const colgroupHtml = `<colgroup><col style="width:${dateColPct}%">${beverageCols.map(() => `<col style="width:${bevColPct}%">`).join('')}</colgroup>`;
-                const headerCellsHtml = beverageCols.map((col, idx) => `<th class="pbr-sp-th ${getBevColCls(col, idx)}">${safeStr(col)}</th>`).join('');
-
-                const buildRowTr = (r) => `<tr${r.wkndCls ? ` class="${r.wkndCls}"` : ''}>
-                    <td class="pbr-dt-cell r34-dt-cell">${r.formattedDateDay}</td>
-                    ${r.rowCounts.map((v, idx) => `<td class="pbr-sp-val ${getBevColCls(beverageCols[idx], idx)} ${v > 0 ? 'has-val' : 'is-zero'}">${v || '-'}</td>`).join('')}
-                </tr>`;
-
-                const leftRows = dayRowsArr.filter(r => r.d <= 16);
-                const rightRows = dayRowsArr.filter(r => r.d >= 17);
-                const leftTbodyHtml = leftRows.map(buildRowTr).join('');
-
-                // Pad right table with subtle empty filler rows if month has <31 days so TOTAL sits neatly aligned with Row 16 on left
-                const fillerNeeded = Math.max(0, 15 - rightRows.length);
-                let fillerHtml = '';
-                for (let f = 0; f < fillerNeeded; f++) {
-                    fillerHtml += `<tr class="pbr-sp-filler-row"><td class="pbr-dt-cell r34-dt-cell">&nbsp;</td>${beverageCols.map(() => `<td>&nbsp;</td>`).join('')}</tr>`;
-                }
-
-                const rightTotalRowHtml = `
-                    <tr class="pbr-total-row pbr-sp-total-row">
-                        <td class="pbr-dt-cell pbr-sp-tot-lbl">TOTAL (1–${daysInMonth})</td>
-                        ${colSums.map((v, idx) => `<td class="pbr-sp-tot-val ${getBevColCls(beverageCols[idx], idx)}">${v}</td>`).join('')}
-                    </tr>
-                `;
-                const rightTbodyHtml = rightRows.map(buildRowTr).join('') + fillerHtml + rightTotalRowHtml;
+                const headerCellsHtml = beverageCols.map(col => `<th>${safeStr(col)}</th>`).join('');
 
                 const htmlContent = `
-                    <div class="pbr-delivery-wrap pbr-deliv-v142 pbr-deliv-pro-v143 pbr-split-v144">
+                    <div class="pbr-delivery-wrap pbr-deliv-v142">
                         <h3 class="pbr-rep-title">${reportTitle}</h3>
                         <p class="pbr-rep-sub">${reportSubLine}</p>
-                        <div class="pbr-tbl-fit-wrap pbr-split-grid-v144">
-                          <div class="pbr-split-half-v144 pbr-split-left">
-                            <div class="pbr-split-half-badge left">📅 1 – 16</div>
-                            <table class="pbr-delivery-tbl pbr-split-tbl-v144">
-                              ${colgroupHtml}
-                              <thead>
-                                  <tr>
-                                      <th class="pbr-dt-th">Date</th>
-                                      ${headerCellsHtml}
-                                  </tr>
-                              </thead>
-                              <tbody>
-                                  ${leftTbodyHtml}
-                              </tbody>
-                            </table>
-                          </div>
-                          <div class="pbr-split-half-v144 pbr-split-right">
-                            <div class="pbr-split-half-badge right">📅 17 – ${daysInMonth} &amp; Month Total</div>
-                            <table class="pbr-delivery-tbl pbr-split-tbl-v144">
-                              ${colgroupHtml}
-                              <thead>
-                                  <tr>
-                                      <th class="pbr-dt-th">Date</th>
-                                      ${headerCellsHtml}
-                                  </tr>
-                              </thead>
-                              <tbody>
-                                  ${rightTbodyHtml}
-                              </tbody>
-                            </table>
-                          </div>
+                        <div class="pbr-tbl-fit-wrap">
+                          <table class="pbr-delivery-tbl pbr-deliv-pc-fit-v142">
+                            ${colgroupHtml}
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    ${headerCellsHtml}
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${tbodyHtml}
+                            </tbody>
+                          </table>
                         </div>
                     </div>
                 `;
@@ -23847,19 +23809,49 @@ window.adminExportMonthlyGrid = function(format, overrideMonth, overrideSupply, 
     const [yy, mm] = month.split('-');
     const daysInMonth = getDaysInMonth(yy, mm);
     
-    let emps = employeeList;
-    if (pantryId !== 'All') {
-        emps = emps.filter(e => e.assignedPantryId === pantryId || (typeof window.isEmployeeAssignedToPantry === 'function' && window.isEmployeeAssignedToPantry(e, pantryId)));
-    }
-    
-    if (categoryVal !== 'All') {
-        const catMatch = categoryVal.trim().toLowerCase();
-        emps = emps.filter(e => {
-            const c = (e.category || '').trim().toLowerCase();
-            if (catMatch === 'outsourced' || catMatch === 'outsource') return c.includes('outsource');
-            return c === catMatch;
-        });
-    }
+    const isLeftFilter = String(categoryVal || '').trim() === '__LEFT__' || String(categoryVal || '').trim().toLowerCase() === 'left employees' || String(categoryVal || '').trim().toLowerCase() === 'left';
+    const inactiveStatuses = ['inactive', 'retired', 'left', 'past', 'relieved'];
+
+    let emps = (Array.isArray(employeeList) ? employeeList : []).filter(e => {
+        if (!e || !String(e.name || '').trim()) return false;
+        // 1. Remove non-employee / scraped junk entries (Banner, X icon, twitter icon, Diploma EC, Executive - Lab, etc.)
+        if (typeof window.isJunkMenuEmployeeName === 'function' && window.isJunkMenuEmployeeName(e.name)) return false;
+
+        // 2. Status check: exclude Left / Inactive / Relieved / Retired / Past unless explicit Left Employees filter is chosen
+        const st = String(e.status || '').trim().toLowerCase();
+        const isInactiveOrLeft = inactiveStatuses.includes(st);
+        const isOnLeave = e.onLeave === true || String(e.onLeave || '').trim().toLowerCase() === 'true';
+        if (isLeftFilter) {
+            if (!isInactiveOrLeft) return false;
+        } else {
+            if (isInactiveOrLeft || isOnLeave) return false;
+        }
+
+        // 3. DAU Direct Purchase eligibility check
+        if (supplySource === 'DAU Direct Purchase' && e.dauTeaEligible !== true) return false;
+
+        // 4. Strict Pantry Boy filter (uses exclusive location & Pantry Boy self-ownership — NO stale assignedPantryId bypass!)
+        if (pantryId && pantryId !== 'All') {
+            if (typeof window.isEmployeeAssignedToPantry === 'function') {
+                if (!window.isEmployeeAssignedToPantry(e, pantryId)) return false;
+            } else if (String(e.assignedPantryId || '') !== String(pantryId)) {
+                return false;
+            }
+        }
+
+        // 5. Category filter (when not using Left Employees filter)
+        if (!isLeftFilter && categoryVal && categoryVal !== 'All') {
+            if (typeof window.doesEmployeeMatchReportCategory === 'function') {
+                if (!window.doesEmployeeMatchReportCategory(e, categoryVal)) return false;
+            } else {
+                const catMatch = categoryVal.trim().toLowerCase();
+                const c = (e.category || '').trim().toLowerCase();
+                if (catMatch === 'outsourced' || catMatch === 'outsource') { if (!c.includes('outsource')) return false; }
+                else if (c !== catMatch) return false;
+            }
+        }
+        return true;
+    });
     
     if(!emps.length) {
         if (inlineHost) { inlineHost.innerHTML = '<p style="padding:24px;text-align:center;color:#64748b;font-weight:600;">No employees found for this selection.</p>'; return; }
@@ -23962,7 +23954,7 @@ window.adminExportMonthlyGrid = function(format, overrideMonth, overrideSupply, 
         const chunkSize = 8;
         const dateObj = new Date(month + '-01');
         const monthStr = dateObj.toLocaleString('en-US', { month: 'long', year: 'numeric' }); 
-        const displayCat = categoryVal === 'All' ? 'All Categories' : categoryVal;
+        const displayCat = categoryVal === 'All' ? 'All Categories' : (categoryVal === '__LEFT__' ? 'Left Employees' : categoryVal);
 
         const fastLogMap = {};
         logsData.forEach(l => {
@@ -33412,6 +33404,8 @@ window.openDuplicateReviewModal = function() {
         (function () {
             'use strict';
 
+            const DEFAULT_CROCKERY_INVENTORY_2026 = {"sourceTitle":"Crockery Updated 26-09-2026","items":[{"id":"cr_def_1","sr":1,"name":"DAU Mug Big","unit":"Pcs","totalStock":1},{"id":"cr_def_2","sr":2,"name":"DAU Mug Small","unit":"Pcs","totalStock":17},{"id":"cr_def_3","sr":3,"name":"DAIICT Mug (Old)","unit":"Pcs","totalStock":11},{"id":"cr_def_4","sr":4,"name":"Small Saucers","unit":"Pcs","totalStock":40},{"id":"cr_def_5","sr":5,"name":"Teacups","unit":"Pcs","totalStock":119},{"id":"cr_def_6","sr":6,"name":"Saucers","unit":"Pcs","totalStock":187},{"id":"cr_def_7","sr":7,"name":"Tea Cup DA-IICT Old Logo","unit":"Pcs","totalStock":44},{"id":"cr_def_8","sr":8,"name":"Vip Tea Cups and Saucers","unit":"Pcs","totalStock":36},{"id":"cr_def_9","sr":9,"name":"Electric Kettle","unit":"Pcs","totalStock":22},{"id":"cr_def_10","sr":10,"name":"Service Tray","unit":"Pcs","totalStock":23},{"id":"cr_def_11","sr":11,"name":"Tea Spoons - Small","unit":"Pcs","totalStock":60},{"id":"cr_def_12","sr":12,"name":"Tea Spoon- Big","unit":"Pcs","totalStock":18},{"id":"cr_def_13","sr":13,"name":"Knife","unit":"Pcs","totalStock":8},{"id":"cr_def_14","sr":14,"name":"Tea Strainer","unit":"Pcs","totalStock":2},{"id":"cr_def_15","sr":15,"name":"Lemon Squeezer","unit":"Pcs","totalStock":1},{"id":"cr_def_16","sr":16,"name":"Small Borosil Glass","unit":"Pcs","totalStock":133},{"id":"cr_def_17","sr":17,"name":"Big Borosil Glass","unit":"Pcs","totalStock":49},{"id":"cr_def_18","sr":18,"name":"Coaster (Plastic & Round)","unit":"Pcs","totalStock":26},{"id":"cr_def_19","sr":19,"name":"Microwave Oven","unit":"Pcs","totalStock":5},{"id":"cr_def_20","sr":20,"name":"Fork","unit":"Pcs","totalStock":57},{"id":"cr_def_21","sr":21,"name":"Spoons","unit":"Pcs","totalStock":58},{"id":"cr_def_22","sr":22,"name":"Quarter Plate - Plastic","unit":"Pcs","totalStock":68},{"id":"cr_def_23","sr":23,"name":"Quarter Plate - Ceramic","unit":"Pcs","totalStock":63},{"id":"cr_def_24","sr":24,"name":"Ceramic Full Plate","unit":"Pcs","totalStock":24},{"id":"cr_def_25","sr":25,"name":"Pickel Bowl - Plastic Bowl (Katori)","unit":"Pcs","totalStock":10},{"id":"cr_def_26","sr":26,"name":"Small Bowl Ceramic (Katori)","unit":"Pcs","totalStock":57},{"id":"cr_def_27","sr":27,"name":"Glass Water Bottles","unit":"Pcs","totalStock":39},{"id":"cr_def_28","sr":28,"name":"Coaster (Plastic & Transparent)","unit":"Pcs","totalStock":12},{"id":"cr_def_29","sr":29,"name":"Coaster (White, Round & Ceramic)","unit":"Pcs","totalStock":72},{"id":"cr_def_30","sr":30,"name":"Coaster (DA-IICT Logo)","unit":"Pcs","totalStock":60},{"id":"cr_def_31","sr":31,"name":"Coaster (Plastic & Squire)","unit":"Pcs","totalStock":9},{"id":"cr_def_32","sr":32,"name":"Coaster (White, Squire & Ceramic) - Milton","unit":"Pcs","totalStock":24},{"id":"cr_def_33","sr":33,"name":"Butter Spreader Knife","unit":"Pcs","totalStock":4},{"id":"cr_def_34","sr":34,"name":"Soup Bowl - Ceramic","unit":"Pcs","totalStock":18},{"id":"cr_def_35","sr":35,"name":"Soup Spoon - Ceramic","unit":"Pcs","totalStock":18},{"id":"cr_def_36","sr":36,"name":"Soup Plate - Ceramic","unit":"Pcs","totalStock":6},{"id":"cr_def_37","sr":37,"name":"Small Serving Bowl-Stone (White)","unit":"Pcs","totalStock":13},{"id":"cr_def_38","sr":38,"name":"Big Serving Bowl-Stone (White)","unit":"Pcs","totalStock":2},{"id":"cr_def_39","sr":39,"name":"Milk Mug","unit":"Pcs","totalStock":2},{"id":"cr_def_40","sr":40,"name":"Tongs","unit":"Pcs","totalStock":4},{"id":"cr_def_41","sr":41,"name":"Electric Glass Kettle (Borocil)","unit":"Pcs","totalStock":1},{"id":"cr_def_42","sr":42,"name":"Big Cup Set (6 Cup, 6 Saucers, 1 Big Kettle, 1 Small Kettle & 1 Milk Mug)","unit":"Pcs","totalStock":1},{"id":"cr_def_43","sr":43,"name":"Napkins","unit":"Pcs","totalStock":4},{"id":"cr_def_44","sr":44,"name":"Water Bottle 1 litre (Cello)","unit":"Pcs","totalStock":1},{"id":"cr_def_45","sr":45,"name":"Induction","unit":"Pcs","totalStock":3},{"id":"cr_def_46","sr":46,"name":"Gas Cylinder","unit":"Pcs","totalStock":1}],"columns":[{"pantryBoy":"Babulal Kalal","location":"Admin GF","isOffice":false,"items":{"cr_def_1":1,"cr_def_2":1,"cr_def_5":15,"cr_def_6":12,"cr_def_9":1,"cr_def_10":2,"cr_def_11":7,"cr_def_13":1,"cr_def_14":1,"cr_def_15":1,"cr_def_16":6,"cr_def_18":6,"cr_def_19":1,"cr_def_20":1,"cr_def_21":1,"cr_def_24":1,"cr_def_32":4}},{"pantryBoy":"Ramesh Parmar","location":"Admin FF","isOffice":false,"items":{"cr_def_2":15,"cr_def_4":23,"cr_def_5":8,"cr_def_6":9,"cr_def_9":1,"cr_def_10":1,"cr_def_11":10,"cr_def_13":1,"cr_def_14":1,"cr_def_16":11,"cr_def_18":11}},{"pantryBoy":"Suresh Rawat","location":"FB 1","isOffice":false,"items":{"cr_def_5":5,"cr_def_6":8,"cr_def_9":1,"cr_def_10":1,"cr_def_11":8,"cr_def_13":1,"cr_def_16":2}},{"pantryBoy":"Suresh Rawat","location":"FB 2","isOffice":false,"items":{"cr_def_5":3,"cr_def_6":11,"cr_def_9":1,"cr_def_10":1,"cr_def_11":6,"cr_def_13":1,"cr_def_16":6}},{"pantryBoy":"Vishal Chauhan","location":"FB 3","isOffice":false,"items":{"cr_def_5":11,"cr_def_6":13,"cr_def_9":1,"cr_def_10":1}},{"pantryBoy":"Vishal Chauhan","location":"FB 4","isOffice":false,"items":{"cr_def_5":10,"cr_def_6":22,"cr_def_9":1,"cr_def_10":1,"cr_def_11":6}},{"pantryBoy":"Dharmendra Gol","location":"RC","isOffice":false,"items":{}},{"pantryBoy":"Vishal Chauhan","location":"CEP","isOffice":false,"items":{"cr_def_5":3,"cr_def_6":6,"cr_def_9":1,"cr_def_10":1,"cr_def_13":1}},{"pantryBoy":"Ranjit Raval","location":"LAB","isOffice":false,"items":{"cr_def_5":6,"cr_def_9":1,"cr_def_10":2,"cr_def_11":6,"cr_def_13":1,"cr_def_16":2}},{"pantryBoy":"Ranjit Raval","location":"LT","isOffice":false,"items":{}},{"pantryBoy":"Ranjit Raval","location":"Hostel","isOffice":false,"items":{}},{"pantryBoy":"Mukesh Meghwal","location":"Medical","isOffice":false,"items":{}},{"pantryBoy":"Mukesh Meghwal","location":"Creche","isOffice":false,"items":{}},{"pantryBoy":"Mukesh Meghwal","location":"Sports","isOffice":false,"items":{}},{"pantryBoy":"Mukesh Meghwal","location":"Stores","isOffice":false,"items":{"cr_def_5":2,"cr_def_6":2}},{"pantryBoy":"Mukesh Meghwal","location":"Placement","isOffice":false,"items":{"cr_def_5":5,"cr_def_6":9,"cr_def_9":1,"cr_def_10":3,"cr_def_11":1,"cr_def_13":1,"cr_def_16":12,"cr_def_22":6}},{"pantryBoy":"Mukesh Meghwal","location":"SoL","isOffice":false,"items":{"cr_def_5":8,"cr_def_6":11,"cr_def_9":1,"cr_def_10":2,"cr_def_11":4,"cr_def_13":1,"cr_def_16":10,"cr_def_18":9,"cr_def_20":6,"cr_def_21":6,"cr_def_23":6,"cr_def_24":6,"cr_def_26":6}},{"pantryBoy":"Office & Others","location":"CEP Gallery","isOffice":true,"items":{"cr_def_5":7,"cr_def_6":52,"cr_def_7":44,"cr_def_8":18,"cr_def_10":3,"cr_def_11":9,"cr_def_12":18,"cr_def_16":70,"cr_def_17":23,"cr_def_22":42,"cr_def_23":15,"cr_def_24":12,"cr_def_25":10,"cr_def_27":17,"cr_def_28":12,"cr_def_29":61,"cr_def_30":60,"cr_def_31":9,"cr_def_33":4,"cr_def_34":12,"cr_def_35":12,"cr_def_37":9,"cr_def_38":2,"cr_def_39":2}},{"pantryBoy":"Office & Others","location":"Admin GF Cupboard","isOffice":true,"items":{"cr_def_2":1,"cr_def_3":11,"cr_def_4":17,"cr_def_10":1,"cr_def_20":22,"cr_def_21":22,"cr_def_23":23,"cr_def_24":4,"cr_def_26":46,"cr_def_34":6,"cr_def_35":6,"cr_def_36":6,"cr_def_41":1,"cr_def_42":1,"cr_def_43":4,"cr_def_44":1}},{"pantryBoy":"Office & Others","location":"DG Office","isOffice":true,"items":{"cr_def_5":12,"cr_def_6":12,"cr_def_8":18,"cr_def_9":2,"cr_def_17":26,"cr_def_19":1,"cr_def_20":24,"cr_def_21":24,"cr_def_22":12,"cr_def_23":12,"cr_def_27":21,"cr_def_32":20,"cr_def_40":4}},{"pantryBoy":"Office & Others","location":"Director SoT office","isOffice":true,"items":{"cr_def_20":1,"cr_def_21":1,"cr_def_23":1,"cr_def_24":1,"cr_def_27":1}},{"pantryBoy":"Office & Others","location":"Guest House 1","isOffice":true,"items":{"cr_def_5":8,"cr_def_6":6,"cr_def_9":3,"cr_def_10":1,"cr_def_11":2,"cr_def_16":6,"cr_def_19":1,"cr_def_22":2,"cr_def_29":6,"cr_def_45":1,"cr_def_46":1}},{"pantryBoy":"Office & Others","location":"Guest House 2","isOffice":true,"items":{"cr_def_5":8,"cr_def_6":8,"cr_def_9":3,"cr_def_10":2,"cr_def_11":1,"cr_def_16":5,"cr_def_19":1,"cr_def_20":3,"cr_def_21":4,"cr_def_22":6,"cr_def_23":6,"cr_def_26":5,"cr_def_37":4,"cr_def_45":1}},{"pantryBoy":"Office & Others","location":"Guest House 3","isOffice":true,"items":{"cr_def_5":8,"cr_def_6":6,"cr_def_9":4,"cr_def_10":1,"cr_def_16":3,"cr_def_19":1,"cr_def_29":5,"cr_def_45":1}}]};
+
             let crockeryItems = {};
             let crockeryAllotments = {};
             let crockeryBreakageLogs = {};
@@ -33423,7 +33417,159 @@ window.openDuplicateReviewModal = function() {
             let crockeryPantryTab = 'my_stock';
             let crockeryEditingItemId = '';
             let crockerySubscribed = false;
+            let crockeryItemsLoadedFromDb = false;
+            let crockeryAllotsLoadedFromDb = false;
+            let crockeryDefaultSeedAttempted = false;
+            let crockeryUsingLocalDefault = false;
             let crockerySelectedItemIds = new Set();
+
+            const crNormalizeName = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+            const crLevenshtein = (a, b) => {
+                const m = a.length, n = b.length;
+                if (!m) return n;
+                if (!n) return m;
+                const dp = Array.from({ length: m + 1 }, (_, i) => [i]);
+                for (let j = 1; j <= n; j++) dp[0][j] = j;
+                for (let i = 1; i <= m; i++) {
+                    for (let j = 1; j <= n; j++) {
+                        dp[i][j] = a[i - 1] === b[j - 1]
+                            ? dp[i - 1][j - 1]
+                            : 1 + Math.min(dp[i - 1][j], dp[i][j - 1], dp[i - 1][j - 1]);
+                    }
+                }
+                return dp[m][n];
+            };
+
+            const crResolvePantryMember = (rawName) => {
+                const clean = String(rawName || '').trim();
+                const norm = crNormalizeName(clean);
+                if (!norm) return null;
+                const team = (Array.isArray(pantryTeam) ? pantryTeam : []).filter(p => p && p.name);
+                // 1. Exact normalized match
+                let hit = team.find(p => crNormalizeName(p.name) === norm);
+                if (hit) return hit;
+                // 2. Fuzzy spelling match (e.g. "Mukesh Meghwel" -> "Mukesh Meghwal")
+                let best = null, bestDist = 99;
+                team.forEach(p => {
+                    const pn = crNormalizeName(p.name);
+                    if (!pn) return;
+                    const dist = crLevenshtein(norm, pn);
+                    if (dist <= 2 && dist < bestDist) {
+                        bestDist = dist;
+                        best = p;
+                    }
+                });
+                return best;
+            };
+
+            const crSafeFbKey = (raw) => String(raw || '').trim().replace(/[.#$\[\]\/]+/g, '_').replace(/\s+/g, ' ').trim();
+
+            function crBuildDataFromMatrix(matrixObj) {
+                const itemsMap = {};
+                const allotmentsMap = {};
+                const nowTs = Date.now();
+                const srcItems = Array.isArray(matrixObj?.items) ? matrixObj.items : [];
+                const srcCols = Array.isArray(matrixObj?.columns) ? matrixObj.columns : [];
+
+                srcItems.forEach((it, idx) => {
+                    const id = String(it.id || ('cr_imp_' + (idx + 1)));
+                    const nm = String(it.name || '').trim();
+                    if (!nm) return;
+                    itemsMap[id] = {
+                        id,
+                        sr: Number(it.sr) || (idx + 1),
+                        name: nm,
+                        unit: String(it.unit || 'Pcs').trim() || 'Pcs',
+                        totalStock: Math.max(0, Number(it.totalStock) || 0),
+                        importedFromExcel: true,
+                        status: 'Active',
+                        updatedAt: nowTs
+                    };
+                });
+
+                srcCols.forEach(col => {
+                    const rawPb = String(col.pantryBoy || '').trim();
+                    const locName = String(col.location || '').trim() || 'General Pantry Stock';
+                    const colItems = col.items || {};
+                    const nonZeroEntries = Object.entries(colItems).filter(([, q]) => Number(q) > 0);
+                    if (!nonZeroEntries.length) return;
+
+                    const isOffice = !!col.isOffice || /^office\b/i.test(rawPb) || !rawPb;
+                    if (isOffice) {
+                        const slug = locName.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || ('loc_' + Math.random().toString(36).slice(2, 7));
+                        const holderKey = 'office_' + slug;
+                        const prev = allotmentsMap[holderKey] || {
+                            id: holderKey,
+                            holderType: 'office',
+                            holderId: holderKey,
+                            holderName: locName,
+                            holderSub: 'Office / Room',
+                            pantryName: rawPb || 'Office & Others',
+                            items: {},
+                            totalQty: 0,
+                            updatedAt: nowTs,
+                            updatedBy: currentUser?.name || 'Admin (Default Sheet)'
+                        };
+                        nonZeroEntries.forEach(([iid, q]) => {
+                            prev.items[iid] = (Number(prev.items[iid]) || 0) + Number(q);
+                        });
+                        prev.totalQty = Object.values(prev.items).reduce((s, n) => s + (Number(n) || 0), 0);
+                        allotmentsMap[holderKey] = prev;
+                    } else {
+                        const matchedPb = crResolvePantryMember(rawPb);
+                        const pbId = matchedPb ? String(matchedPb.id) : ('pb_' + rawPb.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, ''));
+                        const pbName = matchedPb ? matchedPb.name : rawPb;
+                        const holderKey = 'pantry_' + pbId;
+                        const safeLoc = crSafeFbKey(locName) || 'General Pantry Stock';
+
+                        const prev = allotmentsMap[holderKey] || {
+                            id: holderKey,
+                            holderType: 'pantry',
+                            holderId: pbId,
+                            holderName: pbName,
+                            holderSub: 'Pantry Boy',
+                            items: {},
+                            locationItems: {},
+                            totalQty: 0,
+                            updatedAt: nowTs,
+                            updatedBy: currentUser?.name || 'Admin (Default Sheet)'
+                        };
+                        if (!prev.locationItems) prev.locationItems = {};
+                        if (!prev.locationItems[safeLoc]) prev.locationItems[safeLoc] = {};
+                        nonZeroEntries.forEach(([iid, q]) => {
+                            const n = Number(q) || 0;
+                            prev.items[iid] = (Number(prev.items[iid]) || 0) + n;
+                            prev.locationItems[safeLoc][iid] = (Number(prev.locationItems[safeLoc][iid]) || 0) + n;
+                        });
+                        prev.totalQty = Object.values(prev.items).reduce((s, n) => s + (Number(n) || 0), 0);
+                        allotmentsMap[holderKey] = prev;
+                    }
+                });
+
+                // Ensure every item's totalStock is at least its total allotted qty
+                const allottedSumByItem = {};
+                Object.values(allotmentsMap).forEach(a => {
+                    Object.entries(a.items || {}).forEach(([iid, q]) => {
+                        allottedSumByItem[iid] = (allottedSumByItem[iid] || 0) + (Number(q) || 0);
+                    });
+                });
+                Object.values(itemsMap).forEach(it => {
+                    const al = allottedSumByItem[it.id] || 0;
+                    if (al > (Number(it.totalStock) || 0)) it.totalStock = al;
+                });
+
+                return { itemsMap, allotmentsMap };
+            }
+
+            function crApplyLocalDefaultData() {
+                const built = crBuildDataFromMatrix(DEFAULT_CROCKERY_INVENTORY_2026);
+                crockeryItems = built.itemsMap;
+                crockeryAllotments = built.allotmentsMap;
+                crockeryUsingLocalDefault = true;
+            }
+
+            // Immediately preload default 26-09-2026 inventory into memory so it is ready on page open!
+            crApplyLocalDefaultData();
 
             const crGetActivePantryCount = () => {
                 const cnt = (Array.isArray(pantryTeam) ? pantryTeam : []).filter(p => p && p.status !== 'Inactive').length;
@@ -33473,7 +33619,13 @@ window.openDuplicateReviewModal = function() {
             const crItemsArr = () => Object.entries(crockeryItems || {})
                 .map(([id, v]) => ({ id, ...(v || {}) }))
                 .filter(x => x && x.name)
-                .sort((a, b) => String(a.name).localeCompare(String(b.name)));
+                .sort((a, b) => {
+                    const sa = Number(a.sr), sb = Number(b.sr);
+                    if (sa > 0 && sb > 0 && sa !== sb) return sa - sb;
+                    if (sa > 0 && !(sb > 0)) return -1;
+                    if (sb > 0 && !(sa > 0)) return 1;
+                    return String(a.name).localeCompare(String(b.name));
+                });
 
             const crAllotArr = () => Object.entries(crockeryAllotments || {})
                 .map(([id, v]) => ({ id, ...(v || {}) }))
@@ -33504,15 +33656,285 @@ window.openDuplicateReviewModal = function() {
                 }
             }
 
+            function crCheckAndAutoSeedDefault() {
+                if (!crockeryItemsLoadedFromDb || !crockeryAllotsLoadedFromDb) return;
+                const hasItems = Object.keys(crockeryItems || {}).length > 0;
+                const hasAllots = Object.keys(crockeryAllotments || {}).length > 0;
+                if (!hasItems && !hasAllots) {
+                    const built = crBuildDataFromMatrix(DEFAULT_CROCKERY_INVENTORY_2026);
+                    crockeryItems = built.itemsMap;
+                    crockeryAllotments = built.allotmentsMap;
+                    crockeryUsingLocalDefault = true;
+                    if (!crockeryDefaultSeedAttempted) {
+                        crockeryDefaultSeedAttempted = true;
+                        db.ref().update({
+                            crockeryItems: built.itemsMap,
+                            crockeryAllotments: built.allotmentsMap
+                        }).catch(() => {});
+                    }
+                    crRefreshOpenViews();
+                } else {
+                    crockeryUsingLocalDefault = false;
+                }
+            }
+
             function crEnsureSubscribed() {
                 if (crockerySubscribed) return;
                 crockerySubscribed = true;
-                db.ref('crockeryItems').on('value', snap => { crockeryItems = snap.val() || {}; crRefreshOpenViews(); });
-                db.ref('crockeryAllotments').on('value', snap => { crockeryAllotments = snap.val() || {}; crRefreshOpenViews(); });
+                db.ref('crockeryItems').on('value', snap => {
+                    crockeryItemsLoadedFromDb = true;
+                    const val = snap.val();
+                    if (val && Object.keys(val).length > 0) {
+                        crockeryItems = val;
+                        crockeryUsingLocalDefault = false;
+                        crRefreshOpenViews();
+                    } else {
+                        crockeryItems = {};
+                        crCheckAndAutoSeedDefault();
+                    }
+                });
+                db.ref('crockeryAllotments').on('value', snap => {
+                    crockeryAllotsLoadedFromDb = true;
+                    const val = snap.val();
+                    if (val && Object.keys(val).length > 0) {
+                        crockeryAllotments = val;
+                        crockeryUsingLocalDefault = false;
+                        crRefreshOpenViews();
+                    } else {
+                        crockeryAllotments = {};
+                        crCheckAndAutoSeedDefault();
+                    }
+                });
                 db.ref('crockeryBreakageLogs').on('value', snap => { crockeryBreakageLogs = snap.val() || {}; crRefreshOpenViews(); });
                 db.ref('crockeryAccess').on('value', snap => { crockeryAccess = snap.val() || {}; crRefreshOpenViews(); });
                 db.ref('crockeryRequests').on('value', snap => { crockeryRequests = snap.val() || {}; crRefreshOpenViews(); });
             }
+
+            // ============================================================
+            //  CROCKERY EXCEL / CSV ONE-CLICK MATRIX IMPORTER (v1.0.146)
+            // ============================================================
+            window.crTriggerExcelImport = function() {
+                let inp = document.getElementById('crHiddenExcelImportInput');
+                if (!inp) {
+                    inp = document.createElement('input');
+                    inp.type = 'file';
+                    inp.id = 'crHiddenExcelImportInput';
+                    inp.accept = '.xlsx,.xls,.csv';
+                    inp.style.display = 'none';
+                    inp.addEventListener('change', function() {
+                        if (this.files && this.files[0]) {
+                            window.crHandleExcelImportFile(this.files[0]);
+                            this.value = '';
+                        }
+                    });
+                    document.body.appendChild(inp);
+                }
+                inp.click();
+            };
+
+            window.crLoadDefaultInventorySheet = function() {
+                appConfirm(
+                    'Load Default 26-09-2026 Crockery Stock?',
+                    'Load all <b>46 Crockery Items</b>, <b>24 Locations</b> (Pantry Boys + Office &amp; Others) and <b>1,433 Pcs</b> from the built-in 26-09-2026 inventory sheet into Crockery Management?',
+                    () => {
+                        const built = crBuildDataFromMatrix(DEFAULT_CROCKERY_INVENTORY_2026);
+                        crockeryItems = built.itemsMap;
+                        crockeryAllotments = built.allotmentsMap;
+                        db.ref().update({
+                            crockeryItems: built.itemsMap,
+                            crockeryAllotments: built.allotmentsMap
+                        }).then(() => {
+                            crRefreshOpenViews();
+                            appAlert('Loaded ✅', 'All 46 crockery items &amp; 24 location stocks (1,433 pcs) loaded successfully!');
+                        }).catch(err => {
+                            crRefreshOpenViews();
+                            appAlert('Loaded Locally', 'Loaded default inventory locally. Firebase sync note: ' + (err?.message || 'offline'));
+                        });
+                    }
+                );
+            };
+
+            window.crHandleExcelImportFile = function(file) {
+                if (!file) return;
+                if (typeof XLSX === 'undefined') {
+                    return appAlert('Library Missing', 'Excel parser (XLSX) is not loaded. Please check internet connection.');
+                }
+                const reader = new FileReader();
+                reader.onload = function(evt) {
+                    try {
+                        const data = new Uint8Array(evt.target.result);
+                        const wb = XLSX.read(data, { type: 'array' });
+                        const firstSheetName = wb.SheetNames[0];
+                        const ws = wb.Sheets[firstSheetName];
+                        if (!ws) return appAlert('Empty File', 'No worksheet found in uploaded file.');
+
+                        // Convert sheet to 2D matrix and expand all merged cells cleanly
+                        const range = XLSX.utils.decode_range(ws['!ref'] || 'A1:A1');
+                        const rowCount = range.e.r + 1;
+                        const colCount = range.e.c + 1;
+                        const grid = Array.from({ length: rowCount }, () => Array(colCount).fill(''));
+
+                        for (let r = range.s.r; r <= range.e.r; r++) {
+                            for (let c = range.s.c; c <= range.e.c; c++) {
+                                const addr = XLSX.utils.encode_cell({ r, c });
+                                const cell = ws[addr];
+                                if (cell && cell.v !== undefined && cell.v !== null) {
+                                    grid[r][c] = cell.v;
+                                }
+                            }
+                        }
+
+                        // Propagate merged cell top-left values across merged ranges
+                        const merges = ws['!merges'] || [];
+                        merges.forEach(m => {
+                            const topVal = grid[m.s.r]?.[m.s.c];
+                            if (topVal !== '' && topVal !== undefined && topVal !== null) {
+                                for (let r = m.s.r; r <= m.e.r; r++) {
+                                    for (let c = m.s.c; c <= m.e.c; c++) {
+                                        if (grid[r] && (grid[r][c] === '' || grid[r][c] === undefined || grid[r][c] === null)) {
+                                            grid[r][c] = topVal;
+                                        }
+                                    }
+                                }
+                            }
+                        });
+
+                        // Auto-detect Pantry Boy row, Pantry Location row, and Particular/Item header row
+                        let pbRow = -1, locRow = -1, itemHdrRow = -1, itemCol = 1, srCol = 0;
+                        for (let r = 0; r < Math.min(rowCount, 12); r++) {
+                            const rowStrs = grid[r].map(v => String(v || '').trim().toLowerCase());
+                            if (pbRow === -1 && rowStrs.some(s => s === 'pantry boy' || s.startsWith('pantry boy'))) pbRow = r;
+                            if (locRow === -1 && rowStrs.some(s => s === 'pantry location' || s === 'location' || s.includes('pantry location'))) locRow = r;
+                            const partIdx = rowStrs.findIndex(s => s === 'particular' || s === 'particulars' || s === 'item' || s === 'item name' || s === 'crockery item');
+                            if (itemHdrRow === -1 && partIdx !== -1) {
+                                itemHdrRow = r;
+                                itemCol = partIdx;
+                                const sIdx = rowStrs.findIndex(s => s.includes('sr'));
+                                srCol = sIdx !== -1 ? sIdx : Math.max(0, partIdx - 1);
+                            }
+                        }
+
+                        // Sensible fallback positions matching the standard DAU Crockery sheet
+                        if (pbRow === -1) pbRow = 1;
+                        if (locRow === -1) locRow = pbRow + 1;
+                        if (itemHdrRow === -1) itemHdrRow = locRow + 1;
+                        const dataStartCol = Math.max(itemCol + 1, 2);
+
+                        // Build column definitions (handles both Excel merged cells and CSV carry-forward headers)
+                        const parsedCols = [];
+                        let carryPb = '';
+                        for (let c = dataStartCol; c < colCount; c++) {
+                            const rawPb = String(grid[pbRow]?.[c] ?? '').trim();
+                            const rawLoc = String(grid[locRow]?.[c] ?? '').trim();
+                            if (!rawPb && !rawLoc) {
+                                // Blank separator column resets carry-forward Pantry Boy name
+                                carryPb = '';
+                                continue;
+                            }
+                            if (rawPb) carryPb = rawPb;
+                            const effPb = rawPb || carryPb;
+                            if (!rawLoc && !effPb) continue;
+                            if (/^total$/i.test(rawLoc) || /^grand\s*total$/i.test(rawLoc) || /^total$/i.test(effPb)) continue;
+                            const isOffice = !effPb || /^office\b/i.test(effPb) || /other/i.test(effPb);
+                            parsedCols.push({
+                                colIdx: c,
+                                pantryBoy: effPb || 'Office & Others',
+                                location: rawLoc || effPb || ('Location ' + (parsedCols.length + 1)),
+                                isOffice,
+                                items: {}
+                            });
+                        }
+
+                        if (!parsedCols.length) {
+                            return appAlert('Invalid Format', 'Could not detect Pantry Boy / Pantry Location columns in this file. Please ensure Row 2 has Pantry Boy names and Row 3 has Pantry Locations.');
+                        }
+
+                        // Extract all Crockery items & quantities
+                        const parsedItems = [];
+                        let grandQty = 0;
+                        let nonZeroCells = 0;
+                        for (let r = itemHdrRow + 1; r < rowCount; r++) {
+                            const rawName = String(grid[r]?.[itemCol] ?? '').replace(/\s+/g, ' ').trim();
+                            if (!rawName) continue;
+                            if (/^(grand\s*)?total$/i.test(rawName)) continue;
+                            const rawSr = grid[r]?.[srCol];
+                            const srNum = Number(rawSr) > 0 ? Math.round(Number(rawSr)) : (parsedItems.length + 1);
+                            const slug = rawName.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 32);
+                            const itemId = 'cr_imp_' + srNum + '_' + (slug || 'item');
+                            let rowTotal = 0;
+
+                            parsedCols.forEach(colObj => {
+                                const rawVal = grid[r]?.[colObj.colIdx];
+                                if (rawVal !== '' && rawVal !== null && rawVal !== undefined) {
+                                    const num = Number(String(rawVal).replace(/,/g, '').trim());
+                                    if (Number.isFinite(num) && num > 0) {
+                                        const q = Math.round(num);
+                                        colObj.items[itemId] = (colObj.items[itemId] || 0) + q;
+                                        rowTotal += q;
+                                        grandQty += q;
+                                        nonZeroCells++;
+                                    }
+                                }
+                            });
+
+                            parsedItems.push({
+                                id: itemId,
+                                sr: srNum,
+                                name: rawName,
+                                unit: 'Pcs',
+                                totalStock: rowTotal
+                            });
+                        }
+
+                        if (!parsedItems.length) {
+                            return appAlert('No Items Found', 'No crockery items were detected below the Particular header row.');
+                        }
+
+                        const uniquePbs = new Set(parsedCols.filter(c => !c.isOffice).map(c => c.pantryBoy));
+                        const officeLocCount = parsedCols.filter(c => c.isOffice).length;
+                        const activeLocCount = parsedCols.filter(c => Object.keys(c.items).length > 0).length;
+
+                        appConfirm(
+                            'Confirm Crockery Excel / CSV Import 📥',
+                            `File: <b>${crEsc(file.name)}</b><br><br>` +
+                            `• Crockery Items: <b>${parsedItems.length}</b><br>` +
+                            `• Pantry Boys: <b>${uniquePbs.size}</b> &nbsp;|&nbsp; Office Locations: <b>${officeLocCount}</b><br>` +
+                            `• Active Locations with Stock: <b>${activeLocCount} / ${parsedCols.length}</b><br>` +
+                            `• Total Stock Quantity: <b>${grandQty} Pcs</b> (${nonZeroCells} entries)<br><br>` +
+                            `<small style="color:#0A56D0;">Click OK to import and save all items &amp; location-wise stock into Crockery Management.</small>`,
+                            () => {
+                                const built = crBuildDataFromMatrix({
+                                    sourceTitle: file.name,
+                                    items: parsedItems,
+                                    columns: parsedCols.map(c => ({
+                                        pantryBoy: c.pantryBoy,
+                                        location: c.location,
+                                        isOffice: c.isOffice,
+                                        items: c.items
+                                    }))
+                                });
+                                crockeryItems = built.itemsMap;
+                                crockeryAllotments = built.allotmentsMap;
+                                crockeryUsingLocalDefault = false;
+                                db.ref().update({
+                                    crockeryItems: built.itemsMap,
+                                    crockeryAllotments: built.allotmentsMap
+                                }).then(() => {
+                                    crRefreshOpenViews();
+                                    appAlert('Import Successful ✅', `Imported <b>${parsedItems.length} items</b> and <b>${grandQty} pcs</b> across <b>${activeLocCount} locations</b>!`);
+                                }).catch(err => {
+                                    crRefreshOpenViews();
+                                    appAlert('Import Note', 'Updated view locally, Firebase save returned: ' + (err?.message || 'Error'));
+                                });
+                            }
+                        );
+                    } catch (err) {
+                        console.error('Crockery Excel Import error:', err);
+                        appAlert('Import Failed', 'Unable to read this file: ' + (err?.message || 'Invalid format'));
+                    }
+                };
+                reader.readAsArrayBuffer(file);
+            };
 
             const crReqsArr = () => Object.entries(crockeryRequests || {})
                 .map(([id, v]) => ({ id, ...(v || {}) }))
@@ -34593,6 +35015,7 @@ window.openDuplicateReviewModal = function() {
                       ${pbFilterOptsHtml}
                     </select>
                     <input type="search" id="crDashSearch" value="${crEsc(searchVal)}" placeholder="Search Pantry Boy, Office or Item..." oninput="window.crFilterDashboard()">
+                    <button type="button" class="cr-imp-inline-btn" onclick="window.crTriggerExcelImport()" title="Import Crockery Inventory Excel / CSV">📥 Import Excel / CSV</button>
                   </div>
                   ${tableSectionHtml}`;
             }
@@ -34643,8 +35066,10 @@ window.openDuplicateReviewModal = function() {
                         <div class="cr-card-head" style="flex-wrap:wrap;gap:6px;">
                           <b>Add / Edit Crockery Item <span style="font-size:11px;font-weight:700;color:#0A56D0;background:#EFF6FF;border:1px solid #BFDBFE;padding:2px 8px;border-radius:999px;margin-left:6px;">👨‍🍳 Active Pantry Boys: ${pbCount}</span></b>
                           <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                            <button type="button" class="cr-auto-btn" style="background:#FFFBEB;color:#B45309;border-color:#FCD34D;" onclick="window.crTriggerExcelImport()">📥 Import Excel / CSV</button>
+                            <button type="button" class="cr-auto-btn" style="background:#ECFDF5;color:#047857;border-color:#6EE7B7;" onclick="window.crLoadDefaultInventorySheet()">📦 Load Default Sheet (46)</button>
                             <button type="button" class="cr-auto-btn" style="background:#EFF6FF;color:#0A56D0;border-color:#93C5FD;" onclick="window.crSyncAllAutoQuantities()" title="Auto-recalculate quantity for all items based on Active Pantry Boys">🔄 Auto-Calc All (×${pbCount})</button>
-                            <button type="button" class="cr-auto-btn" onclick="window.crAutoGenerateStandardItems()">⚡ Auto-Generate Standard List</button>
+                            <button type="button" class="cr-auto-btn" onclick="window.crAutoGenerateStandardItems()">⚡ Standard List</button>
                           </div>
                         </div>
                         <div class="cr-form-grid cr-items-form-v132">
@@ -34683,7 +35108,7 @@ window.openDuplicateReviewModal = function() {
                                   <td>${idx + 1}</td>
                                   <td style="text-align:left;font-weight:800;">${crEsc(it.name)}</td>
                                   <td>${statusBadge}</td>
-                                  <td style="font-weight:800;color:#0A56D0;">${qtyVal} ${crEsc(it.unit || 'Pcs')}<div style="font-size:9px;font-weight:600;color:#64748B;">${it.perPantryQty} × ${pbCount} PBs</div></td>
+                                  <td style="font-weight:800;color:#0A56D0;">${qtyVal} ${crEsc(it.unit || 'Pcs')}<div style="font-size:9px;font-weight:600;color:#64748B;">${it.importedFromExcel ? 'Inventory Sheet' : `${it.perPantryQty} × ${pbCount} PBs`}</div></td>
                                   <td style="font-weight:700;color:#047857;">${al}</td>
                                   <td style="font-weight:700;color:#475569;">${st}</td>
                                   <td style="white-space:nowrap;">
@@ -34698,7 +35123,10 @@ window.openDuplicateReviewModal = function() {
                 } else if (crockeryAdminTab === 'allotment') {
                     tabBody = `
                       <div class="cr-card">
-                        <div class="cr-card-head"><b>Assign / Update Crockery Stock</b></div>
+                        <div class="cr-card-head" style="flex-wrap:wrap;gap:6px;">
+                          <b>Assign / Update Crockery Stock</b>
+                          <button type="button" class="cr-auto-btn" style="background:#FFFBEB;color:#B45309;border-color:#FCD34D;" onclick="window.crTriggerExcelImport()">📥 Import Excel / CSV</button>
+                        </div>
                         <div class="cr-form-grid">
                           <div>
                             <label>Holder Type</label>
@@ -34917,6 +35345,7 @@ window.openDuplicateReviewModal = function() {
                         <span>${isSeniorLimited ? 'Senior Audit View' : 'Stock, Allotment & Breakage Management'}</span>
                       </div>
                       <div class="cr-h-acts">
+                        ${isSeniorLimited ? '' : `<button type="button" onclick="window.crTriggerExcelImport()" style="background:#FFFBEB;color:#B45309;border:1px solid #FCD34D;">📥 Import Excel/CSV</button>`}
                         <button type="button" onclick="window.crOpenPrintReport()" style="background:#EFF6FF;color:#0A56D0;">🖨️ Print</button>
                         <button type="button" onclick="window.crExportExcel()" style="background:#10B981;color:#fff;">📊 Excel</button>
                       </div>
@@ -34959,11 +35388,30 @@ window.openDuplicateReviewModal = function() {
                 const accessLvl = crGetAccessLevel(myId);
                 const hasSpecial = accessLvl === 'view' || accessLvl === 'manage';
                 const sum = crComputeSummary();
-                const myAllot = (crockeryAllotments || {})[myKey] || { items: {}, totalQty: 0 };
+                let myAllot = (crockeryAllotments || {})[myKey] || null;
+                if (!myAllot && currentUser?.name) {
+                    const myNorm = crNormalizeName(currentUser.name);
+                    myAllot = Object.values(crockeryAllotments || {}).find(a =>
+                        a && a.holderType === 'pantry' && (
+                            crNormalizeName(a.holderName) === myNorm ||
+                            crLevenshtein(crNormalizeName(a.holderName), myNorm) <= 2
+                        )
+                    ) || null;
+                }
+                if (!myAllot) myAllot = { items: {}, totalQty: 0 };
                 const myItemsList = Object.entries(myAllot.items || {})
                     .filter(([, q]) => Number(q) > 0)
                     .map(([iid, q]) => ({ id: iid, qty: Number(q), item: (crockeryItems || {})[iid] || { name: iid, unit: 'Pcs', category: '' } }))
                     .sort((a, b) => String(a.item.name || '').localeCompare(String(b.item.name || '')));
+                const myLocEntries = (myAllot.locationItems && typeof myAllot.locationItems === 'object')
+                    ? Object.entries(myAllot.locationItems).map(([loc, imap]) => ({
+                        loc,
+                        items: Object.entries(imap || {})
+                            .filter(([, q]) => Number(q) > 0)
+                            .map(([iid, q]) => ({ id: iid, qty: Number(q), item: (crockeryItems || {})[iid] || { name: iid, unit: 'Pcs' } }))
+                            .sort((a, b) => String(a.item.name || '').localeCompare(String(b.item.name || '')))
+                    })).filter(x => x.items.length > 0)
+                    : [];
                 const myBreaks = sum.breaks.filter(b => b.holderKey === myKey);
                 const todayYMD = new Date().toISOString().split('T')[0];
 
@@ -35105,8 +35553,23 @@ window.openDuplicateReviewModal = function() {
                 } else {
                     bodyHtml = `
                       <div class="cr-card">
-                        <div class="cr-card-head"><b>My Allotted Crockery</b></div>
-                        ${myItemsList.length ? `
+                        <div class="cr-card-head"><b>My Allotted Crockery (${myItemsList.reduce((s, x) => s + x.qty, 0)} Pcs)</b></div>
+                        ${myLocEntries.length ? myLocEntries.map(le => `
+                          <div style="margin-bottom:10px;">
+                            <div style="font-size:11.5px;font-weight:800;color:#0A56D0;background:#EFF6FF;border:1px solid #BFDBFE;border-radius:7px;padding:5px 10px;margin-bottom:5px;">📍 ${crEsc(le.loc)} &nbsp;<small style="color:#475569;">(${le.items.reduce((s, x) => s + x.qty, 0)} Pcs)</small></div>
+                            <div class="cr-tbl-wrap">
+                              <table class="cr-clean-tbl">
+                                <thead><tr><th>Item Name</th><th style="width:110px;text-align:right;">Quantity</th></tr></thead>
+                                <tbody>
+                                  ${le.items.map(x => `
+                                    <tr>
+                                      <td class="cr-clean-name">${crEsc(x.item.name)}</td>
+                                      <td class="cr-clean-qty">${x.qty} ${crEsc(x.item.unit || 'Pcs')}</td>
+                                    </tr>`).join('')}
+                                </tbody>
+                              </table>
+                            </div>
+                          </div>`).join('') : (myItemsList.length ? `
                           <div class="cr-tbl-wrap">
                             <table class="cr-clean-tbl">
                               <thead><tr><th>Item Name</th><th style="width:110px;text-align:right;">Quantity</th></tr></thead>
@@ -35118,7 +35581,7 @@ window.openDuplicateReviewModal = function() {
                                   </tr>`).join('')}
                               </tbody>
                             </table>
-                          </div>` : '<div class="cr-empty-box">No crockery has been allotted to your account yet. Contact Admin.</div>'}
+                          </div>` : '<div class="cr-empty-box">No crockery has been allotted to your account yet. Contact Admin.</div>')}
                       </div>`;
                 }
 
@@ -50208,6 +50671,429 @@ table.pbr-delivery-tbl tr.pbr-total-row td {
     }
     .cr-rep-kpis-v144 {
       grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    }
+  }
+</style>
+
+
+<style id="dau-v146-updates-css">
+  /* =====================================================================
+     UPDATE 1 (v1.0.146): My Records — Modern Professional Top Filter Toolbar
+     Zero text clipping on Report Selector, Month, Vendor, Category, Search,
+     Print & Excel across PC, Tablet & Mobile!
+     ===================================================================== */
+  #pbRecordsShell .pbr-unified-bar {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    gap: 6px !important;
+    width: 100% !important;
+    background: linear-gradient(180deg, #FFFFFF 0%, #F8FBFF 100%) !important;
+    border: 1px solid #C8DAFA !important;
+    border-radius: 10px !important;
+    padding: 5px 8px !important;
+    box-shadow: 0 2px 8px rgba(10, 86, 208, 0.07) !important;
+    overflow: visible !important;
+  }
+  #pbRecordsShell .pbr-bar-nav {
+    display: contents !important;
+  }
+  #pbRecordsShell .pbr-nav-group {
+    order: 1 !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 4px !important;
+    flex: 0 0 auto !important;
+    min-width: 0 !important;
+  }
+  #pbRecordsShell .pbr-bar-filters {
+    order: 2 !important;
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    gap: 6px !important;
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+  }
+  #pbRecordsShell .pbr-top-actions {
+    order: 3 !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 5px !important;
+    flex: 0 0 auto !important;
+    margin-left: auto !important;
+  }
+
+  /* Crisp Uniform 30px Controls on PC */
+  #pbRecordsShell .pbr-menu-btn {
+    height: 30px !important;
+    min-height: 30px !important;
+    padding: 0 10px !important;
+    border-radius: 7px !important;
+    background: #EFF6FF !important;
+    color: #0A56D0 !important;
+    border: 1px solid #BFDBFE !important;
+    font-size: 11px !important;
+    font-weight: 800 !important;
+    letter-spacing: 0.01em !important;
+    transition: background 0.15s ease, border-color 0.15s ease !important;
+  }
+  #pbRecordsShell .pbr-menu-btn:hover {
+    background: #DBEAFE !important;
+    border-color: #93C5FD !important;
+  }
+  #pbRecordsShell .pbr-rep-step {
+    width: 26px !important;
+    min-width: 26px !important;
+    flex: 0 0 26px !important;
+    height: 30px !important;
+    min-height: 30px !important;
+    border-radius: 7px !important;
+    background: #0A56D0 !important;
+    color: #FFFFFF !important;
+    font-size: 15px !important;
+    font-weight: 800 !important;
+    box-shadow: 0 1px 2px rgba(10, 86, 208, 0.22) !important;
+  }
+  #pbRecordsShell .pbr-rep-step:hover {
+    background: #0842A0 !important;
+  }
+  /* Generous Report Dropdown width so full titles NEVER clip ("Regul...", "Meeti...") */
+  #pbRecordsShell .pbr-rep-select {
+    flex: 0 0 auto !important;
+    width: 256px !important;
+    min-width: 244px !important;
+    max-width: 278px !important;
+    height: 30px !important;
+    min-height: 30px !important;
+    padding: 0 26px 0 9px !important;
+    border-radius: 7px !important;
+    border: 1.5px solid #93C5FD !important;
+    background-color: #F0F6FF !important;
+    color: #0F294A !important;
+    font-size: 11.5px !important;
+    font-weight: 800 !important;
+    text-overflow: clip !important;
+    cursor: pointer !important;
+  }
+  #pbRecordsShell .pbr-rep-select:focus {
+    border-color: #0A56D0 !important;
+    background-color: #FFFFFF !important;
+    box-shadow: 0 0 0 2px rgba(10, 86, 208, 0.14) !important;
+  }
+
+  /* Compact Balanced Month Stepper — no wasted stretching */
+  #pbRecordsShell .pbr-field.f-month {
+    flex: 0 0 144px !important;
+    width: 144px !important;
+    min-width: 138px !important;
+    max-width: 156px !important;
+  }
+  #pbRecordsShell .pbr-month-compact-wrap {
+    gap: 3px !important;
+  }
+  #pbRecordsShell .pbr-step-btn {
+    width: 24px !important;
+    min-width: 24px !important;
+    flex: 0 0 24px !important;
+    height: 30px !important;
+    min-height: 30px !important;
+    border-radius: 7px !important;
+    border: 1px solid #C7DCFC !important;
+    background: #EFF6FF !important;
+    color: #0A56D0 !important;
+    font-size: 14px !important;
+    font-weight: 800 !important;
+  }
+  #pbRecordsShell .pbr-month-shell {
+    height: 30px !important;
+    border-radius: 7px !important;
+    border: 1px solid #CBD5E1 !important;
+    background: #FFFFFF !important;
+    color: #0F294A !important;
+    font-size: 11.5px !important;
+    font-weight: 800 !important;
+    padding: 0 7px !important;
+    gap: 4px !important;
+  }
+  #pbRecordsShell .pbr-month-cal-ico {
+    font-size: 11px !important;
+  }
+
+  /* Balanced Vendor / Category / Head Dropdowns & Search */
+  #pbRecordsShell .pbr-field.f-select {
+    flex: 0 1 156px !important;
+    min-width: 124px !important;
+  }
+  #pbRecordsShell .pbr-field.f-search {
+    flex: 1 1 124px !important;
+    min-width: 100px !important;
+  }
+  #pbRecordsShell .pbr-field input,
+  #pbRecordsShell .pbr-field select {
+    height: 30px !important;
+    min-height: 30px !important;
+    border-radius: 7px !important;
+    border: 1px solid #CBD5E1 !important;
+    background-color: #FFFFFF !important;
+    color: #0F294A !important;
+    font-size: 11.5px !important;
+    font-weight: 700 !important;
+    padding: 0 9px !important;
+  }
+  #pbRecordsShell .pbr-field select {
+    padding-right: 24px !important;
+    cursor: pointer !important;
+  }
+  #pbRecordsShell .pbr-field input:focus,
+  #pbRecordsShell .pbr-field select:focus {
+    border-color: #0A56D0 !important;
+    box-shadow: 0 0 0 2px rgba(10, 86, 208, 0.12) !important;
+  }
+
+  /* Modern Print & Excel Action Buttons */
+  #pbRecordsShell .pbr-btn {
+    height: 30px !important;
+    min-height: 30px !important;
+    padding: 0 12px !important;
+    border-radius: 7px !important;
+    font-size: 11.5px !important;
+    font-weight: 800 !important;
+    gap: 4px !important;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.14) !important;
+    transition: transform 0.1s ease, filter 0.15s ease !important;
+  }
+  #pbRecordsShell .pbr-btn:hover {
+    filter: brightness(1.06);
+  }
+
+  /* Medium Desktop (900px – 1199px): Clean 2-Row Wrap so NOTHING ever clips */
+  @media (min-width: 900px) and (max-width: 1199px) {
+    #pbRecordsShell .pbr-unified-bar {
+      flex-wrap: wrap !important;
+      gap: 5px 6px !important;
+    }
+    #pbRecordsShell .pbr-nav-group {
+      order: 1 !important;
+    }
+    #pbRecordsShell .pbr-top-actions {
+      order: 2 !important;
+      margin-left: auto !important;
+    }
+    #pbRecordsShell .pbr-bar-filters {
+      order: 3 !important;
+      flex: 1 1 100% !important;
+      width: 100% !important;
+    }
+    #pbRecordsShell .pbr-field.f-select,
+    #pbRecordsShell .pbr-field.f-search {
+      flex: 1 1 0 !important;
+    }
+  }
+
+  /* Tablet (600px – 899px): Crisp 2-Row Toolbar with Full Report Name */
+  @media (min-width: 600px) and (max-width: 899px) {
+    #pbRecordsShell .pbr-unified-bar {
+      flex-wrap: wrap !important;
+      gap: 5px !important;
+      padding: 5px 7px !important;
+    }
+    #pbRecordsShell .pbr-bar-nav {
+      display: flex !important;
+      flex-wrap: nowrap !important;
+      align-items: center !important;
+      gap: 5px !important;
+      width: 100% !important;
+      order: 1 !important;
+    }
+    #pbRecordsShell .pbr-nav-group {
+      flex: 1 1 auto !important;
+      min-width: 0 !important;
+    }
+    #pbRecordsShell .pbr-rep-select {
+      flex: 1 1 235px !important;
+      width: auto !important;
+      min-width: 225px !important;
+      max-width: none !important;
+      height: 28px !important;
+      min-height: 28px !important;
+      font-size: 11px !important;
+    }
+    #pbRecordsShell .pbr-menu-btn,
+    #pbRecordsShell .pbr-rep-step,
+    #pbRecordsShell .pbr-btn {
+      height: 28px !important;
+      min-height: 28px !important;
+      font-size: 11px !important;
+    }
+    #pbRecordsShell .pbr-bar-filters {
+      order: 2 !important;
+      width: 100% !important;
+      gap: 5px !important;
+    }
+    #pbRecordsShell .pbr-field.f-month {
+      flex: 0 0 132px !important;
+      width: 132px !important;
+      min-width: 126px !important;
+    }
+    #pbRecordsShell .pbr-field.f-select,
+    #pbRecordsShell .pbr-field.f-search {
+      flex: 1 1 0 !important;
+      min-width: 0 !important;
+    }
+    #pbRecordsShell .pbr-month-shell,
+    #pbRecordsShell .pbr-step-btn,
+    #pbRecordsShell .pbr-field input,
+    #pbRecordsShell .pbr-field select {
+      height: 27px !important;
+      min-height: 27px !important;
+      font-size: 10.5px !important;
+    }
+  }
+
+  /* Portrait Mobile (max-width: 599px): Clean Stacked 3-Strip Toolbar — ZERO Text Clipping! */
+  @media (max-width: 599px) {
+    #pbRecordsShell .pbr-unified-bar {
+      flex-direction: column !important;
+      align-items: stretch !important;
+      gap: 4px !important;
+      padding: 5px 6px !important;
+      border-radius: 9px !important;
+    }
+    #pbRecordsShell .pbr-bar-nav {
+      display: contents !important;
+    }
+    /* Row 1: Menu + < + FULL-WIDTH Report Name + > (Zero Clipping!) */
+    #pbRecordsShell .pbr-nav-group {
+      order: 1 !important;
+      width: 100% !important;
+      display: flex !important;
+      align-items: center !important;
+      gap: 4px !important;
+    }
+    #pbRecordsShell .pbr-menu-btn {
+      height: 28px !important;
+      min-height: 28px !important;
+      padding: 0 8px !important;
+      font-size: 10.5px !important;
+      flex: 0 0 auto !important;
+    }
+    #pbRecordsShell .pbr-rep-step {
+      width: 24px !important;
+      min-width: 24px !important;
+      flex: 0 0 24px !important;
+      height: 28px !important;
+      min-height: 28px !important;
+      font-size: 14px !important;
+    }
+    #pbRecordsShell .pbr-rep-select {
+      flex: 1 1 0 !important;
+      width: 100% !important;
+      min-width: 0 !important;
+      max-width: none !important;
+      height: 28px !important;
+      min-height: 28px !important;
+      font-size: 11px !important;
+      padding: 0 20px 0 7px !important;
+    }
+
+    /* Row 2: Month + Source + Category/Head (and Search cleanly wrapped if Report 3) */
+    #pbRecordsShell .pbr-bar-filters {
+      order: 2 !important;
+      width: 100% !important;
+      display: flex !important;
+      flex-wrap: wrap !important;
+      align-items: center !important;
+      gap: 4px !important;
+    }
+    #pbRecordsShell .pbr-field.f-month {
+      flex: 0 0 112px !important;
+      width: 112px !important;
+      min-width: 106px !important;
+      max-width: 120px !important;
+    }
+    #pbRecordsShell .pbr-field.f-select {
+      flex: 1 1 0 !important;
+      min-width: 90px !important;
+    }
+    #pbRecordsShell .pbr-field.f-search {
+      flex: 1 1 100% !important;
+      min-width: 100% !important;
+    }
+    #pbRecordsShell .pbr-month-shell {
+      height: 26px !important;
+      font-size: 10px !important;
+      padding: 0 4px !important;
+      gap: 3px !important;
+    }
+    #pbRecordsShell .pbr-month-cal-ico {
+      font-size: 9.5px !important;
+    }
+    #pbRecordsShell .pbr-step-btn {
+      width: 19px !important;
+      min-width: 19px !important;
+      flex: 0 0 19px !important;
+      height: 26px !important;
+      min-height: 26px !important;
+      font-size: 12px !important;
+    }
+    #pbRecordsShell .pbr-field input,
+    #pbRecordsShell .pbr-field select {
+      height: 26px !important;
+      min-height: 26px !important;
+      font-size: 10.5px !important;
+      padding: 0 6px !important;
+    }
+    #pbRecordsShell .pbr-field select {
+      padding-right: 18px !important;
+    }
+
+    /* Row 3: Crisp Full-Text Print & Excel Buttons */
+    #pbRecordsShell .pbr-top-actions {
+      order: 3 !important;
+      width: 100% !important;
+      margin-left: 0 !important;
+      display: grid !important;
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      gap: 5px !important;
+    }
+    #pbRecordsShell .pbr-btn {
+      width: 100% !important;
+      height: 26px !important;
+      min-height: 26px !important;
+      padding: 0 8px !important;
+      font-size: 10.5px !important;
+    }
+  }
+
+  /* =====================================================================
+     UPDATE 2 (v1.0.146): Crockery Import Excel / CSV Inline Button
+     ===================================================================== */
+  .cr-imp-inline-btn {
+    flex: 0 0 auto !important;
+    height: 34px !important;
+    min-height: 34px !important;
+    padding: 0 12px !important;
+    margin: 0 !important;
+    border-radius: 8px !important;
+    border: 1px solid #F59E0B !important;
+    background: #FFFBEB !important;
+    color: #B45309 !important;
+    font-size: 11px !important;
+    font-weight: 800 !important;
+    white-space: nowrap !important;
+    cursor: pointer !important;
+  }
+  .cr-imp-inline-btn:hover {
+    background: #FEF3C7 !important;
+  }
+  @media (max-width: 640px) {
+    .cr-filter-bar {
+      flex-wrap: wrap !important;
+    }
+    .cr-imp-inline-btn {
+      width: 100% !important;
     }
   }
 </style>
